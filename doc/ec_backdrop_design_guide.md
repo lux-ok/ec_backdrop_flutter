@@ -1,0 +1,45 @@
+# EcBackdrop Design Guide
+
+新增或重構 `EcBackdrop` 特效時須遵守以下規範。
+
+## 1. 動畫驅動與圖層隔離
+
+- **禁止每幀 `setState()`**：
+  - 純時間解析特效：以 `ValueNotifier<double>` 傳入 `CustomPainter(repaint: _time)`。
+  - 有狀態模擬特效：建立繼承 `ChangeNotifier` 的模擬器，由 `Ticker` 呼叫 `step(dt)` 後 `notifyListeners()`。
+- **強制隔離重繪**：所有動態背景外層須包覆 `RepaintBoundary(child: ClipRect(child: CustomPaint(...)))`。
+
+## 2. 靜止省電（Idle Mode）
+
+- 當所有速率參數為 `0.0`、`autoStart` 為 `false`，或透過 `EcBackdropController` 呼叫 `pause()` / `stop()` 時，必須停用並釋放 `Ticker`（`_ticker?.dispose(); _ticker = null;`）。
+- 靜止狀態須正常繪製第 0 幀（`pause()` 則保留當前幀），且 Widget test 中 `tester.pumpAndSettle()` 必須立即結束。
+
+## 3. 記憶體與熱迴圈零配置
+
+- **SoA 資料結構**：粒子/網格狀態以預配 TypedData（`Float64List`、`Float32List`、`Uint8List`、`Uint16List`、`Int32List`）儲存，僅在數量或解析度變更時重新配置。
+- **重用繪圖物件**：`Path`、`Paint` 宣告為 `CustomPainter` 的 `final` 成員並以 `_path.reset()` 重用；禁止在每幀或粒子迴圈內建立 `Path`、`Paint`、`List`、`Map`。
+- **避免短命物件**：$O(N^2)$ 內層迴圈不建立 `Offset`、`Rect`、Record；距離判斷先比對 `distSq`，命中後才呼叫 `math.sqrt`。
+
+## 4. 演算法與 GPU 繪製
+
+- **鄰居查詢**：粒子互動/連線超過門檻（如 `N > 48`）時，須改用零配置 Spatial Hash Grid（固定長度 `Int32List` 鏈結串列，每幀 `fillRange(..., -1)`），維持近似 $O(N)$。
+- **批次繪製**：
+  - 三角網格 / 連續場：優先使用 `canvas.drawVertices(ui.Vertices.raw(...))`。
+  - 均勻點雲：使用 `canvas.drawRawPoints(ui.PointMode.points, float32Buffer, paint)`。
+  - 大量同色向量：按顏色合併至單一 `Path`，每色每幀僅呼叫一次 `canvas.drawPath`。
+- **避免矩陣堆疊**：旋轉/縮放優先以單位前向向量 `(fx, fy)` 與垂直向量 `(-fy, fx)` 做 2D 基底投影，避免每粒子呼叫 `canvas.save/translate/rotate/restore` 與 `atan2`。
+- **禁用粒子級模糊**：除專用 `EcBackdrop.blur` 外，禁止在粒子迴圈使用 `MaskFilter.blur` 或 `canvas.saveLayer`；光暈改用 2～3 層同心低透明度圓或雙層筆觸模擬。
+
+## 5. 時間步進與尺寸自適應
+
+- 有狀態模擬的 `dt` 須設上限（`dt > 0.05 ? 0.05 : dt`），避免切回前景時物理爆炸。
+- 尺寸變更時於 `ensureSize(size)` 內按比例縮放既有座標，且不可在 `paint()` 期間呼叫 `notifyListeners()`。
+
+## 6. API、文件與測試
+
+- **建構子**：使用 Dart 3 primary constructor `class const EcXxxBackdrop(...) extends StatefulWidget implements EcBackdrop`，並在 `EcBackdrop` 依字母順序補上 `const factory EcBackdrop.xxx(...) = EcXxxBackdrop;`。
+- **播放控制**：所有動態特效須接受可選的 `EcBackdropController? controller` 與 `bool autoStart = true`，並混入 `TickerProviderStateMixin, EcBackdropTickerMixin` 統一管理 `Ticker` 生命週期與重置（不進每幀熱迴圈）。
+- **預設透明**：除全覆蓋網格（如 `lowPoly`）外，預設背景為透明，方便疊加於任意背景之上。
+- **安全 `const` 斷言**：禁止在 `const` 建構子 `assert` 呼叫非 const 屬性（如 `colors.isNotEmpty`）；空色盤於執行期安全略過。
+- **Dartdoc**：類別、enum、typedef 與所有參數須撰寫 `///` 文件（含預設值、範圍與範例）。
+- **必備測試**：每個特效至少包含「多幀渲染 + 參數/尺寸動態更新」、「`speed: 0.0` 下 `pumpAndSettle()` 立即完成」，以及 `autoStart: false` 與 `EcBackdropController` 生命週期測試。

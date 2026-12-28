@@ -1,39 +1,177 @@
-<!--
-This README describes the package. If you publish this package to pub.dev,
-this README's contents appear on the landing page for your package.
+# flutter_ec_backdrop
 
-For information about how to write a good package README, see the guide for
-[writing package pages](https://dart.dev/tools/pub/writing-package-pages).
+High-performance, zero-allocation procedural animated and static backdrops for Flutter — 28 ready-to-use visual effects built with pure `CustomPainter`, `RepaintBoundary` isolation, and unified playback control.
 
-For general information about developing packages, see the Dart guide for
-[creating packages](https://dart.dev/guides/libraries/create-packages)
-and the Flutter guide for
-[developing packages and plugins](https://flutter.dev/to/develop-packages).
--->
+### [Live Interactive Demo → https://lux-ok.github.io/flutter_ec_backdrop/](https://lux-ok.github.io/flutter_ec_backdrop/)
 
-TODO: Put a short description of the package here that helps potential users
-know whether this package might be useful for them.
+---
 
-## Features
+## Why `flutter_ec_backdrop`?
 
-TODO: List what your package can do. Maybe include images, gifs, or videos.
+- **Low overhead & 120Hz-ready**: Hot-path `paint()` avoids per-frame allocations (`Paint`, `Path`, `List`, `Random` are pre-allocated or pooled in typed arrays).
+- **Automatic `RepaintBoundary` isolation**: Backdrop repaints never trigger rebuilds or repaints of your foreground UI.
+- **Zero idle cost**: Setting `speed: 0` (or calling `pause()` / `stop()`) disposes the `Ticker` completely — 0% CPU when paused.
+- **Unified playback control**: All 25 animated backdrops support optional `EcBackdropController` (`start`, `pause`, `stop`, `restart`) and `autoStart`.
+- **Zero third-party dependencies**: The core library (`package:flutter_ec_backdrop/flutter_ec_backdrop.dart`) depends strictly on Flutter's `widgets` layer — not even Material. Official `material_ui` is only pulled in if you explicitly import `demo.dart`.
+- **Interactive demo widgets included**: Opt into `package:flutter_ec_backdrop/demo.dart` to embed live parameter-tuning previews and code generators in your own app or test screens.
 
-## Getting started
+---
 
-TODO: List prerequisites and provide or point to information on how to
-start using the package.
+## Available Backdrops (28)
 
-## Usage
+### Animated Backdrops (25)
 
-TODO: Include short and useful examples for package users. Add longer examples
-to `/example` folder.
+| Widget | Factory | Visual Effect |
+| --- | --- | --- |
+| `EcAuroraBackdrop` | `EcBackdrop.aurora` | Layered flowing aurora ribbons |
+| `EcBirdsBackdrop` | `EcBackdrop.birds` | Flocking birds with wing-flap animation |
+| `EcBokehBackdrop` | `EcBackdrop.bokeh` | Soft drifting out-of-focus light circles |
+| `EcCausticsBackdrop` | `EcBackdrop.caustics` | Underwater light refraction caustics |
+| `EcDnaHelixBackdrop` | `EcBackdrop.dnaHelix` | Rotating double-helix strands |
+| `EcFirefliesBackdrop` | `EcBackdrop.fireflies` | Gently pulsing wandering fireflies |
+| `EcFlowFieldBackdrop` | `EcBackdrop.flowField` | Curl/Perlin-inspired particle flow trails |
+| `EcGameOfLifeBackdrop` | `EcBackdrop.gameOfLife` | Conway's Game of Life cellular automaton |
+| `EcHalftoneBackdrop` | `EcBackdrop.halftone` | Animated dot-matrix halftone wave |
+| `EcLightningBackdrop` | `EcBackdrop.lightning` | Procedural branching lightning bolts |
+| `EcLissajousBackdrop` | `EcBackdrop.lissajous` | Harmonic Lissajous curve ribbons |
+| `EcLowPolyBackdrop` | `EcBackdrop.lowPoly` | Shifting triangulated low-poly mesh |
+| `EcMatrixRainBackdrop` | `EcBackdrop.matrixRain` | Falling digital character rain |
+| `EcMetaballsBackdrop` | `EcBackdrop.metaballs` | Organic merging metaball contours |
+| `EcPetalsBackdrop` | `EcBackdrop.petals` | Tumbling drifting petals |
+| `EcPlexusBackdrop` | `EcBackdrop.plexus` | Connected node-and-edge constellation |
+| `EcRadarBackdrop` | `EcBackdrop.radar` | Rotating radar sweep with blips |
+| `EcRainBackdrop` | `EcBackdrop.rain` | Slanted rain streaks with ground splashes |
+| `EcRippleBackdrop` | `EcBackdrop.ripple` | Expanding concentric water ripples |
+| `EcSnowBackdrop` | `EcBackdrop.snow` | Layered drifting snowfall |
+| `EcStarfieldBackdrop` | `EcBackdrop.starfield` | Parallax twinkling starfield |
+| `EcTopographicBackdrop` | `EcBackdrop.topographic` | Animated elevation contour lines |
+| `EcTvNoiseBackdrop` | `EcBackdrop.tvNoise` | Retro CRT static noise |
+| `EcWarpBackdrop` | `EcBackdrop.warp` | Hyperspace radial star warp |
+| `EcWaveBackdrop` | `EcBackdrop.wave` | Layered sinusoidal ocean waves |
 
-```dart
-const like = 'sample';
+### Static Backdrops (3)
+
+| Widget | Factory | Visual Effect |
+| --- | --- | --- |
+| `EcBlurBackdrop` | `EcBackdrop.blur` | Frosted-glass `BackdropFilter` blur + optional tint |
+| `EcGridBackdrop` | `EcBackdrop.grid` | Crisp architectural / blueprint coordinate grid |
+| `EcVignetteBackdrop` | `EcBackdrop.vignette` | Soft radial edge darkening vignette |
+
+---
+
+## Installation
+
+Add `flutter_ec_backdrop` to your `pubspec.yaml`:
+
+```yaml
+dependencies:
+  flutter_ec_backdrop:
+    git:
+      url: https://github.com/lux-ok/flutter_ec_backdrop.git
+      ref: main
 ```
 
-## Additional information
+Then import the core library:
 
-TODO: Tell users more about the package: where to find more information, how to
-contribute to the package, how to file issues, what response they can expect
-from the package authors, and more.
+```dart
+import 'package:flutter_ec_backdrop/flutter_ec_backdrop.dart';
+```
+
+---
+
+## Quick Usage
+
+### 1. Basic backdrop behind your UI
+
+```dart
+Stack(
+  fit: StackFit.expand,
+  children: [
+    const EcAuroraBackdrop(),
+    Center(child: Text('Hello World')),
+  ],
+)
+```
+
+Or use the unified `EcBackdrop` factory:
+
+```dart
+EcBackdrop.starfield(
+  starCount: 120,
+  speed: 0.8,
+)
+```
+
+### 2. Playback control (`EcBackdropController` & `autoStart`)
+
+```dart
+final controller = EcBackdropController();
+
+// Start paused until needed:
+EcSnowBackdrop(
+  controller: controller,
+  autoStart: false,
+);
+
+// Control playback anytime:
+controller.start();
+controller.pause();
+controller.stop();    // pauses and resets simulation state
+controller.restart(); // resets and starts playing
+```
+
+Remember to call `controller.dispose()` in your `State.dispose()`.
+
+### 3. Static frosted blur over content
+
+```dart
+Stack(
+  fit: StackFit.expand,
+  children: [
+    const EcAuroraBackdrop(),
+    const EcBlurBackdrop(sigmaX: 12, sigmaY: 12),
+  ],
+)
+```
+
+---
+
+## Running the Example Locally
+
+```bash
+cd example
+flutter pub get
+flutter run -d chrome
+```
+
+---
+
+## Built-in Interactive Demo Widgets
+
+If you want to preview or fine-tune backdrop parameters directly inside your own app or sandbox screens, you can opt into the separate demo barrel:
+
+```dart
+import 'package:flutter_ec_backdrop/demo.dart';
+
+// Embed any of the 28 standalone interactive demos:
+const EcAuroraDemo()
+
+// Or host a single frame and swap models via kEcBackdropDemos / ValueNotifier:
+// EcBackdropDemoFrame(demo: activeDemoNotifier)
+```
+
+> **Note**: Importing `package:flutter_ec_backdrop/demo.dart` brings in `package:material_ui/material_ui.dart` for the interactive controls and settings panel. If you only import `package:flutter_ec_backdrop/flutter_ec_backdrop.dart`, your app stays completely free of Material UI.
+
+---
+
+## Contributing
+
+- **Direct commits to `main` are prohibited** (enforced by branch protection).
+- Please base all feature branches and Pull Requests on **`dev`**.
+- Before opening a PR, make sure `dart format`, `flutter analyze`, and `flutter test` pass with zero issues.
+
+---
+
+## License
+
+MIT License — see [LICENSE](LICENSE) for details.
