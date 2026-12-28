@@ -1,0 +1,7 @@
+# Internal planning / marketing notes excluded from pub.dev archive
+doc/todo.md
+doc/ec_backdrop_selling_points.md
+
+# Local build outputs
+build/
+example/build/

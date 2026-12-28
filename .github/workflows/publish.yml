@@ -1,0 +1,47 @@
+name: Publish to pub.dev
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Verify & Publish to pub.dev
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: |
+          flutter pub get
+          flutter pub get --directory example
+
+      - name: Analyze & Test
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Check if package exists on pub.dev
+        id: check_pub
+        run: |
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" https://pub.dev/api/packages/flutter_ec_backdrop)
+          echo "http_status=$STATUS" >> "$GITHUB_OUTPUT"
+          if [ "$STATUS" != "200" ]; then
+            echo "Package is not yet published on pub.dev (HTTP $STATUS). Skipping automated publish until initial manual flutter pub publish is completed."
+          fi
+
+      - name: Publish to pub.dev
+        if: steps.check_pub.outputs.http_status == '200'
+        uses: dart-lang/setup-dart/publish@main

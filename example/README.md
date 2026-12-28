@@ -1,17 +1,14 @@
-# flutter_ec_backdrop_example
+# flutter_ec_backdrop Example
 
-Interactive gallery demo for flutter_ec_backdrop.
+Interactive gallery app showcasing all 28 procedural backdrops (25 animated + 3 static) from `flutter_ec_backdrop`.
 
-## Getting Started
+## Run Locally
 
-This project is a starting point for a Flutter application.
+```bash
+flutter pub get
+flutter run -d chrome
+```
 
-A few resources to get you started if this is your first Flutter project:
+## Live Web Demo
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+https://lux-ok.github.io/flutter_ec_backdrop/

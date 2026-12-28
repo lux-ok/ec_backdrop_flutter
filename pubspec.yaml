@@ -11,6 +11,16 @@ topics:
   - animation
   - canvas
 
+screenshots:
+  - description: "EcAuroraBackdrop flowing aurora ribbons"
+    path: doc/screenshots/aurora.png
+  - description: "EcBirdsBackdrop flocking silhouette birds"
+    path: doc/screenshots/birds.png
+  - description: "EcMetaballsBackdrop organic merging metaballs"
+    path: doc/screenshots/metaballs.png
+  - description: "Interactive EcBackdropDemoFrame with top surface bar, playback controller, and live settings"
+    path: doc/screenshots/demo_panel.png
+
 environment:
   sdk: ^3.14.0
   flutter: ">=3.50.0"
