@@ -36,7 +36,7 @@ jobs:
 
       - name: Build web demo
         working-directory: example
-        run: flutter build web --release --base-href "/flutter_ec_backdrop/"
+        run: flutter build web --release --pwa-strategy=none --base-href "/flutter_ec_backdrop/"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
