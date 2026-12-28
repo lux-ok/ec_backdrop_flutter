@@ -18,11 +18,13 @@ import 'ec_demo_controls.dart';
 /// Renders:
 /// - An independent translucent top bar for switching preview surfaces
 ///   (`dark`, `light`, `pattern`, and expandable `custom` solid color picker).
+/// - An independent translucent [EcBackdropControllerBar] directly beneath the
+///   top surface bar whenever the active demo has a playback `controller`.
 /// - A bottom-right translucent toggle button (`48×48`, `radius: 12`, `0.50`
 ///   resting opacity, `0.75` hover/focus opacity).
-/// - A floating bottom settings box housing playback controls (or the static
-///   backdrop title), reset action, single-line selectable Dart snippet, and
-///   effect-specific controls sized responsively for touch on mobile viewports.
+/// - A floating bottom settings box housing the single-line selectable Dart
+///   snippet alongside the reset action, followed by scrollable effect-specific
+///   controls sized responsively for touch on mobile viewports.
 class const EcBackdropDemoFrame({
   super.key,
 
@@ -172,28 +174,6 @@ class _EcBackdropDemoFrameState extends State<EcBackdropDemoFrame> {
 
       final hasHeight =
           constraints.hasBoundedHeight && constraints.maxHeight.isFinite;
-      final double maxHeight;
-      if (!hasHeight) {
-        maxHeight = compact ? 440.0 : 380.0;
-      } else if (compact) {
-        final available = math.max(
-          96.0,
-          constraints.maxHeight - topEdge - bottomEdge - 116.0,
-        );
-        final desired = math
-            .max(220.0, constraints.maxHeight * 0.54)
-            .clamp(160.0, 440.0);
-        maxHeight = math.min(available, desired);
-      } else {
-        final available = math.max(
-          96.0,
-          constraints.maxHeight - topEdge - bottomEdge - 68.0,
-        );
-        final desired = math
-            .max(200.0, constraints.maxHeight * 0.45)
-            .clamp(180.0, 380.0);
-        maxHeight = math.min(available, desired);
-      }
 
       final surfaceListenable = Listenable.merge([
         _surfaceNotifier,
@@ -237,46 +217,92 @@ class _EcBackdropDemoFrameState extends State<EcBackdropDemoFrame> {
                 child: Theme(
                   data: _demoDarkTheme,
                   child: _EcDemoTranslucentSurface(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxHeight: maxHeight),
-                      child: EcDemoMetrics(
-                        compact: compact,
-                        contentWidth: contentWidth,
-                        child: Padding(
-                          padding: EdgeInsets.all(compact ? 12 : 10),
-                          child: ValueListenableBuilder<EcBackdropDemoModel>(
-                            valueListenable: widget.demo,
-                            builder: (context, model, _) => ListenableBuilder(
-                              listenable: model,
-                              builder: (context, _) => Column(
-                                mainAxisSize: .min,
-                                crossAxisAlignment: .stretch,
-                                children: [
-                                  SingleChildScrollView(
-                                    scrollDirection: .horizontal,
-                                    child: Row(
-                                      mainAxisSize: .min,
+                    child: ValueListenableBuilder<EcBackdropDemoModel>(
+                      valueListenable: widget.demo,
+                      builder: (context, model, _) {
+                        final hasController = model.controller != null;
+                        final topReservation = hasController ? 110.0 : 56.0;
+                        final double maxHeight;
+                        if (!hasHeight) {
+                          maxHeight = compact ? 460.0 : 400.0;
+                        } else if (compact) {
+                          final available = math.max(
+                            96.0,
+                            constraints.maxHeight -
+                                topEdge -
+                                bottomEdge -
+                                topReservation -
+                                56.0,
+                          );
+                          final desired = math
+                              .max(220.0, constraints.maxHeight * 0.56)
+                              .clamp(160.0, 460.0);
+                          maxHeight = math.min(available, desired);
+                        } else {
+                          final available = math.max(
+                            96.0,
+                            constraints.maxHeight -
+                                topEdge -
+                                bottomEdge -
+                                topReservation,
+                          );
+                          final desired = math
+                              .max(200.0, constraints.maxHeight * 0.48)
+                              .clamp(180.0, 400.0);
+                          maxHeight = math.min(available, desired);
+                        }
+
+                        return ConstrainedBox(
+                          constraints: BoxConstraints(maxHeight: maxHeight),
+                          child: EcDemoMetrics(
+                            compact: compact,
+                            contentWidth: contentWidth,
+                            child: Padding(
+                              padding: EdgeInsets.all(compact ? 12 : 10),
+                              child: ListenableBuilder(
+                                listenable: model,
+                                builder: (context, _) => Column(
+                                  mainAxisSize: .min,
+                                  crossAxisAlignment: .stretch,
+                                  children: [
+                                    Row(
                                       children: [
-                                        if (model.controller
-                                            case final ctrl?) ...[
-                                          EcBackdropControllerBar(
-                                            key: ValueKey(ctrl),
-                                            controller: ctrl,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          const _HeaderDivider(),
-                                          const SizedBox(width: 8),
-                                        ] else ...[
-                                          Text(
-                                            model.name,
-                                            style: const TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600,
-                                              color: Color(0xF2FFFFFF),
+                                        Expanded(
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 8,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFF1E293B),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              border: Border.all(
+                                                color: const Color(0x33FFFFFF),
+                                              ),
+                                            ),
+                                            child: SelectionArea(
+                                              child: SingleChildScrollView(
+                                                scrollDirection: .horizontal,
+                                                child: Text(
+                                                  model.buildCode(),
+                                                  maxLines: 1,
+                                                  softWrap: false,
+                                                  style: TextStyle(
+                                                    fontFamily: 'monospace',
+                                                    fontSize: compact
+                                                        ? 12
+                                                        : 11.5,
+                                                    color: const Color(
+                                                      0xFFE2E8F0,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
                                             ),
                                           ),
-                                          const SizedBox(width: 8),
-                                        ],
+                                        ),
+                                        const SizedBox(width: 6),
                                         SizedBox.square(
                                           dimension: 40,
                                           child: IconButton(
@@ -291,49 +317,20 @@ class _EcBackdropDemoFrameState extends State<EcBackdropDemoFrame> {
                                         ),
                                       ],
                                     ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 8,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF1E293B),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color: const Color(0x33FFFFFF),
-                                      ),
-                                    ),
-                                    child: SelectionArea(
+                                    const SizedBox(height: 8),
+                                    Flexible(
                                       child: SingleChildScrollView(
-                                        scrollDirection: .horizontal,
-                                        child: Text(
-                                          model.buildCode(),
-                                          maxLines: 1,
-                                          softWrap: false,
-                                          style: TextStyle(
-                                            fontFamily: 'monospace',
-                                            fontSize: compact ? 12 : 11.5,
-                                            color: const Color(0xFFE2E8F0),
-                                          ),
-                                        ),
+                                        key: ValueKey(model),
+                                        child: model.buildSettings(context),
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Flexible(
-                                    child: SingleChildScrollView(
-                                      key: ValueKey(model),
-                                      child: model.buildSettings(context),
-                                    ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
                   ),
                 ),
@@ -370,60 +367,79 @@ class _EcBackdropDemoFrameState extends State<EcBackdropDemoFrame> {
             right: 12,
             child: Theme(
               data: _demoDarkTheme,
-              child: ListenableBuilder(
-                listenable: surfaceListenable,
-                builder: (context, _) => Column(
-                  mainAxisSize: .min,
-                  crossAxisAlignment: .end,
-                  children: [
-                    _EcDemoTranslucentSurface(
-                      child: Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: _TopSurfaceBar(
-                          selected: _surfaceNotifier.value,
-                          customColor: _customColorNotifier.value,
-                          onSelected: _handleSurfaceSelected,
-                        ),
-                      ),
-                    ),
-                    if (_customPickerOpen) ...[
-                      const SizedBox(height: 6),
-                      _EcDemoTranslucentSurface(
-                        child: EcDemoMetrics(
-                          compact: compact,
-                          contentWidth: contentWidth,
+              child: Column(
+                mainAxisSize: .min,
+                crossAxisAlignment: .end,
+                children: [
+                  ListenableBuilder(
+                    listenable: surfaceListenable,
+                    builder: (context, _) => Column(
+                      mainAxisSize: .min,
+                      crossAxisAlignment: .end,
+                      children: [
+                        _EcDemoTranslucentSurface(
                           child: Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: _CustomSurfaceColorStrip(
-                              color: _customColorNotifier.value,
-                              compact: compact,
-                              onChanged: _handleCustomColorChanged,
-                              onClose: () =>
-                                  setState(() => _customPickerOpen = false),
+                            padding: const EdgeInsets.all(4),
+                            child: _TopSurfaceBar(
+                              selected: _surfaceNotifier.value,
+                              customColor: _customColorNotifier.value,
+                              onSelected: _handleSurfaceSelected,
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ],
-                ),
+                        if (_customPickerOpen) ...[
+                          const SizedBox(height: 6),
+                          _EcDemoTranslucentSurface(
+                            child: EcDemoMetrics(
+                              compact: compact,
+                              contentWidth: contentWidth,
+                              child: Padding(
+                                padding: const EdgeInsets.all(10),
+                                child: _CustomSurfaceColorStrip(
+                                  color: _customColorNotifier.value,
+                                  compact: compact,
+                                  onChanged: _handleCustomColorChanged,
+                                  onClose: () =>
+                                      setState(() => _customPickerOpen = false),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  ValueListenableBuilder<EcBackdropDemoModel>(
+                    valueListenable: widget.demo,
+                    builder: (context, model, _) {
+                      final ctrl = model.controller;
+                      if (ctrl == null) {
+                        return const SizedBox.shrink();
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: _EcDemoTranslucentSurface(
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: SingleChildScrollView(
+                              scrollDirection: .horizontal,
+                              child: EcBackdropControllerBar(
+                                key: ValueKey(ctrl),
+                                controller: ctrl,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
           ),
         ],
       );
     },
-  );
-}
-
-class _HeaderDivider extends StatelessWidget {
-  const _HeaderDivider();
-
-  @override
-  Widget build(BuildContext context) => const SizedBox(
-    width: 1,
-    height: 22,
-    child: ColoredBox(color: Color(0x40FFFFFF)),
   );
 }
 

@@ -33,6 +33,17 @@ void main() {
         expect(tester.getSize(lightSurfaceFinder), const Size(40, 40));
         expect(tester.getSize(customSurfaceFinder), const Size(40, 40));
 
+        // Controller bar sits on the page stack below the top surface bar while collapsed.
+        expect(find.byType(EcBackdropControllerBar), findsOneWidget);
+        expect(tester.getSize(find.byTooltip('Start')), const Size(40, 40));
+        expect(tester.getSize(find.byTooltip('Pause')), const Size(40, 40));
+        expect(tester.getSize(find.byTooltip('Stop')), const Size(40, 40));
+        expect(tester.getSize(find.byTooltip('Restart')), const Size(40, 40));
+        expect(
+          tester.getTopLeft(find.byType(EcBackdropControllerBar)).dy,
+          greaterThan(tester.getBottomLeft(find.byTooltip('Surface: dark')).dy),
+        );
+
         // Resting opacity on toggle button is 0.50.
         final restingOpacity = tester.widget<AnimatedOpacity>(
           find
@@ -79,6 +90,23 @@ void main() {
         );
         expect(exitOpacity.opacity, 0.50);
 
+        // Exercise controller bar buttons while bottom settings box is collapsed.
+        await tester.tap(find.byTooltip('Pause'));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.text('paused'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Stop'));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.text('stopped'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Start'));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.text('running'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Restart'));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.text('running'), findsOneWidget);
+
         // Exercise top surface bar while collapsed (including custom swatch & Hex).
         await tester.tap(lightSurfaceFinder);
         await tester.pump(const Duration(milliseconds: 16));
@@ -120,7 +148,7 @@ void main() {
           findsOneWidget,
         );
 
-        // Open floating settings panel.
+        // Open floating settings panel below the controller bar without overlapping.
         await tester.tap(toggleFinder);
         await tester.pump(const Duration(milliseconds: 200));
 
@@ -129,33 +157,16 @@ void main() {
         expect(find.byType(SelectionArea), findsOneWidget);
         expect(find.text('const EcBackdrop.snow()'), findsOneWidget);
         expect(find.byType(EcBackdropControllerBar), findsOneWidget);
-
-        // Controller bar and reset buttons are 40x40.
-        expect(tester.getSize(find.byTooltip('Start')), const Size(40, 40));
-        expect(tester.getSize(find.byTooltip('Pause')), const Size(40, 40));
-        expect(tester.getSize(find.byTooltip('Stop')), const Size(40, 40));
-        expect(tester.getSize(find.byTooltip('Restart')), const Size(40, 40));
+        expect(
+          tester.getTopLeft(find.byType(SelectionArea)).dy,
+          greaterThan(
+            tester.getBottomLeft(find.byType(EcBackdropControllerBar)).dy,
+          ),
+        );
         expect(
           tester.getSize(find.byTooltip('Reset defaults')),
           const Size(40, 40),
         );
-
-        // Exercise controller bar buttons.
-        await tester.tap(find.byTooltip('Pause'));
-        await tester.pump(const Duration(milliseconds: 16));
-        expect(find.text('paused'), findsOneWidget);
-
-        await tester.tap(find.byTooltip('Stop'));
-        await tester.pump(const Duration(milliseconds: 16));
-        expect(find.text('stopped'), findsOneWidget);
-
-        await tester.tap(find.byTooltip('Start'));
-        await tester.pump(const Duration(milliseconds: 16));
-        expect(find.text('running'), findsOneWidget);
-
-        await tester.tap(find.byTooltip('Restart'));
-        await tester.pump(const Duration(milliseconds: 16));
-        expect(find.text('running'), findsOneWidget);
 
         // Pause so we can safely inspect slider + reset cleanly.
         await tester.tap(find.byTooltip('Pause'));
@@ -172,11 +183,12 @@ void main() {
         await tester.pump(const Duration(milliseconds: 32));
         expect(find.text('const EcBackdrop.snow()'), findsOneWidget);
 
-        // Close panel.
+        // Close panel; controller bar remains visible on the page stack.
         await tester.tap(find.byTooltip('Close settings'));
         await tester.pumpAndSettle();
         expect(find.byTooltip('Open settings'), findsOneWidget);
         expect(find.byType(SelectionArea), findsNothing);
+        expect(find.byType(EcBackdropControllerBar), findsOneWidget);
       },
     );
 
