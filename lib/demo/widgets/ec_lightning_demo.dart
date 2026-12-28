@@ -4,12 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const Color _kDefColor = Color(0xFF38BDF8);
 const Color _kDefCoreColor = Color(0xF2F8FAFC);
 
-/// Compact property editor for [EcLightningBackdrop].
+/// Responsive property editor for [EcLightningBackdrop].
 class const EcLightningSettings({
   super.key,
 
@@ -61,8 +62,8 @@ class const EcLightningSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -109,19 +110,129 @@ class const EcLightningSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'color',
         color: color,
         onChanged: onColorChanged,
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'coreColor',
         color: coreColor,
         onChanged: onCoreColorChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcLightningBackdrop].
+class EcLightningDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcLightningDemoModel() : super(controller: EcBackdropController());
+
+  Color _color = _kDefColor;
+  Color _coreColor = _kDefCoreColor;
+  int _boltCount = 2;
+  double _frequency = 0.65;
+  double _strokeWidth = 2.0;
+  double _speed = 1.0;
+  int _seed = 113;
+
+  @override
+  String get name => 'Lightning';
+
+  @override
+  String get factoryName => 'lightning';
+
+  @override
+  void reset() {
+    _color = _kDefColor;
+    _coreColor = _kDefCoreColor;
+    _boltCount = 2;
+    _frequency = 0.65;
+    _strokeWidth = 2.0;
+    _speed = 1.0;
+    _seed = 113;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (_color.toARGB32() != _kDefColor.toARGB32()) {
+      args['color'] = ecFmtColor(_color);
+    }
+    if (_coreColor.toARGB32() != _kDefCoreColor.toARGB32()) {
+      args['coreColor'] = ecFmtColor(_coreColor);
+    }
+    if (_boltCount != 2) {
+      args['boltCount'] = '$_boltCount';
+    }
+    if (ecDoubleChanged(_frequency, 0.65)) {
+      args['frequency'] = ecFmtDouble(_frequency, 2);
+    }
+    if (ecDoubleChanged(_strokeWidth, 2.0)) {
+      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
+    }
+    if (ecDoubleChanged(_speed, 1.0)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (_seed != 113) {
+      args['seed'] = '$_seed';
+    }
+    return ecFormatBackdropCode('lightning', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.lightning(
+    color: _color,
+    coreColor: _coreColor,
+    boltCount: _boltCount,
+    frequency: _frequency,
+    strokeWidth: _strokeWidth,
+    speed: _speed,
+    seed: _seed,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcLightningSettings(
+    color: _color,
+    onColorChanged: (v) {
+      _color = v;
+      notifyListeners();
+    },
+    coreColor: _coreColor,
+    onCoreColorChanged: (v) {
+      _coreColor = v;
+      notifyListeners();
+    },
+    boltCount: _boltCount,
+    onBoltCountChanged: (v) {
+      _boltCount = v;
+      notifyListeners();
+    },
+    frequency: _frequency,
+    onFrequencyChanged: (v) {
+      _frequency = v;
+      notifyListeners();
+    },
+    strokeWidth: _strokeWidth,
+    onStrokeWidthChanged: (v) {
+      _strokeWidth = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    seed: _seed,
+    onSeedChanged: (v) {
+      _seed = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -140,89 +251,21 @@ class const EcLightningDemo({
 }
 
 class _EcLightningDemoState extends State<EcLightningDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  Color _color = _kDefColor;
-  Color _coreColor = _kDefCoreColor;
-  int _boltCount = 2;
-  double _frequency = 0.65;
-  double _strokeWidth = 2.0;
-  double _speed = 1.0;
-  int _seed = 113;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcLightningDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _color = _kDefColor;
-    _coreColor = _kDefCoreColor;
-    _boltCount = 2;
-    _frequency = 0.65;
-    _strokeWidth = 2.0;
-    _speed = 1.0;
-    _seed = 113;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (_color.toARGB32() != _kDefColor.toARGB32()) {
-      args['color'] = ecFmtColor(_color);
-    }
-    if (_coreColor.toARGB32() != _kDefCoreColor.toARGB32()) {
-      args['coreColor'] = ecFmtColor(_coreColor);
-    }
-    if (_boltCount != 2) args['boltCount'] = '$_boltCount';
-    if (ecDoubleChanged(_frequency, 0.65)) {
-      args['frequency'] = ecFmtDouble(_frequency, 2);
-    }
-    if (ecDoubleChanged(_strokeWidth, 2.0)) {
-      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
-    }
-    if (ecDoubleChanged(_speed, 1.0)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (_seed != 113) args['seed'] = '$_seed';
-    return ecFormatBackdropCode('lightning', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.lightning(
-      color: _color,
-      coreColor: _coreColor,
-      boltCount: _boltCount,
-      frequency: _frequency,
-      strokeWidth: _strokeWidth,
-      speed: _speed,
-      seed: _seed,
-      controller: _controller,
-    ),
-    settings: EcLightningSettings(
-      color: _color,
-      onColorChanged: (v) => setState(() => _color = v),
-      coreColor: _coreColor,
-      onCoreColorChanged: (v) => setState(() => _coreColor = v),
-      boltCount: _boltCount,
-      onBoltCountChanged: (v) => setState(() => _boltCount = v),
-      frequency: _frequency,
-      onFrequencyChanged: (v) => setState(() {
-        _frequency = v;
-      }),
-      strokeWidth: _strokeWidth,
-      onStrokeWidthChanged: (v) => setState(() {
-        _strokeWidth = v;
-      }),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      seed: _seed,
-      onSeedChanged: (v) => setState(() => _seed = v),
-    ),
   );
 }

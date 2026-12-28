@@ -4,11 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const Color _kDefColor = Color(0xD9FFFFFF);
 
-/// Compact property editor for [EcSnowBackdrop].
+/// Responsive property editor for [EcSnowBackdrop].
 class const EcSnowSettings({
   super.key,
 
@@ -54,8 +55,8 @@ class const EcSnowSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -102,13 +103,112 @@ class const EcSnowSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'color',
         color: color,
         onChanged: onColorChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcSnowBackdrop].
+class EcSnowDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcSnowDemoModel() : super(controller: EcBackdropController());
+
+  int _flakeCount = 80;
+  Color _color = _kDefColor;
+  double _speed = 0.6;
+  double _wind = 0.25;
+  double _maxRadius = 3.2;
+  int _seed = 13;
+
+  @override
+  String get name => 'Snow';
+
+  @override
+  String get factoryName => 'snow';
+
+  @override
+  void reset() {
+    _flakeCount = 80;
+    _color = _kDefColor;
+    _speed = 0.6;
+    _wind = 0.25;
+    _maxRadius = 3.2;
+    _seed = 13;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (_flakeCount != 80) {
+      args['flakeCount'] = '$_flakeCount';
+    }
+    if (_color.toARGB32() != _kDefColor.toARGB32()) {
+      args['color'] = ecFmtColor(_color);
+    }
+    if (ecDoubleChanged(_speed, 0.6)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (ecDoubleChanged(_wind, 0.25)) {
+      args['wind'] = ecFmtDouble(_wind, 2);
+    }
+    if (ecDoubleChanged(_maxRadius, 3.2)) {
+      args['maxRadius'] = ecFmtDouble(_maxRadius, 2);
+    }
+    if (_seed != 13) {
+      args['seed'] = '$_seed';
+    }
+    return ecFormatBackdropCode('snow', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.snow(
+    flakeCount: _flakeCount,
+    color: _color,
+    speed: _speed,
+    wind: _wind,
+    maxRadius: _maxRadius,
+    seed: _seed,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcSnowSettings(
+    flakeCount: _flakeCount,
+    onFlakeCountChanged: (v) {
+      _flakeCount = v;
+      notifyListeners();
+    },
+    color: _color,
+    onColorChanged: (v) {
+      _color = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    wind: _wind,
+    onWindChanged: (v) {
+      _wind = v;
+      notifyListeners();
+    },
+    maxRadius: _maxRadius,
+    onMaxRadiusChanged: (v) {
+      _maxRadius = v;
+      notifyListeners();
+    },
+    seed: _seed,
+    onSeedChanged: (v) {
+      _seed = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -127,79 +227,21 @@ class const EcSnowDemo({
 }
 
 class _EcSnowDemoState extends State<EcSnowDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  int _flakeCount = 80;
-  Color _color = _kDefColor;
-  double _speed = 0.6;
-  double _wind = 0.25;
-  double _maxRadius = 3.2;
-  int _seed = 13;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcSnowDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _flakeCount = 80;
-    _color = _kDefColor;
-    _speed = 0.6;
-    _wind = 0.25;
-    _maxRadius = 3.2;
-    _seed = 13;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (_flakeCount != 80) args['flakeCount'] = '$_flakeCount';
-    if (_color.toARGB32() != _kDefColor.toARGB32()) {
-      args['color'] = ecFmtColor(_color);
-    }
-    if (ecDoubleChanged(_speed, 0.6)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (ecDoubleChanged(_wind, 0.25)) args['wind'] = ecFmtDouble(_wind, 2);
-    if (ecDoubleChanged(_maxRadius, 3.2)) {
-      args['maxRadius'] = ecFmtDouble(_maxRadius, 2);
-    }
-    if (_seed != 13) args['seed'] = '$_seed';
-    return ecFormatBackdropCode('snow', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.snow(
-      flakeCount: _flakeCount,
-      color: _color,
-      speed: _speed,
-      wind: _wind,
-      maxRadius: _maxRadius,
-      seed: _seed,
-      controller: _controller,
-    ),
-    settings: EcSnowSettings(
-      flakeCount: _flakeCount,
-      onFlakeCountChanged: (v) => setState(() => _flakeCount = v),
-      color: _color,
-      onColorChanged: (v) => setState(() => _color = v),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      wind: _wind,
-      onWindChanged: (v) => setState(() {
-        _wind = v;
-      }),
-      maxRadius: _maxRadius,
-      onMaxRadiusChanged: (v) => setState(() {
-        _maxRadius = v;
-      }),
-      seed: _seed,
-      onSeedChanged: (v) => setState(() => _seed = v),
-    ),
   );
 }

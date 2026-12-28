@@ -7,7 +7,9 @@
 library;
 
 export 'demo/ec_backdrop_controller_bar.dart';
+export 'demo/ec_backdrop_demo_catalog.dart';
 export 'demo/ec_backdrop_demo_frame.dart';
+export 'demo/ec_backdrop_demo_model.dart';
 export 'demo/ec_demo_controls.dart';
 export 'demo/widgets/ec_aurora_demo.dart';
 export 'demo/widgets/ec_birds_demo.dart';

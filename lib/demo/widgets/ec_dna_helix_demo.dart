@@ -4,13 +4,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const Color _kDefStrandColorA = Color(0xCC38BDF8);
 const Color _kDefStrandColorB = Color(0xCCF472B6);
 const Color _kDefRungColor = Color(0x55E2E8F0);
 
-/// Compact property editor for [EcDnaHelixBackdrop].
+/// Responsive property editor for [EcDnaHelixBackdrop].
 class const EcDnaHelixSettings({
   super.key,
 
@@ -74,8 +75,8 @@ class const EcDnaHelixSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -130,25 +131,157 @@ class const EcDnaHelixSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'strandColorA',
         color: strandColorA,
         onChanged: onStrandColorAChanged,
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'strandColorB',
         color: strandColorB,
         onChanged: onStrandColorBChanged,
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'rungColor',
         color: rungColor,
         onChanged: onRungColorChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcDnaHelixBackdrop].
+class EcDnaHelixDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcDnaHelixDemoModel() : super(controller: EcBackdropController());
+
+  Color _strandColorA = _kDefStrandColorA;
+  Color _strandColorB = _kDefStrandColorB;
+  Color _rungColor = _kDefRungColor;
+  int _pairCount = 22;
+  double _turns = 2.2;
+  double _amplitude = 0.18;
+  double _nodeRadius = 4.2;
+  double _speed = 1.2;
+  Axis _axis = .vertical;
+
+  @override
+  String get name => 'DNA Helix';
+
+  @override
+  String get factoryName => 'dnaHelix';
+
+  @override
+  void reset() {
+    _strandColorA = _kDefStrandColorA;
+    _strandColorB = _kDefStrandColorB;
+    _rungColor = _kDefRungColor;
+    _pairCount = 22;
+    _turns = 2.2;
+    _amplitude = 0.18;
+    _nodeRadius = 4.2;
+    _speed = 1.2;
+    _axis = .vertical;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (_strandColorA.toARGB32() != _kDefStrandColorA.toARGB32()) {
+      args['strandColorA'] = ecFmtColor(_strandColorA);
+    }
+    if (_strandColorB.toARGB32() != _kDefStrandColorB.toARGB32()) {
+      args['strandColorB'] = ecFmtColor(_strandColorB);
+    }
+    if (_rungColor.toARGB32() != _kDefRungColor.toARGB32()) {
+      args['rungColor'] = ecFmtColor(_rungColor);
+    }
+    if (_pairCount != 22) {
+      args['pairCount'] = '$_pairCount';
+    }
+    if (ecDoubleChanged(_turns, 2.2)) {
+      args['turns'] = ecFmtDouble(_turns, 2);
+    }
+    if (ecDoubleChanged(_amplitude, 0.18)) {
+      args['amplitude'] = ecFmtDouble(_amplitude, 2);
+    }
+    if (ecDoubleChanged(_nodeRadius, 4.2)) {
+      args['nodeRadius'] = ecFmtDouble(_nodeRadius, 2);
+    }
+    if (ecDoubleChanged(_speed, 1.2)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (_axis != .vertical) {
+      args['axis'] = '.${_axis.name}';
+    }
+    return ecFormatBackdropCode('dnaHelix', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.dnaHelix(
+    strandColorA: _strandColorA,
+    strandColorB: _strandColorB,
+    rungColor: _rungColor,
+    pairCount: _pairCount,
+    turns: _turns,
+    amplitude: _amplitude,
+    nodeRadius: _nodeRadius,
+    speed: _speed,
+    axis: _axis,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcDnaHelixSettings(
+    strandColorA: _strandColorA,
+    onStrandColorAChanged: (v) {
+      _strandColorA = v;
+      notifyListeners();
+    },
+    strandColorB: _strandColorB,
+    onStrandColorBChanged: (v) {
+      _strandColorB = v;
+      notifyListeners();
+    },
+    rungColor: _rungColor,
+    onRungColorChanged: (v) {
+      _rungColor = v;
+      notifyListeners();
+    },
+    pairCount: _pairCount,
+    onPairCountChanged: (v) {
+      _pairCount = v;
+      notifyListeners();
+    },
+    turns: _turns,
+    onTurnsChanged: (v) {
+      _turns = v;
+      notifyListeners();
+    },
+    amplitude: _amplitude,
+    onAmplitudeChanged: (v) {
+      _amplitude = v;
+      notifyListeners();
+    },
+    nodeRadius: _nodeRadius,
+    onNodeRadiusChanged: (v) {
+      _nodeRadius = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    axis: _axis,
+    onAxisChanged: (v) {
+      _axis = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -167,105 +300,21 @@ class const EcDnaHelixDemo({
 }
 
 class _EcDnaHelixDemoState extends State<EcDnaHelixDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  Color _strandColorA = _kDefStrandColorA;
-  Color _strandColorB = _kDefStrandColorB;
-  Color _rungColor = _kDefRungColor;
-  int _pairCount = 22;
-  double _turns = 2.2;
-  double _amplitude = 0.18;
-  double _nodeRadius = 4.2;
-  double _speed = 1.2;
-  Axis _axis = .vertical;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcDnaHelixDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _strandColorA = _kDefStrandColorA;
-    _strandColorB = _kDefStrandColorB;
-    _rungColor = _kDefRungColor;
-    _pairCount = 22;
-    _turns = 2.2;
-    _amplitude = 0.18;
-    _nodeRadius = 4.2;
-    _speed = 1.2;
-    _axis = .vertical;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (_strandColorA.toARGB32() != _kDefStrandColorA.toARGB32()) {
-      args['strandColorA'] = ecFmtColor(_strandColorA);
-    }
-    if (_strandColorB.toARGB32() != _kDefStrandColorB.toARGB32()) {
-      args['strandColorB'] = ecFmtColor(_strandColorB);
-    }
-    if (_rungColor.toARGB32() != _kDefRungColor.toARGB32()) {
-      args['rungColor'] = ecFmtColor(_rungColor);
-    }
-    if (_pairCount != 22) args['pairCount'] = '$_pairCount';
-    if (ecDoubleChanged(_turns, 2.2)) args['turns'] = ecFmtDouble(_turns, 2);
-    if (ecDoubleChanged(_amplitude, 0.18)) {
-      args['amplitude'] = ecFmtDouble(_amplitude, 2);
-    }
-    if (ecDoubleChanged(_nodeRadius, 4.2)) {
-      args['nodeRadius'] = ecFmtDouble(_nodeRadius, 2);
-    }
-    if (ecDoubleChanged(_speed, 1.2)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (_axis != .vertical) args['axis'] = '.${_axis.name}';
-    return ecFormatBackdropCode('dnaHelix', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.dnaHelix(
-      strandColorA: _strandColorA,
-      strandColorB: _strandColorB,
-      rungColor: _rungColor,
-      pairCount: _pairCount,
-      turns: _turns,
-      amplitude: _amplitude,
-      nodeRadius: _nodeRadius,
-      speed: _speed,
-      axis: _axis,
-      controller: _controller,
-    ),
-    settings: EcDnaHelixSettings(
-      strandColorA: _strandColorA,
-      onStrandColorAChanged: (v) => setState(() => _strandColorA = v),
-      strandColorB: _strandColorB,
-      onStrandColorBChanged: (v) => setState(() => _strandColorB = v),
-      rungColor: _rungColor,
-      onRungColorChanged: (v) => setState(() => _rungColor = v),
-      pairCount: _pairCount,
-      onPairCountChanged: (v) => setState(() => _pairCount = v),
-      turns: _turns,
-      onTurnsChanged: (v) => setState(() {
-        _turns = v;
-      }),
-      amplitude: _amplitude,
-      onAmplitudeChanged: (v) => setState(() {
-        _amplitude = v;
-      }),
-      nodeRadius: _nodeRadius,
-      onNodeRadiusChanged: (v) => setState(() {
-        _nodeRadius = v;
-      }),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      axis: _axis,
-      onAxisChanged: (v) => setState(() => _axis = v),
-    ),
   );
 }

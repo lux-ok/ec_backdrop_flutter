@@ -4,12 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const Color _kDefColor = Color(0x7038BDF8);
 const Color _kDefSecondaryColor = Color(0x99818CF8);
 
-/// Compact property editor for [EcHalftoneBackdrop].
+/// Responsive property editor for [EcHalftoneBackdrop].
 class const EcHalftoneSettings({
   super.key,
 
@@ -61,8 +62,8 @@ class const EcHalftoneSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -107,19 +108,135 @@ class const EcHalftoneSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'color',
         color: color,
         onChanged: onColorChanged,
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'secondaryColor',
         color: secondaryColor,
         onChanged: onSecondaryColorChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcHalftoneBackdrop].
+class EcHalftoneDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcHalftoneDemoModel() : super(controller: EcBackdropController());
+
+  double _spacing = 18.0;
+  double _minRadius = 1.0;
+  double _maxRadius = 6.2;
+  Color _color = _kDefColor;
+  Color _secondaryColor = _kDefSecondaryColor;
+  double _speed = 1.2;
+  double _frequency = 0.022;
+
+  @override
+  String get name => 'Halftone';
+
+  @override
+  String get factoryName => 'halftone';
+
+  @override
+  void reset() {
+    _spacing = 18.0;
+    _minRadius = 1.0;
+    _maxRadius = 6.2;
+    _color = _kDefColor;
+    _secondaryColor = _kDefSecondaryColor;
+    _speed = 1.2;
+    _frequency = 0.022;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (ecDoubleChanged(_spacing, 18.0)) {
+      args['spacing'] = ecFmtDouble(_spacing, 2);
+    }
+    if (ecDoubleChanged(_minRadius, 1.0)) {
+      args['minRadius'] = ecFmtDouble(_minRadius, 2);
+    }
+    if (ecDoubleChanged(_maxRadius, 6.2)) {
+      args['maxRadius'] = ecFmtDouble(_maxRadius, 2);
+    }
+    if (_color.toARGB32() != _kDefColor.toARGB32()) {
+      args['color'] = ecFmtColor(_color);
+    }
+    if (_secondaryColor.toARGB32() != _kDefSecondaryColor.toARGB32()) {
+      args['secondaryColor'] = ecFmtColor(_secondaryColor);
+    }
+    if (ecDoubleChanged(_speed, 1.2)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (ecDoubleChanged(_frequency, 0.022)) {
+      args['frequency'] = ecFmtDouble(_frequency, 3);
+    }
+    return ecFormatBackdropCode('halftone', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.halftone(
+    spacing: _spacing,
+    minRadius: _minRadius,
+    maxRadius: _maxRadius,
+    color: _color,
+    secondaryColor: _secondaryColor,
+    speed: _speed,
+    frequency: _frequency,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcHalftoneSettings(
+    spacing: _spacing,
+    onSpacingChanged: (v) {
+      _spacing = v;
+      notifyListeners();
+    },
+    minRadius: _minRadius,
+    onMinRadiusChanged: (v) {
+      _minRadius = v;
+      if (_maxRadius < v) {
+        _maxRadius = v;
+      }
+      notifyListeners();
+    },
+    maxRadius: _maxRadius,
+    onMaxRadiusChanged: (v) {
+      _maxRadius = v;
+      if (_minRadius > v) {
+        _minRadius = v;
+      }
+      notifyListeners();
+    },
+    color: _color,
+    onColorChanged: (v) {
+      _color = v;
+      notifyListeners();
+    },
+    secondaryColor: _secondaryColor,
+    onSecondaryColorChanged: (v) {
+      _secondaryColor = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    frequency: _frequency,
+    onFrequencyChanged: (v) {
+      _frequency = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -138,99 +255,21 @@ class const EcHalftoneDemo({
 }
 
 class _EcHalftoneDemoState extends State<EcHalftoneDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  double _spacing = 18.0;
-  double _minRadius = 1.0;
-  double _maxRadius = 6.2;
-  Color _color = _kDefColor;
-  Color _secondaryColor = _kDefSecondaryColor;
-  double _speed = 1.2;
-  double _frequency = 0.022;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcHalftoneDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _spacing = 18.0;
-    _minRadius = 1.0;
-    _maxRadius = 6.2;
-    _color = _kDefColor;
-    _secondaryColor = _kDefSecondaryColor;
-    _speed = 1.2;
-    _frequency = 0.022;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (ecDoubleChanged(_spacing, 18.0)) {
-      args['spacing'] = ecFmtDouble(_spacing, 2);
-    }
-    if (ecDoubleChanged(_minRadius, 1.0)) {
-      args['minRadius'] = ecFmtDouble(_minRadius, 2);
-    }
-    if (ecDoubleChanged(_maxRadius, 6.2)) {
-      args['maxRadius'] = ecFmtDouble(_maxRadius, 2);
-    }
-    if (_color.toARGB32() != _kDefColor.toARGB32()) {
-      args['color'] = ecFmtColor(_color);
-    }
-    if (_secondaryColor.toARGB32() != _kDefSecondaryColor.toARGB32()) {
-      args['secondaryColor'] = ecFmtColor(_secondaryColor);
-    }
-    if (ecDoubleChanged(_speed, 1.2)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (ecDoubleChanged(_frequency, 0.022)) {
-      args['frequency'] = ecFmtDouble(_frequency, 3);
-    }
-    return ecFormatBackdropCode('halftone', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.halftone(
-      spacing: _spacing,
-      minRadius: _minRadius,
-      maxRadius: _maxRadius,
-      color: _color,
-      secondaryColor: _secondaryColor,
-      speed: _speed,
-      frequency: _frequency,
-      controller: _controller,
-    ),
-    settings: EcHalftoneSettings(
-      spacing: _spacing,
-      onSpacingChanged: (v) => setState(() {
-        _spacing = v;
-      }),
-      minRadius: _minRadius,
-      onMinRadiusChanged: (v) => setState(() {
-        _minRadius = v;
-        if (_maxRadius < v) _maxRadius = v;
-      }),
-      maxRadius: _maxRadius,
-      onMaxRadiusChanged: (v) => setState(() {
-        _maxRadius = v;
-        if (_minRadius > v) _minRadius = v;
-      }),
-      color: _color,
-      onColorChanged: (v) => setState(() => _color = v),
-      secondaryColor: _secondaryColor,
-      onSecondaryColorChanged: (v) => setState(() => _secondaryColor = v),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      frequency: _frequency,
-      onFrequencyChanged: (v) => setState(() {
-        _frequency = v;
-      }),
-    ),
   );
 }

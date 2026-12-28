@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const List<Color> _kDefColors = [
@@ -12,7 +13,7 @@ const List<Color> _kDefColors = [
   Color(0xFFF472B6),
 ];
 
-/// Compact property editor for [EcAuroraBackdrop].
+/// Responsive property editor for [EcAuroraBackdrop].
 class const EcAuroraSettings({
   super.key,
 
@@ -46,8 +47,8 @@ class const EcAuroraSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -76,13 +77,90 @@ class const EcAuroraSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoPalettePicker(
         label: 'colors',
         colors: colors,
         onChanged: onColorsChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcAuroraBackdrop].
+class EcAuroraDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcAuroraDemoModel() : super(controller: EcBackdropController());
+
+  List<Color> _colors = _kDefColors;
+  double _opacity = 0.35;
+  double _speed = 0.6;
+  double _blurSigma = 56.0;
+
+  @override
+  String get name => 'Aurora';
+
+  @override
+  String get factoryName => 'aurora';
+
+  @override
+  void reset() {
+    _colors = _kDefColors;
+    _opacity = 0.35;
+    _speed = 0.6;
+    _blurSigma = 56.0;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (!ecColorListEquals(_colors, _kDefColors)) {
+      args['colors'] = ecFmtColors(_colors);
+    }
+    if (ecDoubleChanged(_opacity, 0.35)) {
+      args['opacity'] = ecFmtDouble(_opacity, 2);
+    }
+    if (ecDoubleChanged(_speed, 0.6)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (ecDoubleChanged(_blurSigma, 56.0)) {
+      args['blurSigma'] = ecFmtDouble(_blurSigma, 2);
+    }
+    return ecFormatBackdropCode('aurora', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.aurora(
+    colors: _colors,
+    opacity: _opacity,
+    speed: _speed,
+    blurSigma: _blurSigma,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcAuroraSettings(
+    colors: _colors,
+    onColorsChanged: (v) {
+      _colors = v;
+      notifyListeners();
+    },
+    opacity: _opacity,
+    onOpacityChanged: (v) {
+      _opacity = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    blurSigma: _blurSigma,
+    onBlurSigmaChanged: (v) {
+      _blurSigma = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -101,69 +179,21 @@ class const EcAuroraDemo({
 }
 
 class _EcAuroraDemoState extends State<EcAuroraDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  List<Color> _colors = _kDefColors;
-  double _opacity = 0.35;
-  double _speed = 0.6;
-  double _blurSigma = 56.0;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcAuroraDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _colors = _kDefColors;
-    _opacity = 0.35;
-    _speed = 0.6;
-    _blurSigma = 56.0;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (!ecColorListEquals(_colors, _kDefColors)) {
-      args['colors'] = ecFmtColors(_colors);
-    }
-    if (ecDoubleChanged(_opacity, 0.35)) {
-      args['opacity'] = ecFmtDouble(_opacity, 2);
-    }
-    if (ecDoubleChanged(_speed, 0.6)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (ecDoubleChanged(_blurSigma, 56.0)) {
-      args['blurSigma'] = ecFmtDouble(_blurSigma, 2);
-    }
-    return ecFormatBackdropCode('aurora', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.aurora(
-      colors: _colors,
-      opacity: _opacity,
-      speed: _speed,
-      blurSigma: _blurSigma,
-      controller: _controller,
-    ),
-    settings: EcAuroraSettings(
-      colors: _colors,
-      onColorsChanged: (v) => setState(() => _colors = v),
-      opacity: _opacity,
-      onOpacityChanged: (v) => setState(() {
-        _opacity = v;
-      }),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      blurSigma: _blurSigma,
-      onBlurSigmaChanged: (v) => setState(() {
-        _blurSigma = v;
-      }),
-    ),
   );
 }

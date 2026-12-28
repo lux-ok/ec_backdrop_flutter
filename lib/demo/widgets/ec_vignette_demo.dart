@@ -4,11 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const Color _kDefColor = Color(0xA6000000);
 
-/// Compact property editor for [EcVignetteBackdrop].
+/// Responsive property editor for [EcVignetteBackdrop].
 class const EcVignetteSettings({
   super.key,
 
@@ -48,8 +49,8 @@ class const EcVignetteSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoChoice<Alignment>(
@@ -84,13 +85,109 @@ class const EcVignetteSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'color',
         color: color,
         onChanged: onColorChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcVignetteBackdrop].
+class EcVignetteDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcVignetteDemoModel();
+
+  Color _color = _kDefColor;
+  Alignment _center = Alignment.center;
+  double _radius = 1.0;
+  double _innerStop = 0.35;
+  double _outerStop = 1.0;
+
+  @override
+  String get name => 'Vignette';
+
+  @override
+  String get factoryName => 'vignette';
+
+  @override
+  EcDemoSurface get recommendedSurface => .light;
+
+  @override
+  void reset() {
+    _color = _kDefColor;
+    _center = Alignment.center;
+    _radius = 1.0;
+    _innerStop = 0.35;
+    _outerStop = 1.0;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (_color.toARGB32() != _kDefColor.toARGB32()) {
+      args['color'] = ecFmtColor(_color);
+    }
+    if (_center != Alignment.center) {
+      args['center'] = ecFmtAlignment(_center);
+    }
+    if (ecDoubleChanged(_radius, 1.0)) {
+      args['radius'] = ecFmtDouble(_radius, 2);
+    }
+    if (ecDoubleChanged(_innerStop, 0.35)) {
+      args['innerStop'] = ecFmtDouble(_innerStop, 2);
+    }
+    if (ecDoubleChanged(_outerStop, 1.0)) {
+      args['outerStop'] = ecFmtDouble(_outerStop, 2);
+    }
+    return ecFormatBackdropCode('vignette', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.vignette(
+    color: _color,
+    center: _center,
+    radius: _radius,
+    innerStop: _innerStop,
+    outerStop: _outerStop,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcVignetteSettings(
+    color: _color,
+    onColorChanged: (v) {
+      _color = v;
+      notifyListeners();
+    },
+    center: _center,
+    onCenterChanged: (v) {
+      _center = v;
+      notifyListeners();
+    },
+    radius: _radius,
+    onRadiusChanged: (v) {
+      _radius = v;
+      notifyListeners();
+    },
+    innerStop: _innerStop,
+    onInnerStopChanged: (v) {
+      _innerStop = v;
+      if (_outerStop < v) {
+        _outerStop = v;
+      }
+      notifyListeners();
+    },
+    outerStop: _outerStop,
+    onOuterStopChanged: (v) {
+      _outerStop = v;
+      if (_innerStop > v) {
+        _innerStop = v;
+      }
+      notifyListeners();
+    },
   );
 }
 
@@ -109,68 +206,21 @@ class const EcVignetteDemo({
 }
 
 class _EcVignetteDemoState extends State<EcVignetteDemo> {
-  Color _color = _kDefColor;
-  Alignment _center = Alignment.center;
-  double _radius = 1.0;
-  double _innerStop = 0.35;
-  double _outerStop = 1.0;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcVignetteDemoModel(),
+  );
 
-  void _reset() => setState(() {
-    _color = _kDefColor;
-    _center = Alignment.center;
-    _radius = 1.0;
-    _innerStop = 0.35;
-    _outerStop = 1.0;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (_color.toARGB32() != _kDefColor.toARGB32()) {
-      args['color'] = ecFmtColor(_color);
-    }
-    if (_center != Alignment.center) args['center'] = ecFmtAlignment(_center);
-    if (ecDoubleChanged(_radius, 1.0)) args['radius'] = ecFmtDouble(_radius, 2);
-    if (ecDoubleChanged(_innerStop, 0.35)) {
-      args['innerStop'] = ecFmtDouble(_innerStop, 2);
-    }
-    if (ecDoubleChanged(_outerStop, 1.0)) {
-      args['outerStop'] = ecFmtDouble(_outerStop, 2);
-    }
-    return ecFormatBackdropCode('vignette', args);
+  @override
+  void dispose() {
+    _demo.value.dispose();
+    _demo.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.vignette(
-      color: _color,
-      center: _center,
-      radius: _radius,
-      innerStop: _innerStop,
-      outerStop: _outerStop,
-    ),
-    settings: EcVignetteSettings(
-      color: _color,
-      onColorChanged: (v) => setState(() => _color = v),
-      center: _center,
-      onCenterChanged: (v) => setState(() => _center = v),
-      radius: _radius,
-      onRadiusChanged: (v) => setState(() {
-        _radius = v;
-      }),
-      innerStop: _innerStop,
-      onInnerStopChanged: (v) => setState(() {
-        _innerStop = v;
-        if (_outerStop < v) _outerStop = v;
-      }),
-      outerStop: _outerStop,
-      onOuterStopChanged: (v) => setState(() {
-        _outerStop = v;
-        if (_innerStop > v) _innerStop = v;
-      }),
-    ),
   );
 }

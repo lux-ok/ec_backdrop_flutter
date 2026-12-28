@@ -6,11 +6,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const Color _kDefTint = Color(0x330F172A);
 
-/// Compact property editor for [EcBlurBackdrop].
+/// Responsive property editor for [EcBlurBackdrop].
 class const EcBlurSettings({
   super.key,
 
@@ -56,8 +57,8 @@ class const EcBlurSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -101,7 +102,7 @@ class const EcBlurSettings({
         ],
       ),
       if (useTint) ...[
-        const SizedBox(height: 6),
+        const SizedBox(height: 10),
         EcDemoColorPicker(
           label: 'color',
           color: color,
@@ -109,6 +110,99 @@ class const EcBlurSettings({
         ),
       ],
     ],
+  );
+}
+
+/// Reactive demo model for [EcBlurBackdrop].
+class EcBlurDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcBlurDemoModel();
+
+  double _sigmaX = 10.0;
+  bool _useCustomSigmaY = false;
+  double _sigmaY = 10.0;
+  ui.TileMode _tileMode = .clamp;
+  bool _useTint = false;
+  Color _color = _kDefTint;
+
+  @override
+  String get name => 'Blur';
+
+  @override
+  String get factoryName => 'blur';
+
+  @override
+  EcDemoSurface get recommendedSurface => .pattern;
+
+  @override
+  void reset() {
+    _sigmaX = 10.0;
+    _useCustomSigmaY = false;
+    _sigmaY = 10.0;
+    _tileMode = .clamp;
+    _useTint = false;
+    _color = _kDefTint;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (ecDoubleChanged(_sigmaX, 10.0)) {
+      args['sigmaX'] = ecFmtDouble(_sigmaX, 2);
+    }
+    if (_useCustomSigmaY) {
+      args['sigmaY'] = ecFmtDouble(_sigmaY, 2);
+    }
+    if (_tileMode != .clamp) {
+      args['tileMode'] = '.${_tileMode.name}';
+    }
+    if (_useTint) {
+      args['color'] = ecFmtColor(_color);
+    }
+    return ecFormatBackdropCode('blur', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.blur(
+    sigmaX: _sigmaX,
+    sigmaY: _useCustomSigmaY ? _sigmaY : null,
+    tileMode: _tileMode,
+    color: _useTint ? _color : null,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcBlurSettings(
+    sigmaX: _sigmaX,
+    onSigmaXChanged: (v) {
+      _sigmaX = v;
+      notifyListeners();
+    },
+    useCustomSigmaY: _useCustomSigmaY,
+    onUseCustomSigmaYChanged: (v) {
+      _useCustomSigmaY = v;
+      notifyListeners();
+    },
+    sigmaY: _sigmaY,
+    onSigmaYChanged: (v) {
+      _sigmaY = v;
+      notifyListeners();
+    },
+    tileMode: _tileMode,
+    onTileModeChanged: (v) {
+      _tileMode = v;
+      notifyListeners();
+    },
+    useTint: _useTint,
+    onUseTintChanged: (v) {
+      _useTint = v;
+      notifyListeners();
+    },
+    color: _color,
+    onColorChanged: (v) {
+      _color = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -128,58 +222,21 @@ class const EcBlurDemo({
 }
 
 class _EcBlurDemoState extends State<EcBlurDemo> {
-  double _sigmaX = 10.0;
-  bool _useCustomSigmaY = false;
-  double _sigmaY = 10.0;
-  ui.TileMode _tileMode = .clamp;
-  bool _useTint = false;
-  Color _color = _kDefTint;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcBlurDemoModel(),
+  );
 
-  void _reset() => setState(() {
-    _sigmaX = 10.0;
-    _useCustomSigmaY = false;
-    _sigmaY = 10.0;
-    _tileMode = .clamp;
-    _useTint = false;
-    _color = _kDefTint;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (ecDoubleChanged(_sigmaX, 10.0)) {
-      args['sigmaX'] = ecFmtDouble(_sigmaX, 2);
-    }
-    if (_useCustomSigmaY) args['sigmaY'] = ecFmtDouble(_sigmaY, 2);
-    if (_tileMode != .clamp) args['tileMode'] = '.${_tileMode.name}';
-    if (_useTint) args['color'] = ecFmtColor(_color);
-    return ecFormatBackdropCode('blur', args);
+  @override
+  void dispose() {
+    _demo.value.dispose();
+    _demo.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.blur(
-      sigmaX: _sigmaX,
-      sigmaY: _useCustomSigmaY ? _sigmaY : null,
-      tileMode: _tileMode,
-      color: _useTint ? _color : null,
-    ),
-    settings: EcBlurSettings(
-      sigmaX: _sigmaX,
-      onSigmaXChanged: (v) => setState(() => _sigmaX = v),
-      useCustomSigmaY: _useCustomSigmaY,
-      onUseCustomSigmaYChanged: (v) => setState(() => _useCustomSigmaY = v),
-      sigmaY: _sigmaY,
-      onSigmaYChanged: (v) => setState(() => _sigmaY = v),
-      tileMode: _tileMode,
-      onTileModeChanged: (v) => setState(() => _tileMode = v),
-      useTint: _useTint,
-      onUseTintChanged: (v) => setState(() => _useTint = v),
-      color: _color,
-      onColorChanged: (v) => setState(() => _color = v),
-    ),
   );
 }

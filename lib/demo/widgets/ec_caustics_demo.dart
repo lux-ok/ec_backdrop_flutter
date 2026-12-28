@@ -4,12 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const Color _kDefColor = Color(0xB338BDF8);
 const Color _kDefHighlightColor = Color(0xE6E0F2FE);
 
-/// Compact property editor for [EcCausticsBackdrop].
+/// Responsive property editor for [EcCausticsBackdrop].
 class const EcCausticsSettings({
   super.key,
 
@@ -61,8 +62,8 @@ class const EcCausticsSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -110,19 +111,129 @@ class const EcCausticsSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'color',
         color: color,
         onChanged: onColorChanged,
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'highlightColor',
         color: highlightColor,
         onChanged: onHighlightColorChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcCausticsBackdrop].
+class EcCausticsDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcCausticsDemoModel() : super(controller: EcBackdropController());
+
+  int _cellCount = 18;
+  Color _color = _kDefColor;
+  Color _highlightColor = _kDefHighlightColor;
+  double _resolution = 22.0;
+  double _speed = 0.7;
+  double _intensity = 1.0;
+  int _seed = 83;
+
+  @override
+  String get name => 'Caustics';
+
+  @override
+  String get factoryName => 'caustics';
+
+  @override
+  void reset() {
+    _cellCount = 18;
+    _color = _kDefColor;
+    _highlightColor = _kDefHighlightColor;
+    _resolution = 22.0;
+    _speed = 0.7;
+    _intensity = 1.0;
+    _seed = 83;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (_cellCount != 18) {
+      args['cellCount'] = '$_cellCount';
+    }
+    if (_color.toARGB32() != _kDefColor.toARGB32()) {
+      args['color'] = ecFmtColor(_color);
+    }
+    if (_highlightColor.toARGB32() != _kDefHighlightColor.toARGB32()) {
+      args['highlightColor'] = ecFmtColor(_highlightColor);
+    }
+    if (ecDoubleChanged(_resolution, 22.0)) {
+      args['resolution'] = ecFmtDouble(_resolution, 2);
+    }
+    if (ecDoubleChanged(_speed, 0.7)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (ecDoubleChanged(_intensity, 1.0)) {
+      args['intensity'] = ecFmtDouble(_intensity, 2);
+    }
+    if (_seed != 83) {
+      args['seed'] = '$_seed';
+    }
+    return ecFormatBackdropCode('caustics', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.caustics(
+    cellCount: _cellCount,
+    color: _color,
+    highlightColor: _highlightColor,
+    resolution: _resolution,
+    speed: _speed,
+    intensity: _intensity,
+    seed: _seed,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcCausticsSettings(
+    cellCount: _cellCount,
+    onCellCountChanged: (v) {
+      _cellCount = v;
+      notifyListeners();
+    },
+    color: _color,
+    onColorChanged: (v) {
+      _color = v;
+      notifyListeners();
+    },
+    highlightColor: _highlightColor,
+    onHighlightColorChanged: (v) {
+      _highlightColor = v;
+      notifyListeners();
+    },
+    resolution: _resolution,
+    onResolutionChanged: (v) {
+      _resolution = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    intensity: _intensity,
+    onIntensityChanged: (v) {
+      _intensity = v;
+      notifyListeners();
+    },
+    seed: _seed,
+    onSeedChanged: (v) {
+      _seed = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -141,89 +252,21 @@ class const EcCausticsDemo({
 }
 
 class _EcCausticsDemoState extends State<EcCausticsDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  int _cellCount = 18;
-  Color _color = _kDefColor;
-  Color _highlightColor = _kDefHighlightColor;
-  double _resolution = 22.0;
-  double _speed = 0.7;
-  double _intensity = 1.0;
-  int _seed = 83;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcCausticsDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _cellCount = 18;
-    _color = _kDefColor;
-    _highlightColor = _kDefHighlightColor;
-    _resolution = 22.0;
-    _speed = 0.7;
-    _intensity = 1.0;
-    _seed = 83;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (_cellCount != 18) args['cellCount'] = '$_cellCount';
-    if (_color.toARGB32() != _kDefColor.toARGB32()) {
-      args['color'] = ecFmtColor(_color);
-    }
-    if (_highlightColor.toARGB32() != _kDefHighlightColor.toARGB32()) {
-      args['highlightColor'] = ecFmtColor(_highlightColor);
-    }
-    if (ecDoubleChanged(_resolution, 22.0)) {
-      args['resolution'] = ecFmtDouble(_resolution, 2);
-    }
-    if (ecDoubleChanged(_speed, 0.7)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (ecDoubleChanged(_intensity, 1.0)) {
-      args['intensity'] = ecFmtDouble(_intensity, 2);
-    }
-    if (_seed != 83) args['seed'] = '$_seed';
-    return ecFormatBackdropCode('caustics', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.caustics(
-      cellCount: _cellCount,
-      color: _color,
-      highlightColor: _highlightColor,
-      resolution: _resolution,
-      speed: _speed,
-      intensity: _intensity,
-      seed: _seed,
-      controller: _controller,
-    ),
-    settings: EcCausticsSettings(
-      cellCount: _cellCount,
-      onCellCountChanged: (v) => setState(() => _cellCount = v),
-      color: _color,
-      onColorChanged: (v) => setState(() => _color = v),
-      highlightColor: _highlightColor,
-      onHighlightColorChanged: (v) => setState(() => _highlightColor = v),
-      resolution: _resolution,
-      onResolutionChanged: (v) => setState(() {
-        _resolution = v;
-      }),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      intensity: _intensity,
-      onIntensityChanged: (v) => setState(() {
-        _intensity = v;
-      }),
-      seed: _seed,
-      onSeedChanged: (v) => setState(() => _seed = v),
-    ),
   );
 }

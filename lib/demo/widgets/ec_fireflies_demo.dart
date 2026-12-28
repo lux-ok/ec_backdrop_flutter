@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const List<Color> _kDefColors = [
@@ -12,7 +13,7 @@ const List<Color> _kDefColors = [
   Color(0xFFFEF08A),
 ];
 
-/// Compact property editor for [EcFirefliesBackdrop].
+/// Responsive property editor for [EcFirefliesBackdrop].
 class const EcFirefliesSettings({
   super.key,
 
@@ -64,8 +65,8 @@ class const EcFirefliesSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -120,13 +121,123 @@ class const EcFirefliesSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoPalettePicker(
         label: 'colors',
         colors: colors,
         onChanged: onColorsChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcFirefliesBackdrop].
+class EcFirefliesDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcFirefliesDemoModel() : super(controller: EcBackdropController());
+
+  int _count = 36;
+  List<Color> _colors = _kDefColors;
+  double _maxRadius = 3.2;
+  double _glowScale = 4.2;
+  double _speed = 1.0;
+  double _pulseSpeed = 1.6;
+  int _seed = 29;
+
+  @override
+  String get name => 'Fireflies';
+
+  @override
+  String get factoryName => 'fireflies';
+
+  @override
+  void reset() {
+    _count = 36;
+    _colors = _kDefColors;
+    _maxRadius = 3.2;
+    _glowScale = 4.2;
+    _speed = 1.0;
+    _pulseSpeed = 1.6;
+    _seed = 29;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (_count != 36) {
+      args['count'] = '$_count';
+    }
+    if (!ecColorListEquals(_colors, _kDefColors)) {
+      args['colors'] = ecFmtColors(_colors);
+    }
+    if (ecDoubleChanged(_maxRadius, 3.2)) {
+      args['maxRadius'] = ecFmtDouble(_maxRadius, 2);
+    }
+    if (ecDoubleChanged(_glowScale, 4.2)) {
+      args['glowScale'] = ecFmtDouble(_glowScale, 2);
+    }
+    if (ecDoubleChanged(_speed, 1.0)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (ecDoubleChanged(_pulseSpeed, 1.6)) {
+      args['pulseSpeed'] = ecFmtDouble(_pulseSpeed, 2);
+    }
+    if (_seed != 29) {
+      args['seed'] = '$_seed';
+    }
+    return ecFormatBackdropCode('fireflies', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.fireflies(
+    count: _count,
+    colors: _colors,
+    maxRadius: _maxRadius,
+    glowScale: _glowScale,
+    speed: _speed,
+    pulseSpeed: _pulseSpeed,
+    seed: _seed,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcFirefliesSettings(
+    count: _count,
+    onCountChanged: (v) {
+      _count = v;
+      notifyListeners();
+    },
+    colors: _colors,
+    onColorsChanged: (v) {
+      _colors = v;
+      notifyListeners();
+    },
+    maxRadius: _maxRadius,
+    onMaxRadiusChanged: (v) {
+      _maxRadius = v;
+      notifyListeners();
+    },
+    glowScale: _glowScale,
+    onGlowScaleChanged: (v) {
+      _glowScale = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    pulseSpeed: _pulseSpeed,
+    onPulseSpeedChanged: (v) {
+      _pulseSpeed = v;
+      notifyListeners();
+    },
+    seed: _seed,
+    onSeedChanged: (v) {
+      _seed = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -145,91 +256,21 @@ class const EcFirefliesDemo({
 }
 
 class _EcFirefliesDemoState extends State<EcFirefliesDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  int _count = 36;
-  List<Color> _colors = _kDefColors;
-  double _maxRadius = 3.2;
-  double _glowScale = 4.2;
-  double _speed = 1.0;
-  double _pulseSpeed = 1.6;
-  int _seed = 29;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcFirefliesDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _count = 36;
-    _colors = _kDefColors;
-    _maxRadius = 3.2;
-    _glowScale = 4.2;
-    _speed = 1.0;
-    _pulseSpeed = 1.6;
-    _seed = 29;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (_count != 36) args['count'] = '$_count';
-    if (!ecColorListEquals(_colors, _kDefColors)) {
-      args['colors'] = ecFmtColors(_colors);
-    }
-    if (ecDoubleChanged(_maxRadius, 3.2)) {
-      args['maxRadius'] = ecFmtDouble(_maxRadius, 2);
-    }
-    if (ecDoubleChanged(_glowScale, 4.2)) {
-      args['glowScale'] = ecFmtDouble(_glowScale, 2);
-    }
-    if (ecDoubleChanged(_speed, 1.0)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (ecDoubleChanged(_pulseSpeed, 1.6)) {
-      args['pulseSpeed'] = ecFmtDouble(_pulseSpeed, 2);
-    }
-    if (_seed != 29) args['seed'] = '$_seed';
-    return ecFormatBackdropCode('fireflies', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.fireflies(
-      count: _count,
-      colors: _colors,
-      maxRadius: _maxRadius,
-      glowScale: _glowScale,
-      speed: _speed,
-      pulseSpeed: _pulseSpeed,
-      seed: _seed,
-      controller: _controller,
-    ),
-    settings: EcFirefliesSettings(
-      count: _count,
-      onCountChanged: (v) => setState(() => _count = v),
-      colors: _colors,
-      onColorsChanged: (v) => setState(() => _colors = v),
-      maxRadius: _maxRadius,
-      onMaxRadiusChanged: (v) => setState(() {
-        _maxRadius = v;
-      }),
-      glowScale: _glowScale,
-      onGlowScaleChanged: (v) => setState(() {
-        _glowScale = v;
-      }),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      pulseSpeed: _pulseSpeed,
-      onPulseSpeedChanged: (v) => setState(() {
-        _pulseSpeed = v;
-      }),
-      seed: _seed,
-      onSeedChanged: (v) => setState(() => _seed = v),
-    ),
   );
 }

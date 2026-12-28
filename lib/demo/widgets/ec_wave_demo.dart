@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const List<Color> _kDefColors = [
@@ -12,7 +13,7 @@ const List<Color> _kDefColors = [
   Color(0x30C084FC),
 ];
 
-/// Compact property editor for [EcWaveBackdrop].
+/// Responsive property editor for [EcWaveBackdrop].
 class const EcWaveSettings({
   super.key,
 
@@ -52,8 +53,8 @@ class const EcWaveSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -90,13 +91,101 @@ class const EcWaveSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoPalettePicker(
         label: 'colors',
         colors: colors,
         onChanged: onColorsChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcWaveBackdrop].
+class EcWaveDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcWaveDemoModel() : super(controller: EcBackdropController());
+
+  List<Color> _colors = _kDefColors;
+  double _speed = 0.8;
+  double _amplitude = 26.0;
+  double _heightFactor = 0.45;
+  double _frequency = 1.5;
+
+  @override
+  String get name => 'Wave';
+
+  @override
+  String get factoryName => 'wave';
+
+  @override
+  void reset() {
+    _colors = _kDefColors;
+    _speed = 0.8;
+    _amplitude = 26.0;
+    _heightFactor = 0.45;
+    _frequency = 1.5;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (!ecColorListEquals(_colors, _kDefColors)) {
+      args['colors'] = ecFmtColors(_colors);
+    }
+    if (ecDoubleChanged(_speed, 0.8)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (ecDoubleChanged(_amplitude, 26.0)) {
+      args['amplitude'] = ecFmtDouble(_amplitude, 2);
+    }
+    if (ecDoubleChanged(_heightFactor, 0.45)) {
+      args['heightFactor'] = ecFmtDouble(_heightFactor, 2);
+    }
+    if (ecDoubleChanged(_frequency, 1.5)) {
+      args['frequency'] = ecFmtDouble(_frequency, 2);
+    }
+    return ecFormatBackdropCode('wave', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.wave(
+    colors: _colors,
+    speed: _speed,
+    amplitude: _amplitude,
+    heightFactor: _heightFactor,
+    frequency: _frequency,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcWaveSettings(
+    colors: _colors,
+    onColorsChanged: (v) {
+      _colors = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    amplitude: _amplitude,
+    onAmplitudeChanged: (v) {
+      _amplitude = v;
+      notifyListeners();
+    },
+    heightFactor: _heightFactor,
+    onHeightFactorChanged: (v) {
+      _heightFactor = v;
+      notifyListeners();
+    },
+    frequency: _frequency,
+    onFrequencyChanged: (v) {
+      _frequency = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -115,79 +204,21 @@ class const EcWaveDemo({
 }
 
 class _EcWaveDemoState extends State<EcWaveDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  List<Color> _colors = _kDefColors;
-  double _speed = 0.8;
-  double _amplitude = 26.0;
-  double _heightFactor = 0.45;
-  double _frequency = 1.5;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcWaveDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _colors = _kDefColors;
-    _speed = 0.8;
-    _amplitude = 26.0;
-    _heightFactor = 0.45;
-    _frequency = 1.5;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (!ecColorListEquals(_colors, _kDefColors)) {
-      args['colors'] = ecFmtColors(_colors);
-    }
-    if (ecDoubleChanged(_speed, 0.8)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (ecDoubleChanged(_amplitude, 26.0)) {
-      args['amplitude'] = ecFmtDouble(_amplitude, 2);
-    }
-    if (ecDoubleChanged(_heightFactor, 0.45)) {
-      args['heightFactor'] = ecFmtDouble(_heightFactor, 2);
-    }
-    if (ecDoubleChanged(_frequency, 1.5)) {
-      args['frequency'] = ecFmtDouble(_frequency, 2);
-    }
-    return ecFormatBackdropCode('wave', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.wave(
-      colors: _colors,
-      speed: _speed,
-      amplitude: _amplitude,
-      heightFactor: _heightFactor,
-      frequency: _frequency,
-      controller: _controller,
-    ),
-    settings: EcWaveSettings(
-      colors: _colors,
-      onColorsChanged: (v) => setState(() => _colors = v),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      amplitude: _amplitude,
-      onAmplitudeChanged: (v) => setState(() {
-        _amplitude = v;
-      }),
-      heightFactor: _heightFactor,
-      onHeightFactorChanged: (v) => setState(() {
-        _heightFactor = v;
-      }),
-      frequency: _frequency,
-      onFrequencyChanged: (v) => setState(() {
-        _frequency = v;
-      }),
-    ),
   );
 }

@@ -4,12 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const Color _kDefColor = Color(0x6694A3B8);
 const Color _kDefIndexColor = Color(0x9938BDF8);
 
-/// Compact property editor for [EcTopographicBackdrop].
+/// Responsive property editor for [EcTopographicBackdrop].
 class const EcTopographicSettings({
   super.key,
 
@@ -67,8 +68,8 @@ class const EcTopographicSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -124,19 +125,140 @@ class const EcTopographicSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'color',
         color: color,
         onChanged: onColorChanged,
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'indexColor',
         color: indexColor,
         onChanged: onIndexColorChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcTopographicBackdrop].
+class EcTopographicDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcTopographicDemoModel() : super(controller: EcBackdropController());
+
+  Color _color = _kDefColor;
+  Color _indexColor = _kDefIndexColor;
+  int _levelCount = 7;
+  double _resolution = 18.0;
+  double _noiseScale = 0.0045;
+  double _strokeWidth = 1.0;
+  double _speed = 0.35;
+  int _seed = 97;
+
+  @override
+  String get name => 'Topographic';
+
+  @override
+  String get factoryName => 'topographic';
+
+  @override
+  void reset() {
+    _color = _kDefColor;
+    _indexColor = _kDefIndexColor;
+    _levelCount = 7;
+    _resolution = 18.0;
+    _noiseScale = 0.0045;
+    _strokeWidth = 1.0;
+    _speed = 0.35;
+    _seed = 97;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (_color.toARGB32() != _kDefColor.toARGB32()) {
+      args['color'] = ecFmtColor(_color);
+    }
+    if (_indexColor.toARGB32() != _kDefIndexColor.toARGB32()) {
+      args['indexColor'] = ecFmtColor(_indexColor);
+    }
+    if (_levelCount != 7) {
+      args['levelCount'] = '$_levelCount';
+    }
+    if (ecDoubleChanged(_resolution, 18.0)) {
+      args['resolution'] = ecFmtDouble(_resolution, 2);
+    }
+    if (ecDoubleChanged(_noiseScale, 0.0045)) {
+      args['noiseScale'] = ecFmtDouble(_noiseScale, 4);
+    }
+    if (ecDoubleChanged(_strokeWidth, 1.0)) {
+      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
+    }
+    if (ecDoubleChanged(_speed, 0.35)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (_seed != 97) {
+      args['seed'] = '$_seed';
+    }
+    return ecFormatBackdropCode('topographic', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.topographic(
+    color: _color,
+    indexColor: _indexColor,
+    levelCount: _levelCount,
+    resolution: _resolution,
+    noiseScale: _noiseScale,
+    strokeWidth: _strokeWidth,
+    speed: _speed,
+    seed: _seed,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcTopographicSettings(
+    color: _color,
+    onColorChanged: (v) {
+      _color = v;
+      notifyListeners();
+    },
+    indexColor: _indexColor,
+    onIndexColorChanged: (v) {
+      _indexColor = v;
+      notifyListeners();
+    },
+    levelCount: _levelCount,
+    onLevelCountChanged: (v) {
+      _levelCount = v;
+      notifyListeners();
+    },
+    resolution: _resolution,
+    onResolutionChanged: (v) {
+      _resolution = v;
+      notifyListeners();
+    },
+    noiseScale: _noiseScale,
+    onNoiseScaleChanged: (v) {
+      _noiseScale = v;
+      notifyListeners();
+    },
+    strokeWidth: _strokeWidth,
+    onStrokeWidthChanged: (v) {
+      _strokeWidth = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    seed: _seed,
+    onSeedChanged: (v) {
+      _seed = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -155,99 +277,21 @@ class const EcTopographicDemo({
 }
 
 class _EcTopographicDemoState extends State<EcTopographicDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  Color _color = _kDefColor;
-  Color _indexColor = _kDefIndexColor;
-  int _levelCount = 7;
-  double _resolution = 18.0;
-  double _noiseScale = 0.0045;
-  double _strokeWidth = 1.0;
-  double _speed = 0.35;
-  int _seed = 97;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcTopographicDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _color = _kDefColor;
-    _indexColor = _kDefIndexColor;
-    _levelCount = 7;
-    _resolution = 18.0;
-    _noiseScale = 0.0045;
-    _strokeWidth = 1.0;
-    _speed = 0.35;
-    _seed = 97;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (_color.toARGB32() != _kDefColor.toARGB32()) {
-      args['color'] = ecFmtColor(_color);
-    }
-    if (_indexColor.toARGB32() != _kDefIndexColor.toARGB32()) {
-      args['indexColor'] = ecFmtColor(_indexColor);
-    }
-    if (_levelCount != 7) args['levelCount'] = '$_levelCount';
-    if (ecDoubleChanged(_resolution, 18.0)) {
-      args['resolution'] = ecFmtDouble(_resolution, 2);
-    }
-    if (ecDoubleChanged(_noiseScale, 0.0045)) {
-      args['noiseScale'] = ecFmtDouble(_noiseScale, 4);
-    }
-    if (ecDoubleChanged(_strokeWidth, 1.0)) {
-      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
-    }
-    if (ecDoubleChanged(_speed, 0.35)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (_seed != 97) args['seed'] = '$_seed';
-    return ecFormatBackdropCode('topographic', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.topographic(
-      color: _color,
-      indexColor: _indexColor,
-      levelCount: _levelCount,
-      resolution: _resolution,
-      noiseScale: _noiseScale,
-      strokeWidth: _strokeWidth,
-      speed: _speed,
-      seed: _seed,
-      controller: _controller,
-    ),
-    settings: EcTopographicSettings(
-      color: _color,
-      onColorChanged: (v) => setState(() => _color = v),
-      indexColor: _indexColor,
-      onIndexColorChanged: (v) => setState(() => _indexColor = v),
-      levelCount: _levelCount,
-      onLevelCountChanged: (v) => setState(() => _levelCount = v),
-      resolution: _resolution,
-      onResolutionChanged: (v) => setState(() {
-        _resolution = v;
-      }),
-      noiseScale: _noiseScale,
-      onNoiseScaleChanged: (v) => setState(() {
-        _noiseScale = v;
-      }),
-      strokeWidth: _strokeWidth,
-      onStrokeWidthChanged: (v) => setState(() {
-        _strokeWidth = v;
-      }),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      seed: _seed,
-      onSeedChanged: (v) => setState(() => _seed = v),
-    ),
   );
 }

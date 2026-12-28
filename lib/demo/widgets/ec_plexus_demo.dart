@@ -4,12 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const Color _kDefNodeColor = Color(0xCC93C5FD);
 const Color _kDefLineColor = Color(0x8838BDF8);
 
-/// Compact property editor for [EcPlexusBackdrop].
+/// Responsive property editor for [EcPlexusBackdrop].
 class const EcPlexusSettings({
   super.key,
 
@@ -67,8 +68,8 @@ class const EcPlexusSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -123,19 +124,140 @@ class const EcPlexusSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'nodeColor',
         color: nodeColor,
         onChanged: onNodeColorChanged,
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'lineColor',
         color: lineColor,
         onChanged: onLineColorChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcPlexusBackdrop].
+class EcPlexusDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcPlexusDemoModel() : super(controller: EcBackdropController());
+
+  int _nodeCount = 55;
+  double _maxDistance = 110.0;
+  Color _nodeColor = _kDefNodeColor;
+  Color _lineColor = _kDefLineColor;
+  double _nodeRadius = 2.2;
+  double _strokeWidth = 1.0;
+  double _speed = 1.0;
+  int _seed = 41;
+
+  @override
+  String get name => 'Plexus';
+
+  @override
+  String get factoryName => 'plexus';
+
+  @override
+  void reset() {
+    _nodeCount = 55;
+    _maxDistance = 110.0;
+    _nodeColor = _kDefNodeColor;
+    _lineColor = _kDefLineColor;
+    _nodeRadius = 2.2;
+    _strokeWidth = 1.0;
+    _speed = 1.0;
+    _seed = 41;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (_nodeCount != 55) {
+      args['nodeCount'] = '$_nodeCount';
+    }
+    if (ecDoubleChanged(_maxDistance, 110.0)) {
+      args['maxDistance'] = ecFmtDouble(_maxDistance, 2);
+    }
+    if (_nodeColor.toARGB32() != _kDefNodeColor.toARGB32()) {
+      args['nodeColor'] = ecFmtColor(_nodeColor);
+    }
+    if (_lineColor.toARGB32() != _kDefLineColor.toARGB32()) {
+      args['lineColor'] = ecFmtColor(_lineColor);
+    }
+    if (ecDoubleChanged(_nodeRadius, 2.2)) {
+      args['nodeRadius'] = ecFmtDouble(_nodeRadius, 2);
+    }
+    if (ecDoubleChanged(_strokeWidth, 1.0)) {
+      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
+    }
+    if (ecDoubleChanged(_speed, 1.0)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (_seed != 41) {
+      args['seed'] = '$_seed';
+    }
+    return ecFormatBackdropCode('plexus', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.plexus(
+    nodeCount: _nodeCount,
+    maxDistance: _maxDistance,
+    nodeColor: _nodeColor,
+    lineColor: _lineColor,
+    nodeRadius: _nodeRadius,
+    strokeWidth: _strokeWidth,
+    speed: _speed,
+    seed: _seed,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcPlexusSettings(
+    nodeCount: _nodeCount,
+    onNodeCountChanged: (v) {
+      _nodeCount = v;
+      notifyListeners();
+    },
+    maxDistance: _maxDistance,
+    onMaxDistanceChanged: (v) {
+      _maxDistance = v;
+      notifyListeners();
+    },
+    nodeColor: _nodeColor,
+    onNodeColorChanged: (v) {
+      _nodeColor = v;
+      notifyListeners();
+    },
+    lineColor: _lineColor,
+    onLineColorChanged: (v) {
+      _lineColor = v;
+      notifyListeners();
+    },
+    nodeRadius: _nodeRadius,
+    onNodeRadiusChanged: (v) {
+      _nodeRadius = v;
+      notifyListeners();
+    },
+    strokeWidth: _strokeWidth,
+    onStrokeWidthChanged: (v) {
+      _strokeWidth = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    seed: _seed,
+    onSeedChanged: (v) {
+      _seed = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -154,99 +276,21 @@ class const EcPlexusDemo({
 }
 
 class _EcPlexusDemoState extends State<EcPlexusDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  int _nodeCount = 55;
-  double _maxDistance = 110.0;
-  Color _nodeColor = _kDefNodeColor;
-  Color _lineColor = _kDefLineColor;
-  double _nodeRadius = 2.2;
-  double _strokeWidth = 1.0;
-  double _speed = 1.0;
-  int _seed = 41;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcPlexusDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _nodeCount = 55;
-    _maxDistance = 110.0;
-    _nodeColor = _kDefNodeColor;
-    _lineColor = _kDefLineColor;
-    _nodeRadius = 2.2;
-    _strokeWidth = 1.0;
-    _speed = 1.0;
-    _seed = 41;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (_nodeCount != 55) args['nodeCount'] = '$_nodeCount';
-    if (ecDoubleChanged(_maxDistance, 110.0)) {
-      args['maxDistance'] = ecFmtDouble(_maxDistance, 2);
-    }
-    if (_nodeColor.toARGB32() != _kDefNodeColor.toARGB32()) {
-      args['nodeColor'] = ecFmtColor(_nodeColor);
-    }
-    if (_lineColor.toARGB32() != _kDefLineColor.toARGB32()) {
-      args['lineColor'] = ecFmtColor(_lineColor);
-    }
-    if (ecDoubleChanged(_nodeRadius, 2.2)) {
-      args['nodeRadius'] = ecFmtDouble(_nodeRadius, 2);
-    }
-    if (ecDoubleChanged(_strokeWidth, 1.0)) {
-      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
-    }
-    if (ecDoubleChanged(_speed, 1.0)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (_seed != 41) args['seed'] = '$_seed';
-    return ecFormatBackdropCode('plexus', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.plexus(
-      nodeCount: _nodeCount,
-      maxDistance: _maxDistance,
-      nodeColor: _nodeColor,
-      lineColor: _lineColor,
-      nodeRadius: _nodeRadius,
-      strokeWidth: _strokeWidth,
-      speed: _speed,
-      seed: _seed,
-      controller: _controller,
-    ),
-    settings: EcPlexusSettings(
-      nodeCount: _nodeCount,
-      onNodeCountChanged: (v) => setState(() => _nodeCount = v),
-      maxDistance: _maxDistance,
-      onMaxDistanceChanged: (v) => setState(() {
-        _maxDistance = v;
-      }),
-      nodeColor: _nodeColor,
-      onNodeColorChanged: (v) => setState(() => _nodeColor = v),
-      lineColor: _lineColor,
-      onLineColorChanged: (v) => setState(() => _lineColor = v),
-      nodeRadius: _nodeRadius,
-      onNodeRadiusChanged: (v) => setState(() {
-        _nodeRadius = v;
-      }),
-      strokeWidth: _strokeWidth,
-      onStrokeWidthChanged: (v) => setState(() {
-        _strokeWidth = v;
-      }),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      seed: _seed,
-      onSeedChanged: (v) => setState(() => _seed = v),
-    ),
   );
 }

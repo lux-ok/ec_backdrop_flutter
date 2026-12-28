@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const List<Color> _kDefColors = [
@@ -12,7 +13,7 @@ const List<Color> _kDefColors = [
   Color(0x66C084FC),
 ];
 
-/// Compact property editor for [EcFlowFieldBackdrop].
+/// Responsive property editor for [EcFlowFieldBackdrop].
 class const EcFlowFieldSettings({
   super.key,
 
@@ -64,8 +65,8 @@ class const EcFlowFieldSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -121,13 +122,123 @@ class const EcFlowFieldSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoPalettePicker(
         label: 'colors',
         colors: colors,
         onChanged: onColorsChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcFlowFieldBackdrop].
+class EcFlowFieldDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcFlowFieldDemoModel() : super(controller: EcBackdropController());
+
+  int _particleCount = 90;
+  int _trailLength = 12;
+  List<Color> _colors = _kDefColors;
+  double _strokeWidth = 1.6;
+  double _speed = 1.0;
+  double _noiseScale = 0.0035;
+  int _seed = 19;
+
+  @override
+  String get name => 'Flow Field';
+
+  @override
+  String get factoryName => 'flowField';
+
+  @override
+  void reset() {
+    _particleCount = 90;
+    _trailLength = 12;
+    _colors = _kDefColors;
+    _strokeWidth = 1.6;
+    _speed = 1.0;
+    _noiseScale = 0.0035;
+    _seed = 19;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (_particleCount != 90) {
+      args['particleCount'] = '$_particleCount';
+    }
+    if (_trailLength != 12) {
+      args['trailLength'] = '$_trailLength';
+    }
+    if (!ecColorListEquals(_colors, _kDefColors)) {
+      args['colors'] = ecFmtColors(_colors);
+    }
+    if (ecDoubleChanged(_strokeWidth, 1.6)) {
+      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
+    }
+    if (ecDoubleChanged(_speed, 1.0)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (ecDoubleChanged(_noiseScale, 0.0035)) {
+      args['noiseScale'] = ecFmtDouble(_noiseScale, 4);
+    }
+    if (_seed != 19) {
+      args['seed'] = '$_seed';
+    }
+    return ecFormatBackdropCode('flowField', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.flowField(
+    particleCount: _particleCount,
+    trailLength: _trailLength,
+    colors: _colors,
+    strokeWidth: _strokeWidth,
+    speed: _speed,
+    noiseScale: _noiseScale,
+    seed: _seed,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcFlowFieldSettings(
+    particleCount: _particleCount,
+    onParticleCountChanged: (v) {
+      _particleCount = v;
+      notifyListeners();
+    },
+    trailLength: _trailLength,
+    onTrailLengthChanged: (v) {
+      _trailLength = v;
+      notifyListeners();
+    },
+    colors: _colors,
+    onColorsChanged: (v) {
+      _colors = v;
+      notifyListeners();
+    },
+    strokeWidth: _strokeWidth,
+    onStrokeWidthChanged: (v) {
+      _strokeWidth = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    noiseScale: _noiseScale,
+    onNoiseScaleChanged: (v) {
+      _noiseScale = v;
+      notifyListeners();
+    },
+    seed: _seed,
+    onSeedChanged: (v) {
+      _seed = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -146,87 +257,21 @@ class const EcFlowFieldDemo({
 }
 
 class _EcFlowFieldDemoState extends State<EcFlowFieldDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  int _particleCount = 90;
-  int _trailLength = 12;
-  List<Color> _colors = _kDefColors;
-  double _strokeWidth = 1.6;
-  double _speed = 1.0;
-  double _noiseScale = 0.0035;
-  int _seed = 19;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcFlowFieldDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _particleCount = 90;
-    _trailLength = 12;
-    _colors = _kDefColors;
-    _strokeWidth = 1.6;
-    _speed = 1.0;
-    _noiseScale = 0.0035;
-    _seed = 19;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (_particleCount != 90) args['particleCount'] = '$_particleCount';
-    if (_trailLength != 12) args['trailLength'] = '$_trailLength';
-    if (!ecColorListEquals(_colors, _kDefColors)) {
-      args['colors'] = ecFmtColors(_colors);
-    }
-    if (ecDoubleChanged(_strokeWidth, 1.6)) {
-      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
-    }
-    if (ecDoubleChanged(_speed, 1.0)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (ecDoubleChanged(_noiseScale, 0.0035)) {
-      args['noiseScale'] = ecFmtDouble(_noiseScale, 4);
-    }
-    if (_seed != 19) args['seed'] = '$_seed';
-    return ecFormatBackdropCode('flowField', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.flowField(
-      particleCount: _particleCount,
-      trailLength: _trailLength,
-      colors: _colors,
-      strokeWidth: _strokeWidth,
-      speed: _speed,
-      noiseScale: _noiseScale,
-      seed: _seed,
-      controller: _controller,
-    ),
-    settings: EcFlowFieldSettings(
-      particleCount: _particleCount,
-      onParticleCountChanged: (v) => setState(() => _particleCount = v),
-      trailLength: _trailLength,
-      onTrailLengthChanged: (v) => setState(() => _trailLength = v),
-      colors: _colors,
-      onColorsChanged: (v) => setState(() => _colors = v),
-      strokeWidth: _strokeWidth,
-      onStrokeWidthChanged: (v) => setState(() {
-        _strokeWidth = v;
-      }),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      noiseScale: _noiseScale,
-      onNoiseScaleChanged: (v) => setState(() {
-        _noiseScale = v;
-      }),
-      seed: _seed,
-      onSeedChanged: (v) => setState(() => _seed = v),
-    ),
   );
 }

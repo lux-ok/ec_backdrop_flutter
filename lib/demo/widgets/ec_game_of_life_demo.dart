@@ -4,12 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const Color _kDefAliveColor = Color(0xB334D399);
 const Color _kDefTrailColor = Color(0x40059669);
 
-/// Compact property editor for [EcGameOfLifeBackdrop].
+/// Responsive property editor for [EcGameOfLifeBackdrop].
 class const EcGameOfLifeSettings({
   super.key,
 
@@ -67,8 +68,8 @@ class const EcGameOfLifeSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -123,13 +124,13 @@ class const EcGameOfLifeSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'aliveColor',
         color: aliveColor,
         onChanged: onAliveColorChanged,
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'trailColor',
         color: trailColor,
@@ -139,22 +140,11 @@ class const EcGameOfLifeSettings({
   );
 }
 
-/// Interactive showcase widget for [EcGameOfLifeBackdrop].
-class const EcGameOfLifeDemo({
-  super.key,
+/// Reactive demo model for [EcGameOfLifeBackdrop].
+class EcGameOfLifeDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcGameOfLifeDemoModel() : super(controller: EcBackdropController());
 
-  /// Whether the floating settings panel starts expanded. Defaults to `false`.
-  final bool initialExpanded = false,
-
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
-  final EcDemoSurface initialSurface = .dark,
-}) extends StatefulWidget {
-  @override
-  State<EcGameOfLifeDemo> createState() => _EcGameOfLifeDemoState();
-}
-
-class _EcGameOfLifeDemoState extends State<EcGameOfLifeDemo> {
-  final EcBackdropController _controller = EcBackdropController();
   double _cellSize = 14.0;
   Color _aliveColor = _kDefAliveColor;
   Color _trailColor = _kDefTrailColor;
@@ -165,12 +155,13 @@ class _EcGameOfLifeDemoState extends State<EcGameOfLifeDemo> {
   int _seed = 61;
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  String get name => 'Game of Life';
 
-  void _reset() => setState(() {
+  @override
+  String get factoryName => 'gameOfLife';
+
+  @override
+  void reset() {
     _cellSize = 14.0;
     _aliveColor = _kDefAliveColor;
     _trailColor = _kDefTrailColor;
@@ -179,9 +170,11 @@ class _EcGameOfLifeDemoState extends State<EcGameOfLifeDemo> {
     _cellPadding = 1.5;
     _borderRadius = 2.5;
     _seed = 61;
-  });
+    notifyListeners();
+  }
 
-  String _buildCode() {
+  @override
+  String buildCode() {
     final args = <String, String>{};
     if (ecDoubleChanged(_cellSize, 14.0)) {
       args['cellSize'] = ecFmtDouble(_cellSize, 2);
@@ -204,55 +197,100 @@ class _EcGameOfLifeDemoState extends State<EcGameOfLifeDemo> {
     if (ecDoubleChanged(_borderRadius, 2.5)) {
       args['borderRadius'] = ecFmtDouble(_borderRadius, 2);
     }
-    if (_seed != 61) args['seed'] = '$_seed';
+    if (_seed != 61) {
+      args['seed'] = '$_seed';
+    }
     return ecFormatBackdropCode('gameOfLife', args);
   }
 
   @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.gameOfLife(
+    cellSize: _cellSize,
+    aliveColor: _aliveColor,
+    trailColor: _trailColor,
+    density: _density,
+    stepRate: _stepRate,
+    cellPadding: _cellPadding,
+    borderRadius: _borderRadius,
+    seed: _seed,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcGameOfLifeSettings(
+    cellSize: _cellSize,
+    onCellSizeChanged: (v) {
+      _cellSize = v;
+      notifyListeners();
+    },
+    aliveColor: _aliveColor,
+    onAliveColorChanged: (v) {
+      _aliveColor = v;
+      notifyListeners();
+    },
+    trailColor: _trailColor,
+    onTrailColorChanged: (v) {
+      _trailColor = v;
+      notifyListeners();
+    },
+    density: _density,
+    onDensityChanged: (v) {
+      _density = v;
+      notifyListeners();
+    },
+    stepRate: _stepRate,
+    onStepRateChanged: (v) {
+      _stepRate = v;
+      notifyListeners();
+    },
+    cellPadding: _cellPadding,
+    onCellPaddingChanged: (v) {
+      _cellPadding = v;
+      notifyListeners();
+    },
+    borderRadius: _borderRadius,
+    onBorderRadiusChanged: (v) {
+      _borderRadius = v;
+      notifyListeners();
+    },
+    seed: _seed,
+    onSeedChanged: (v) {
+      _seed = v;
+      notifyListeners();
+    },
+  );
+}
+
+/// Interactive showcase widget for [EcGameOfLifeBackdrop].
+class const EcGameOfLifeDemo({
+  super.key,
+
+  /// Whether the floating settings panel starts expanded. Defaults to `false`.
+  final bool initialExpanded = false,
+
+  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
+  final EcDemoSurface initialSurface = .dark,
+}) extends StatefulWidget {
+  @override
+  State<EcGameOfLifeDemo> createState() => _EcGameOfLifeDemoState();
+}
+
+class _EcGameOfLifeDemoState extends State<EcGameOfLifeDemo> {
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcGameOfLifeDemoModel(),
+  );
+
+  @override
+  void dispose() {
+    _demo.value.dispose();
+    _demo.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.gameOfLife(
-      cellSize: _cellSize,
-      aliveColor: _aliveColor,
-      trailColor: _trailColor,
-      density: _density,
-      stepRate: _stepRate,
-      cellPadding: _cellPadding,
-      borderRadius: _borderRadius,
-      seed: _seed,
-      controller: _controller,
-    ),
-    settings: EcGameOfLifeSettings(
-      cellSize: _cellSize,
-      onCellSizeChanged: (v) => setState(() {
-        _cellSize = v;
-      }),
-      aliveColor: _aliveColor,
-      onAliveColorChanged: (v) => setState(() => _aliveColor = v),
-      trailColor: _trailColor,
-      onTrailColorChanged: (v) => setState(() => _trailColor = v),
-      density: _density,
-      onDensityChanged: (v) => setState(() {
-        _density = v;
-      }),
-      stepRate: _stepRate,
-      onStepRateChanged: (v) => setState(() {
-        _stepRate = v;
-      }),
-      cellPadding: _cellPadding,
-      onCellPaddingChanged: (v) => setState(() {
-        _cellPadding = v;
-      }),
-      borderRadius: _borderRadius,
-      onBorderRadiusChanged: (v) => setState(() {
-        _borderRadius = v;
-      }),
-      seed: _seed,
-      onSeedChanged: (v) => setState(() => _seed = v),
-    ),
   );
 }

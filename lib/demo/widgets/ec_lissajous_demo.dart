@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const List<Color> _kDefColors = [
@@ -12,7 +13,7 @@ const List<Color> _kDefColors = [
   Color(0x6EC084FC),
 ];
 
-/// Compact property editor for [EcLissajousBackdrop].
+/// Responsive property editor for [EcLissajousBackdrop].
 class const EcLissajousSettings({
   super.key,
 
@@ -64,8 +65,8 @@ class const EcLissajousSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -120,13 +121,123 @@ class const EcLissajousSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoPalettePicker(
         label: 'colors',
         colors: colors,
         onChanged: onColorsChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcLissajousBackdrop].
+class EcLissajousDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcLissajousDemoModel() : super(controller: EcBackdropController());
+
+  List<Color> _colors = _kDefColors;
+  int _ribbonCount = 4;
+  double _freqX = 3.0;
+  double _freqY = 2.0;
+  double _strokeWidth = 1.6;
+  double _speed = 0.45;
+  int _samples = 180;
+
+  @override
+  String get name => 'Lissajous';
+
+  @override
+  String get factoryName => 'lissajous';
+
+  @override
+  void reset() {
+    _colors = _kDefColors;
+    _ribbonCount = 4;
+    _freqX = 3.0;
+    _freqY = 2.0;
+    _strokeWidth = 1.6;
+    _speed = 0.45;
+    _samples = 180;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (!ecColorListEquals(_colors, _kDefColors)) {
+      args['colors'] = ecFmtColors(_colors);
+    }
+    if (_ribbonCount != 4) {
+      args['ribbonCount'] = '$_ribbonCount';
+    }
+    if (ecDoubleChanged(_freqX, 3.0)) {
+      args['freqX'] = ecFmtDouble(_freqX, 2);
+    }
+    if (ecDoubleChanged(_freqY, 2.0)) {
+      args['freqY'] = ecFmtDouble(_freqY, 2);
+    }
+    if (ecDoubleChanged(_strokeWidth, 1.6)) {
+      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
+    }
+    if (ecDoubleChanged(_speed, 0.45)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (_samples != 180) {
+      args['samples'] = '$_samples';
+    }
+    return ecFormatBackdropCode('lissajous', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.lissajous(
+    colors: _colors,
+    ribbonCount: _ribbonCount,
+    freqX: _freqX,
+    freqY: _freqY,
+    strokeWidth: _strokeWidth,
+    speed: _speed,
+    samples: _samples,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcLissajousSettings(
+    colors: _colors,
+    onColorsChanged: (v) {
+      _colors = v;
+      notifyListeners();
+    },
+    ribbonCount: _ribbonCount,
+    onRibbonCountChanged: (v) {
+      _ribbonCount = v;
+      notifyListeners();
+    },
+    freqX: _freqX,
+    onFreqXChanged: (v) {
+      _freqX = v;
+      notifyListeners();
+    },
+    freqY: _freqY,
+    onFreqYChanged: (v) {
+      _freqY = v;
+      notifyListeners();
+    },
+    strokeWidth: _strokeWidth,
+    onStrokeWidthChanged: (v) {
+      _strokeWidth = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    samples: _samples,
+    onSamplesChanged: (v) {
+      _samples = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -145,87 +256,21 @@ class const EcLissajousDemo({
 }
 
 class _EcLissajousDemoState extends State<EcLissajousDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  List<Color> _colors = _kDefColors;
-  int _ribbonCount = 4;
-  double _freqX = 3.0;
-  double _freqY = 2.0;
-  double _strokeWidth = 1.6;
-  double _speed = 0.45;
-  int _samples = 180;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcLissajousDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _colors = _kDefColors;
-    _ribbonCount = 4;
-    _freqX = 3.0;
-    _freqY = 2.0;
-    _strokeWidth = 1.6;
-    _speed = 0.45;
-    _samples = 180;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (!ecColorListEquals(_colors, _kDefColors)) {
-      args['colors'] = ecFmtColors(_colors);
-    }
-    if (_ribbonCount != 4) args['ribbonCount'] = '$_ribbonCount';
-    if (ecDoubleChanged(_freqX, 3.0)) args['freqX'] = ecFmtDouble(_freqX, 2);
-    if (ecDoubleChanged(_freqY, 2.0)) args['freqY'] = ecFmtDouble(_freqY, 2);
-    if (ecDoubleChanged(_strokeWidth, 1.6)) {
-      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
-    }
-    if (ecDoubleChanged(_speed, 0.45)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (_samples != 180) args['samples'] = '$_samples';
-    return ecFormatBackdropCode('lissajous', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.lissajous(
-      colors: _colors,
-      ribbonCount: _ribbonCount,
-      freqX: _freqX,
-      freqY: _freqY,
-      strokeWidth: _strokeWidth,
-      speed: _speed,
-      samples: _samples,
-      controller: _controller,
-    ),
-    settings: EcLissajousSettings(
-      colors: _colors,
-      onColorsChanged: (v) => setState(() => _colors = v),
-      ribbonCount: _ribbonCount,
-      onRibbonCountChanged: (v) => setState(() => _ribbonCount = v),
-      freqX: _freqX,
-      onFreqXChanged: (v) => setState(() {
-        _freqX = v;
-      }),
-      freqY: _freqY,
-      onFreqYChanged: (v) => setState(() {
-        _freqY = v;
-      }),
-      strokeWidth: _strokeWidth,
-      onStrokeWidthChanged: (v) => setState(() {
-        _strokeWidth = v;
-      }),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      samples: _samples,
-      onSamplesChanged: (v) => setState(() => _samples = v),
-    ),
   );
 }

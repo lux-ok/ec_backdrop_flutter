@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const List<Color> _kDefColors = [
@@ -13,7 +14,7 @@ const List<Color> _kDefColors = [
   Color(0x33A78BFA),
 ];
 
-/// Compact property editor for [EcBokehBackdrop].
+/// Responsive property editor for [EcBokehBackdrop].
 class const EcBokehSettings({
   super.key,
 
@@ -65,8 +66,8 @@ class const EcBokehSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -119,13 +120,129 @@ class const EcBokehSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoPalettePicker(
         label: 'colors',
         colors: colors,
         onChanged: onColorsChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcBokehBackdrop].
+class EcBokehDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcBokehDemoModel() : super(controller: EcBackdropController());
+
+  int _count = 24;
+  List<Color> _colors = _kDefColors;
+  EcBokehShape _shape = .circle;
+  double _minRadius = 18.0;
+  double _maxRadius = 56.0;
+  double _speed = 0.6;
+  int _seed = 101;
+
+  @override
+  String get name => 'Bokeh';
+
+  @override
+  String get factoryName => 'bokeh';
+
+  @override
+  void reset() {
+    _count = 24;
+    _colors = _kDefColors;
+    _shape = .circle;
+    _minRadius = 18.0;
+    _maxRadius = 56.0;
+    _speed = 0.6;
+    _seed = 101;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (_count != 24) {
+      args['count'] = '$_count';
+    }
+    if (!ecColorListEquals(_colors, _kDefColors)) {
+      args['colors'] = ecFmtColors(_colors);
+    }
+    if (_shape != .circle) {
+      args['shape'] = '.${_shape.name}';
+    }
+    if (ecDoubleChanged(_minRadius, 18.0)) {
+      args['minRadius'] = ecFmtDouble(_minRadius, 2);
+    }
+    if (ecDoubleChanged(_maxRadius, 56.0)) {
+      args['maxRadius'] = ecFmtDouble(_maxRadius, 2);
+    }
+    if (ecDoubleChanged(_speed, 0.6)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (_seed != 101) {
+      args['seed'] = '$_seed';
+    }
+    return ecFormatBackdropCode('bokeh', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.bokeh(
+    count: _count,
+    colors: _colors,
+    shape: _shape,
+    minRadius: _minRadius,
+    maxRadius: _maxRadius,
+    speed: _speed,
+    seed: _seed,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcBokehSettings(
+    count: _count,
+    onCountChanged: (v) {
+      _count = v;
+      notifyListeners();
+    },
+    colors: _colors,
+    onColorsChanged: (v) {
+      _colors = v;
+      notifyListeners();
+    },
+    shape: _shape,
+    onShapeChanged: (v) {
+      _shape = v;
+      notifyListeners();
+    },
+    minRadius: _minRadius,
+    onMinRadiusChanged: (v) {
+      _minRadius = v;
+      if (_maxRadius < v) {
+        _maxRadius = v;
+      }
+      notifyListeners();
+    },
+    maxRadius: _maxRadius,
+    onMaxRadiusChanged: (v) {
+      _maxRadius = v;
+      if (_minRadius > v) {
+        _minRadius = v;
+      }
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    seed: _seed,
+    onSeedChanged: (v) {
+      _seed = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -144,89 +261,21 @@ class const EcBokehDemo({
 }
 
 class _EcBokehDemoState extends State<EcBokehDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  int _count = 24;
-  List<Color> _colors = _kDefColors;
-  EcBokehShape _shape = .circle;
-  double _minRadius = 18.0;
-  double _maxRadius = 56.0;
-  double _speed = 0.6;
-  int _seed = 101;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcBokehDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _count = 24;
-    _colors = _kDefColors;
-    _shape = .circle;
-    _minRadius = 18.0;
-    _maxRadius = 56.0;
-    _speed = 0.6;
-    _seed = 101;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (_count != 24) args['count'] = '$_count';
-    if (!ecColorListEquals(_colors, _kDefColors)) {
-      args['colors'] = ecFmtColors(_colors);
-    }
-    if (_shape != .circle) args['shape'] = '.${_shape.name}';
-    if (ecDoubleChanged(_minRadius, 18.0)) {
-      args['minRadius'] = ecFmtDouble(_minRadius, 2);
-    }
-    if (ecDoubleChanged(_maxRadius, 56.0)) {
-      args['maxRadius'] = ecFmtDouble(_maxRadius, 2);
-    }
-    if (ecDoubleChanged(_speed, 0.6)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (_seed != 101) args['seed'] = '$_seed';
-    return ecFormatBackdropCode('bokeh', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.bokeh(
-      count: _count,
-      colors: _colors,
-      shape: _shape,
-      minRadius: _minRadius,
-      maxRadius: _maxRadius,
-      speed: _speed,
-      seed: _seed,
-      controller: _controller,
-    ),
-    settings: EcBokehSettings(
-      count: _count,
-      onCountChanged: (v) => setState(() => _count = v),
-      colors: _colors,
-      onColorsChanged: (v) => setState(() => _colors = v),
-      shape: _shape,
-      onShapeChanged: (v) => setState(() => _shape = v),
-      minRadius: _minRadius,
-      onMinRadiusChanged: (v) => setState(() {
-        _minRadius = v;
-        if (_maxRadius < v) _maxRadius = v;
-      }),
-      maxRadius: _maxRadius,
-      onMaxRadiusChanged: (v) => setState(() {
-        _maxRadius = v;
-        if (_minRadius > v) _minRadius = v;
-      }),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      seed: _seed,
-      onSeedChanged: (v) => setState(() => _seed = v),
-    ),
   );
 }

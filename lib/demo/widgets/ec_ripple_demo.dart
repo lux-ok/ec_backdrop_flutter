@@ -4,11 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const Color _kDefColor = Color(0x55FFFFFF);
 
-/// Compact property editor for [EcRippleBackdrop].
+/// Responsive property editor for [EcRippleBackdrop].
 class const EcRippleSettings({
   super.key,
 
@@ -54,8 +55,8 @@ class const EcRippleSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoChoice<Alignment>(
@@ -92,13 +93,112 @@ class const EcRippleSettings({
           EcDemoSwitch(label: 'fill', value: fill, onChanged: onFillChanged),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'color',
         color: color,
         onChanged: onColorChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcRippleBackdrop].
+class EcRippleDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcRippleDemoModel() : super(controller: EcBackdropController());
+
+  Color _color = _kDefColor;
+  Alignment _center = Alignment.center;
+  int _ringCount = 4;
+  double _strokeWidth = 1.5;
+  double _speed = 0.35;
+  bool _fill = false;
+
+  @override
+  String get name => 'Ripple';
+
+  @override
+  String get factoryName => 'ripple';
+
+  @override
+  void reset() {
+    _color = _kDefColor;
+    _center = Alignment.center;
+    _ringCount = 4;
+    _strokeWidth = 1.5;
+    _speed = 0.35;
+    _fill = false;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (_color.toARGB32() != _kDefColor.toARGB32()) {
+      args['color'] = ecFmtColor(_color);
+    }
+    if (_center != Alignment.center) {
+      args['center'] = ecFmtAlignment(_center);
+    }
+    if (_ringCount != 4) {
+      args['ringCount'] = '$_ringCount';
+    }
+    if (ecDoubleChanged(_strokeWidth, 1.5)) {
+      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
+    }
+    if (ecDoubleChanged(_speed, 0.35)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (_fill != false) {
+      args['fill'] = '$_fill';
+    }
+    return ecFormatBackdropCode('ripple', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.ripple(
+    color: _color,
+    center: _center,
+    ringCount: _ringCount,
+    strokeWidth: _strokeWidth,
+    speed: _speed,
+    fill: _fill,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcRippleSettings(
+    color: _color,
+    onColorChanged: (v) {
+      _color = v;
+      notifyListeners();
+    },
+    center: _center,
+    onCenterChanged: (v) {
+      _center = v;
+      notifyListeners();
+    },
+    ringCount: _ringCount,
+    onRingCountChanged: (v) {
+      _ringCount = v;
+      notifyListeners();
+    },
+    strokeWidth: _strokeWidth,
+    onStrokeWidthChanged: (v) {
+      _strokeWidth = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    fill: _fill,
+    onFillChanged: (v) {
+      _fill = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -117,77 +217,21 @@ class const EcRippleDemo({
 }
 
 class _EcRippleDemoState extends State<EcRippleDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  Color _color = _kDefColor;
-  Alignment _center = Alignment.center;
-  int _ringCount = 4;
-  double _strokeWidth = 1.5;
-  double _speed = 0.35;
-  bool _fill = false;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcRippleDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _color = _kDefColor;
-    _center = Alignment.center;
-    _ringCount = 4;
-    _strokeWidth = 1.5;
-    _speed = 0.35;
-    _fill = false;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (_color.toARGB32() != _kDefColor.toARGB32()) {
-      args['color'] = ecFmtColor(_color);
-    }
-    if (_center != Alignment.center) args['center'] = ecFmtAlignment(_center);
-    if (_ringCount != 4) args['ringCount'] = '$_ringCount';
-    if (ecDoubleChanged(_strokeWidth, 1.5)) {
-      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
-    }
-    if (ecDoubleChanged(_speed, 0.35)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (_fill != false) args['fill'] = '$_fill';
-    return ecFormatBackdropCode('ripple', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.ripple(
-      color: _color,
-      center: _center,
-      ringCount: _ringCount,
-      strokeWidth: _strokeWidth,
-      speed: _speed,
-      fill: _fill,
-      controller: _controller,
-    ),
-    settings: EcRippleSettings(
-      color: _color,
-      onColorChanged: (v) => setState(() => _color = v),
-      center: _center,
-      onCenterChanged: (v) => setState(() => _center = v),
-      ringCount: _ringCount,
-      onRingCountChanged: (v) => setState(() => _ringCount = v),
-      strokeWidth: _strokeWidth,
-      onStrokeWidthChanged: (v) => setState(() {
-        _strokeWidth = v;
-      }),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      fill: _fill,
-      onFillChanged: (v) => setState(() => _fill = v),
-    ),
   );
 }

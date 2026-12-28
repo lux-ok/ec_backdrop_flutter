@@ -2,55 +2,54 @@
 
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
-import '../flutter_ec_backdrop.dart';
 import 'ec_backdrop_controller_bar.dart';
-
-/// Preview surface painted behind a backdrop inside [EcBackdropDemoFrame].
-enum EcDemoSurface {
-  /// Deep navy solid canvas ideal for bright translucent effects.
-  dark,
-
-  /// Soft light slate canvas ideal for dark strokes and vignettes.
-  light,
-
-  /// High-contrast gradient and geometric pattern ideal for frosted blur.
-  pattern,
-}
+import 'ec_backdrop_demo_model.dart';
+import 'ec_demo_controls.dart';
 
 /// Reusable unconstrained showcase shell for interactive `EcBackdrop` demos.
 ///
-/// Expands to fill available parent constraints using a [Stack]. Starts
-/// collapsed with a bottom-right translucent settings button (`radius: 12`,
-/// `0.50` resting opacity, `0.75` hover/focus opacity). Opening it toggles the
-/// button to a close icon and reveals a floating bottom settings panel housing
-/// optional [EcBackdropControllerBar], surface switcher, reset action,
-/// single-line selectable Dart code, and [settings].
+/// Expands to fill available parent constraints using a [Stack] and listens to
+/// [demo] so a host page can swap backdrop effects without unmounting the
+/// frame or losing the selected background surface and panel expansion state.
+///
+/// Renders:
+/// - An independent translucent top bar for switching preview surfaces
+///   (`dark`, `light`, `pattern`, and expandable `custom` solid color picker).
+/// - A bottom-right translucent toggle button (`48×48`, `radius: 12`, `0.50`
+///   resting opacity, `0.75` hover/focus opacity).
+/// - A floating bottom settings box housing playback controls (or the static
+///   backdrop title), reset action, single-line selectable Dart snippet, and
+///   effect-specific controls sized responsively for touch on mobile viewports.
 class const EcBackdropDemoFrame({
   super.key,
 
-  /// Live backdrop widget previewed across the full available area.
-  required final Widget backdrop,
+  /// Reactive active demo model rendered inside this frame.
+  required final ValueListenable<EcBackdropDemoModel> demo,
 
-  /// Effect-specific property editor rendered inside the floating settings box.
-  required final Widget settings,
-
-  /// Compact single-line Dart snippet representing the current configuration.
-  required final String code,
-
-  /// Optional playback controller displayed in the settings box header.
-  final EcBackdropController? controller,
-
-  /// Optional callback invoked by the header reset button to restore defaults.
-  final VoidCallback? onReset,
-
-  /// Initial preview surface behind [backdrop]. Defaults to
+  /// Initial preview surface when [surface] is omitted. Defaults to
   /// [EcDemoSurface.dark].
   final EcDemoSurface initialSurface = .dark,
 
-  /// Whether the settings panel starts expanded. Defaults to `false`.
+  /// Initial solid color used when [EcDemoSurface.custom] is selected and
+  /// [customColor] is omitted. Defaults to `Color(0xFF0F172A)`.
+  final Color initialCustomColor = const Color(0xFF0F172A),
+
+  /// Initial panel expansion state when [expanded] is omitted. Defaults to
+  /// `false`.
   final bool initialExpanded = false,
+
+  /// Optional external notifier controlling the active preview surface.
+  final ValueNotifier<EcDemoSurface>? surface,
+
+  /// Optional external notifier controlling the custom background base color.
+  final ValueNotifier<Color>? customColor,
+
+  /// Optional external notifier controlling whether the bottom settings box is
+  /// expanded.
+  final ValueNotifier<bool>? expanded,
 }) extends StatefulWidget {
   @override
   State<EcBackdropDemoFrame> createState() => _EcBackdropDemoFrameState();
@@ -65,140 +64,348 @@ class _EcBackdropDemoFrameState extends State<EcBackdropDemoFrame> {
     useMaterial3: true,
   );
 
-  late bool _expanded;
-  late EcDemoSurface _surface;
+  ValueNotifier<EcDemoSurface>? _ownedSurface;
+  ValueNotifier<Color>? _ownedCustomColor;
+  ValueNotifier<bool>? _ownedExpanded;
+  bool _customPickerOpen = false;
+
+  ValueNotifier<EcDemoSurface> get _surfaceNotifier =>
+      widget.surface ?? _ownedSurface!;
+
+  ValueNotifier<Color> get _customColorNotifier =>
+      widget.customColor ?? _ownedCustomColor!;
+
+  ValueNotifier<bool> get _expandedNotifier =>
+      widget.expanded ?? _ownedExpanded!;
 
   @override
   void initState() {
     super.initState();
-    _expanded = widget.initialExpanded;
-    _surface = widget.initialSurface;
+    if (widget.surface == null) {
+      _ownedSurface = ValueNotifier<EcDemoSurface>(widget.initialSurface);
+    }
+    if (widget.customColor == null) {
+      _ownedCustomColor = ValueNotifier<Color>(widget.initialCustomColor);
+    }
+    if (widget.expanded == null) {
+      _ownedExpanded = ValueNotifier<bool>(widget.initialExpanded);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant EcBackdropDemoFrame oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.surface != widget.surface) {
+      if (widget.surface != null) {
+        _ownedSurface?.dispose();
+        _ownedSurface = null;
+      } else {
+        _ownedSurface ??= ValueNotifier<EcDemoSurface>(
+          oldWidget.surface?.value ?? widget.initialSurface,
+        );
+      }
+    }
+    if (oldWidget.customColor != widget.customColor) {
+      if (widget.customColor != null) {
+        _ownedCustomColor?.dispose();
+        _ownedCustomColor = null;
+      } else {
+        _ownedCustomColor ??= ValueNotifier<Color>(
+          oldWidget.customColor?.value ?? widget.initialCustomColor,
+        );
+      }
+    }
+    if (oldWidget.expanded != widget.expanded) {
+      if (widget.expanded != null) {
+        _ownedExpanded?.dispose();
+        _ownedExpanded = null;
+      } else {
+        _ownedExpanded ??= ValueNotifier<bool>(
+          oldWidget.expanded?.value ?? widget.initialExpanded,
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _ownedSurface?.dispose();
+    _ownedCustomColor?.dispose();
+    _ownedExpanded?.dispose();
+    super.dispose();
+  }
+
+  void _handleSurfaceSelected(EcDemoSurface next) {
+    if (next == .custom) {
+      if (_surfaceNotifier.value != .custom) {
+        _surfaceNotifier.value = .custom;
+        setState(() => _customPickerOpen = true);
+      } else {
+        setState(() => _customPickerOpen = !_customPickerOpen);
+      }
+      return;
+    }
+    _surfaceNotifier.value = next;
+    if (_customPickerOpen) {
+      setState(() => _customPickerOpen = false);
+    }
+  }
+
+  void _handleCustomColorChanged(Color color) {
+    _customColorNotifier.value = color;
+    if (_surfaceNotifier.value != .custom) {
+      _surfaceNotifier.value = .custom;
+    }
   }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
+      final compact = constraints.maxWidth < 600;
+      final padding = MediaQuery.paddingOf(context);
+      final topEdge = 12.0 + padding.top;
+      final bottomEdge = 12.0 + padding.bottom;
+      final contentWidth = math.max(
+        120.0,
+        constraints.maxWidth - (compact ? 52.0 : 104.0),
+      );
+
       final hasHeight =
           constraints.hasBoundedHeight && constraints.maxHeight.isFinite;
-      final maxHeight = hasHeight
-          ? math.min(
-              math.max(80.0, constraints.maxHeight - 24.0),
-              math.max(140.0, constraints.maxHeight * 0.42).clamp(80.0, 280.0),
-            )
-          : 280.0;
+      final double maxHeight;
+      if (!hasHeight) {
+        maxHeight = compact ? 440.0 : 380.0;
+      } else if (compact) {
+        final available = math.max(
+          96.0,
+          constraints.maxHeight - topEdge - bottomEdge - 116.0,
+        );
+        final desired = math
+            .max(220.0, constraints.maxHeight * 0.54)
+            .clamp(160.0, 440.0);
+        maxHeight = math.min(available, desired);
+      } else {
+        final available = math.max(
+          96.0,
+          constraints.maxHeight - topEdge - bottomEdge - 68.0,
+        );
+        final desired = math
+            .max(200.0, constraints.maxHeight * 0.45)
+            .clamp(180.0, 380.0);
+        maxHeight = math.min(available, desired);
+      }
+
+      final surfaceListenable = Listenable.merge([
+        _surfaceNotifier,
+        _customColorNotifier,
+      ]);
 
       return Stack(
         fit: .expand,
         children: [
-          Positioned.fill(child: _EcDemoSurfaceCanvas(surface: _surface)),
-          Positioned.fill(child: widget.backdrop),
-          if (_expanded)
-            Positioned(
-              left: 12,
-              right: 60,
-              bottom: 12,
-              child: Theme(
-                data: _demoDarkTheme,
-                child: _EcDemoTranslucentSurface(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxHeight: maxHeight),
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Column(
-                        mainAxisSize: .min,
-                        crossAxisAlignment: .stretch,
-                        children: [
-                          SingleChildScrollView(
-                            scrollDirection: .horizontal,
-                            child: Row(
-                              mainAxisSize: .min,
-                              children: [
-                                if (widget.controller case final ctrl?) ...[
-                                  EcBackdropControllerBar(controller: ctrl),
-                                  const SizedBox(width: 8),
-                                  const _HeaderDivider(),
-                                  const SizedBox(width: 8),
-                                ],
-                                _SurfaceSwitcher(
-                                  selected: _surface,
-                                  onChanged: (next) =>
-                                      setState(() => _surface = next),
-                                ),
-                                if (widget.onReset case final onReset?) ...[
-                                  const SizedBox(width: 6),
-                                  SizedBox.square(
-                                    dimension: 28,
-                                    child: IconButton(
-                                      tooltip: 'Reset defaults',
-                                      padding: EdgeInsets.zero,
-                                      iconSize: 16,
-                                      onPressed: onReset,
-                                      icon: const Icon(Icons.refresh_rounded),
+          Positioned.fill(
+            child: ListenableBuilder(
+              listenable: surfaceListenable,
+              builder: (context, _) => _EcDemoSurfaceCanvas(
+                surface: _surfaceNotifier.value,
+                customColor: _customColorNotifier.value,
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: ValueListenableBuilder<EcBackdropDemoModel>(
+              valueListenable: widget.demo,
+              builder: (context, model, _) => ListenableBuilder(
+                listenable: model,
+                builder: (context, _) => KeyedSubtree(
+                  key: ValueKey(model),
+                  child: model.buildBackdrop(context),
+                ),
+              ),
+            ),
+          ),
+          ValueListenableBuilder<bool>(
+            valueListenable: _expandedNotifier,
+            builder: (context, expanded, _) {
+              if (!expanded) {
+                return const SizedBox.shrink();
+              }
+              return Positioned(
+                left: 12,
+                right: compact ? 12 : 68,
+                bottom: compact ? bottomEdge + 56 : bottomEdge,
+                child: Theme(
+                  data: _demoDarkTheme,
+                  child: _EcDemoTranslucentSurface(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: maxHeight),
+                      child: EcDemoMetrics(
+                        compact: compact,
+                        contentWidth: contentWidth,
+                        child: Padding(
+                          padding: EdgeInsets.all(compact ? 12 : 10),
+                          child: ValueListenableBuilder<EcBackdropDemoModel>(
+                            valueListenable: widget.demo,
+                            builder: (context, model, _) => ListenableBuilder(
+                              listenable: model,
+                              builder: (context, _) => Column(
+                                mainAxisSize: .min,
+                                crossAxisAlignment: .stretch,
+                                children: [
+                                  SingleChildScrollView(
+                                    scrollDirection: .horizontal,
+                                    child: Row(
+                                      mainAxisSize: .min,
+                                      children: [
+                                        if (model.controller
+                                            case final ctrl?) ...[
+                                          EcBackdropControllerBar(
+                                            key: ValueKey(ctrl),
+                                            controller: ctrl,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          const _HeaderDivider(),
+                                          const SizedBox(width: 8),
+                                        ] else ...[
+                                          Text(
+                                            model.name,
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                              color: Color(0xF2FFFFFF),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                        ],
+                                        SizedBox.square(
+                                          dimension: 40,
+                                          child: IconButton(
+                                            tooltip: 'Reset defaults',
+                                            padding: EdgeInsets.zero,
+                                            iconSize: 20,
+                                            onPressed: model.reset,
+                                            icon: const Icon(
+                                              Icons.refresh_rounded,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF1E293B),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: const Color(0x33FFFFFF),
+                                      ),
+                                    ),
+                                    child: SelectionArea(
+                                      child: SingleChildScrollView(
+                                        scrollDirection: .horizontal,
+                                        child: Text(
+                                          model.buildCode(),
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          style: TextStyle(
+                                            fontFamily: 'monospace',
+                                            fontSize: compact ? 12 : 11.5,
+                                            color: const Color(0xFFE2E8F0),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Flexible(
+                                    child: SingleChildScrollView(
+                                      key: ValueKey(model),
+                                      child: model.buildSettings(context),
                                     ),
                                   ),
                                 ],
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF1E293B),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: const Color(0x28FFFFFF),
-                              ),
-                            ),
-                            child: SelectionArea(
-                              child: SingleChildScrollView(
-                                scrollDirection: .horizontal,
-                                child: Text(
-                                  widget.code,
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: const TextStyle(
-                                    fontFamily: 'monospace',
-                                    fontSize: 11,
-                                    color: Color(0xFFE2E8F0),
-                                  ),
-                                ),
                               ),
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Flexible(
-                            child: SingleChildScrollView(
-                              child: widget.settings,
-                            ),
-                          ),
-                        ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+          Positioned(
+            right: 12,
+            bottom: bottomEdge,
+            child: ValueListenableBuilder<bool>(
+              valueListenable: _expandedNotifier,
+              builder: (context, expanded, _) => Theme(
+                data: _demoDarkTheme,
+                child: _EcDemoTranslucentSurface(
+                  child: SizedBox.square(
+                    dimension: 48,
+                    child: IconButton(
+                      tooltip: expanded ? 'Close settings' : 'Open settings',
+                      padding: EdgeInsets.zero,
+                      iconSize: 24,
+                      onPressed: () => _expandedNotifier.value = !expanded,
+                      icon: Icon(
+                        expanded ? Icons.close_rounded : Icons.settings_rounded,
                       ),
                     ),
                   ),
                 ),
               ),
             ),
+          ),
           Positioned(
+            top: topEdge,
+            left: 12,
             right: 12,
-            bottom: 12,
             child: Theme(
               data: _demoDarkTheme,
-              child: _EcDemoTranslucentSurface(
-                child: SizedBox.square(
-                  dimension: 40,
-                  child: IconButton(
-                    tooltip: _expanded ? 'Close settings' : 'Open settings',
-                    padding: EdgeInsets.zero,
-                    iconSize: 20,
-                    onPressed: () => setState(() => _expanded = !_expanded),
-                    icon: Icon(
-                      _expanded ? Icons.close_rounded : Icons.settings_rounded,
+              child: ListenableBuilder(
+                listenable: surfaceListenable,
+                builder: (context, _) => Column(
+                  mainAxisSize: .min,
+                  crossAxisAlignment: .end,
+                  children: [
+                    _EcDemoTranslucentSurface(
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: _TopSurfaceBar(
+                          selected: _surfaceNotifier.value,
+                          customColor: _customColorNotifier.value,
+                          onSelected: _handleSurfaceSelected,
+                        ),
+                      ),
                     ),
-                  ),
+                    if (_customPickerOpen) ...[
+                      const SizedBox(height: 6),
+                      _EcDemoTranslucentSurface(
+                        child: EcDemoMetrics(
+                          compact: compact,
+                          contentWidth: contentWidth,
+                          child: Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: _CustomSurfaceColorStrip(
+                              color: _customColorNotifier.value,
+                              compact: compact,
+                              onChanged: _handleCustomColorChanged,
+                              onClose: () =>
+                                  setState(() => _customPickerOpen = false),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),
@@ -215,60 +422,165 @@ class _HeaderDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const SizedBox(
     width: 1,
-    height: 18,
-    child: ColoredBox(color: Color(0x33FFFFFF)),
+    height: 22,
+    child: ColoredBox(color: Color(0x40FFFFFF)),
   );
 }
 
-class const _SurfaceSwitcher({
+class const _TopSurfaceBar({
   required final EcDemoSurface selected,
-  required final ValueChanged<EcDemoSurface> onChanged,
+  required final Color customColor,
+  required final ValueChanged<EcDemoSurface> onSelected,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: .min,
-    children: [
-      for (final surface in EcDemoSurface.values) ...[
-        Tooltip(
-          message: 'Surface: ${surface.name}',
-          child: InkWell(
-            borderRadius: BorderRadius.circular(6),
-            onTap: () => onChanged(surface),
-            child: Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: selected == surface
-                      ? const Color(0xFF38BDF8)
-                      : const Color(0x55FFFFFF),
-                  width: selected == surface ? 1.8 : 1.0,
+  Widget build(BuildContext context) {
+    final paletteIconColor = customColor.computeLuminance() > 0.5
+        ? const Color(0xFF0F172A)
+        : const Color(0xFFFFFFFF);
+    return Row(
+      mainAxisSize: .min,
+      children: [
+        for (final surface in EcDemoSurface.values)
+          Tooltip(
+            message: 'Surface: ${surface.name}',
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => onSelected(surface),
+              child: SizedBox.square(
+                dimension: 40,
+                child: Center(
+                  child: Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(7),
+                      border: Border.all(
+                        color: selected == surface
+                            ? const Color(0xFF38BDF8)
+                            : const Color(0x66FFFFFF),
+                        width: selected == surface ? 2.2 : 1.0,
+                      ),
+                      color: switch (surface) {
+                        .dark => const Color(0xFF0B1120),
+                        .light => const Color(0xFFF8FAFC),
+                        .pattern => null,
+                        .custom => customColor,
+                      },
+                      gradient: surface == .pattern
+                          ? const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Color(0xFF38BDF8),
+                                Color(0xFFA855F7),
+                                Color(0xFFF59E0B),
+                              ],
+                            )
+                          : null,
+                    ),
+                    child: surface == .custom
+                        ? Icon(
+                            Icons.palette_rounded,
+                            size: 14,
+                            color: paletteIconColor,
+                          )
+                        : null,
+                  ),
                 ),
-                color: switch (surface) {
-                  .dark => const Color(0xFF0B1120),
-                  .light => const Color(0xFFF1F5F9),
-                  .pattern => null,
-                },
-                gradient: surface == .pattern
-                    ? const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color(0xFF38BDF8),
-                          Color(0xFFA855F7),
-                          Color(0xFFF59E0B),
-                        ],
-                      )
-                    : null,
               ),
             ),
           ),
-        ),
-        if (surface != EcDemoSurface.values.last) const SizedBox(width: 4),
       ],
-    ],
-  );
+    );
+  }
+}
+
+class const _CustomSurfaceColorStrip({
+  required final Color color,
+  required final bool compact,
+  required final ValueChanged<Color> onChanged,
+  required final VoidCallback onClose,
+}) extends StatefulWidget {
+  @override
+  State<_CustomSurfaceColorStrip> createState() =>
+      _CustomSurfaceColorStripState();
+}
+
+class _CustomSurfaceColorStripState extends State<_CustomSurfaceColorStrip> {
+  late final TextEditingController _hexController;
+  final FocusNode _focusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _hexController = TextEditingController(text: ecToHexColor(widget.color));
+  }
+
+  @override
+  void didUpdateWidget(covariant _CustomSurfaceColorStrip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.color != widget.color && !_focusNode.hasFocus) {
+      _hexController.text = ecToHexColor(widget.color);
+    }
+  }
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    _hexController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final swatchSize = widget.compact ? 30.0 : 24.0;
+    return Wrap(
+      spacing: widget.compact ? 8 : 6,
+      runSpacing: widget.compact ? 8 : 6,
+      crossAxisAlignment: .center,
+      children: [
+        for (final swatch in kEcDemoSurfaceColors)
+          InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () {
+              _hexController.text = ecToHexColor(swatch);
+              widget.onChanged(swatch);
+            },
+            child: Container(
+              width: swatchSize,
+              height: swatchSize,
+              decoration: BoxDecoration(
+                color: swatch,
+                shape: .circle,
+                border: Border.all(
+                  color: widget.color.toARGB32() == swatch.toARGB32()
+                      ? const Color(0xFF38BDF8)
+                      : const Color(0x66FFFFFF),
+                  width: widget.color.toARGB32() == swatch.toARGB32()
+                      ? 2.2
+                      : 1.0,
+                ),
+              ),
+            ),
+          ),
+        EcDemoHexField(
+          controller: _hexController,
+          focusNode: _focusNode,
+          onColorParsed: widget.onChanged,
+        ),
+        SizedBox.square(
+          dimension: 32,
+          child: IconButton(
+            tooltip: 'Close color picker',
+            padding: EdgeInsets.zero,
+            iconSize: 18,
+            onPressed: widget.onClose,
+            icon: const Icon(Icons.close_rounded),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class const _EcDemoTranslucentSurface({required final Widget child})
@@ -309,15 +621,18 @@ class _EcDemoTranslucentSurfaceState extends State<_EcDemoTranslucentSurface> {
   );
 }
 
-class const _EcDemoSurfaceCanvas({required final EcDemoSurface surface})
-    extends StatelessWidget {
+class const _EcDemoSurfaceCanvas({
+  required final EcDemoSurface surface,
+  required final Color customColor,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => switch (surface) {
     .dark => const ColoredBox(color: Color(0xFF0B1120)),
-    .light => const ColoredBox(color: Color(0xFFF1F5F9)),
+    .light => const ColoredBox(color: Color(0xFFF8FAFC)),
     .pattern => const RepaintBoundary(
       child: CustomPaint(painter: _EcDemoPatternPainter()),
     ),
+    .custom => ColoredBox(color: customColor),
   };
 }
 
@@ -326,7 +641,9 @@ class _EcDemoPatternPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
+    if (size.isEmpty) {
+      return;
+    }
     final rect = Offset.zero & size;
     final bgPaint = Paint()
       ..shader = const LinearGradient(

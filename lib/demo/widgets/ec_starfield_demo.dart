@@ -4,11 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const Color _kDefColor = Color(0xCCFFFFFF);
 
-/// Compact property editor for [EcStarfieldBackdrop].
+/// Responsive property editor for [EcStarfieldBackdrop].
 class const EcStarfieldSettings({
   super.key,
 
@@ -60,8 +61,8 @@ class const EcStarfieldSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -113,13 +114,123 @@ class const EcStarfieldSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'color',
         color: color,
         onChanged: onColorChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcStarfieldBackdrop].
+class EcStarfieldDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcStarfieldDemoModel() : super(controller: EcBackdropController());
+
+  int _starCount = 90;
+  Color _color = _kDefColor;
+  double _speed = 0.35;
+  double _twinkleSpeed = 1.4;
+  double _maxRadius = 2.0;
+  bool _showGlint = true;
+  int _seed = 42;
+
+  @override
+  String get name => 'Starfield';
+
+  @override
+  String get factoryName => 'starfield';
+
+  @override
+  void reset() {
+    _starCount = 90;
+    _color = _kDefColor;
+    _speed = 0.35;
+    _twinkleSpeed = 1.4;
+    _maxRadius = 2.0;
+    _showGlint = true;
+    _seed = 42;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (_starCount != 90) {
+      args['starCount'] = '$_starCount';
+    }
+    if (_color.toARGB32() != _kDefColor.toARGB32()) {
+      args['color'] = ecFmtColor(_color);
+    }
+    if (ecDoubleChanged(_speed, 0.35)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (ecDoubleChanged(_twinkleSpeed, 1.4)) {
+      args['twinkleSpeed'] = ecFmtDouble(_twinkleSpeed, 2);
+    }
+    if (ecDoubleChanged(_maxRadius, 2.0)) {
+      args['maxRadius'] = ecFmtDouble(_maxRadius, 2);
+    }
+    if (_showGlint != true) {
+      args['showGlint'] = '$_showGlint';
+    }
+    if (_seed != 42) {
+      args['seed'] = '$_seed';
+    }
+    return ecFormatBackdropCode('starfield', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.starfield(
+    starCount: _starCount,
+    color: _color,
+    speed: _speed,
+    twinkleSpeed: _twinkleSpeed,
+    maxRadius: _maxRadius,
+    showGlint: _showGlint,
+    seed: _seed,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcStarfieldSettings(
+    starCount: _starCount,
+    onStarCountChanged: (v) {
+      _starCount = v;
+      notifyListeners();
+    },
+    color: _color,
+    onColorChanged: (v) {
+      _color = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    twinkleSpeed: _twinkleSpeed,
+    onTwinkleSpeedChanged: (v) {
+      _twinkleSpeed = v;
+      notifyListeners();
+    },
+    maxRadius: _maxRadius,
+    onMaxRadiusChanged: (v) {
+      _maxRadius = v;
+      notifyListeners();
+    },
+    showGlint: _showGlint,
+    onShowGlintChanged: (v) {
+      _showGlint = v;
+      notifyListeners();
+    },
+    seed: _seed,
+    onSeedChanged: (v) {
+      _seed = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -138,87 +249,21 @@ class const EcStarfieldDemo({
 }
 
 class _EcStarfieldDemoState extends State<EcStarfieldDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  int _starCount = 90;
-  Color _color = _kDefColor;
-  double _speed = 0.35;
-  double _twinkleSpeed = 1.4;
-  double _maxRadius = 2.0;
-  bool _showGlint = true;
-  int _seed = 42;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcStarfieldDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _starCount = 90;
-    _color = _kDefColor;
-    _speed = 0.35;
-    _twinkleSpeed = 1.4;
-    _maxRadius = 2.0;
-    _showGlint = true;
-    _seed = 42;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (_starCount != 90) args['starCount'] = '$_starCount';
-    if (_color.toARGB32() != _kDefColor.toARGB32()) {
-      args['color'] = ecFmtColor(_color);
-    }
-    if (ecDoubleChanged(_speed, 0.35)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (ecDoubleChanged(_twinkleSpeed, 1.4)) {
-      args['twinkleSpeed'] = ecFmtDouble(_twinkleSpeed, 2);
-    }
-    if (ecDoubleChanged(_maxRadius, 2.0)) {
-      args['maxRadius'] = ecFmtDouble(_maxRadius, 2);
-    }
-    if (_showGlint != true) args['showGlint'] = '$_showGlint';
-    if (_seed != 42) args['seed'] = '$_seed';
-    return ecFormatBackdropCode('starfield', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.starfield(
-      starCount: _starCount,
-      color: _color,
-      speed: _speed,
-      twinkleSpeed: _twinkleSpeed,
-      maxRadius: _maxRadius,
-      showGlint: _showGlint,
-      seed: _seed,
-      controller: _controller,
-    ),
-    settings: EcStarfieldSettings(
-      starCount: _starCount,
-      onStarCountChanged: (v) => setState(() => _starCount = v),
-      color: _color,
-      onColorChanged: (v) => setState(() => _color = v),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      twinkleSpeed: _twinkleSpeed,
-      onTwinkleSpeedChanged: (v) => setState(() {
-        _twinkleSpeed = v;
-      }),
-      maxRadius: _maxRadius,
-      onMaxRadiusChanged: (v) => setState(() {
-        _maxRadius = v;
-      }),
-      showGlint: _showGlint,
-      onShowGlintChanged: (v) => setState(() => _showGlint = v),
-      seed: _seed,
-      onSeedChanged: (v) => setState(() => _seed = v),
-    ),
   );
 }

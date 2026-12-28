@@ -4,11 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const Color _kDefColor = Color(0xFF34D399);
 
-/// Compact property editor for [EcMatrixRainBackdrop].
+/// Responsive property editor for [EcMatrixRainBackdrop].
 class const EcMatrixRainSettings({
   super.key,
 
@@ -54,8 +55,8 @@ class const EcMatrixRainSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -102,13 +103,112 @@ class const EcMatrixRainSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'color',
         color: color,
         onChanged: onColorChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcMatrixRainBackdrop].
+class EcMatrixRainDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcMatrixRainDemoModel() : super(controller: EcBackdropController());
+
+  Color _color = _kDefColor;
+  double _opacity = 0.65;
+  int _columnCount = 28;
+  double _speed = 1.0;
+  double _strokeWidth = 2.0;
+  int _seed = 7;
+
+  @override
+  String get name => 'Matrix Rain';
+
+  @override
+  String get factoryName => 'matrixRain';
+
+  @override
+  void reset() {
+    _color = _kDefColor;
+    _opacity = 0.65;
+    _columnCount = 28;
+    _speed = 1.0;
+    _strokeWidth = 2.0;
+    _seed = 7;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (_color.toARGB32() != _kDefColor.toARGB32()) {
+      args['color'] = ecFmtColor(_color);
+    }
+    if (ecDoubleChanged(_opacity, 0.65)) {
+      args['opacity'] = ecFmtDouble(_opacity, 2);
+    }
+    if (_columnCount != 28) {
+      args['columnCount'] = '$_columnCount';
+    }
+    if (ecDoubleChanged(_speed, 1.0)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (ecDoubleChanged(_strokeWidth, 2.0)) {
+      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
+    }
+    if (_seed != 7) {
+      args['seed'] = '$_seed';
+    }
+    return ecFormatBackdropCode('matrixRain', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.matrixRain(
+    color: _color,
+    opacity: _opacity,
+    columnCount: _columnCount,
+    speed: _speed,
+    strokeWidth: _strokeWidth,
+    seed: _seed,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcMatrixRainSettings(
+    color: _color,
+    onColorChanged: (v) {
+      _color = v;
+      notifyListeners();
+    },
+    opacity: _opacity,
+    onOpacityChanged: (v) {
+      _opacity = v;
+      notifyListeners();
+    },
+    columnCount: _columnCount,
+    onColumnCountChanged: (v) {
+      _columnCount = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    strokeWidth: _strokeWidth,
+    onStrokeWidthChanged: (v) {
+      _strokeWidth = v;
+      notifyListeners();
+    },
+    seed: _seed,
+    onSeedChanged: (v) {
+      _seed = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -127,81 +227,21 @@ class const EcMatrixRainDemo({
 }
 
 class _EcMatrixRainDemoState extends State<EcMatrixRainDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  Color _color = _kDefColor;
-  double _opacity = 0.65;
-  int _columnCount = 28;
-  double _speed = 1.0;
-  double _strokeWidth = 2.0;
-  int _seed = 7;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcMatrixRainDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _color = _kDefColor;
-    _opacity = 0.65;
-    _columnCount = 28;
-    _speed = 1.0;
-    _strokeWidth = 2.0;
-    _seed = 7;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (_color.toARGB32() != _kDefColor.toARGB32()) {
-      args['color'] = ecFmtColor(_color);
-    }
-    if (ecDoubleChanged(_opacity, 0.65)) {
-      args['opacity'] = ecFmtDouble(_opacity, 2);
-    }
-    if (_columnCount != 28) args['columnCount'] = '$_columnCount';
-    if (ecDoubleChanged(_speed, 1.0)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (ecDoubleChanged(_strokeWidth, 2.0)) {
-      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
-    }
-    if (_seed != 7) args['seed'] = '$_seed';
-    return ecFormatBackdropCode('matrixRain', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.matrixRain(
-      color: _color,
-      opacity: _opacity,
-      columnCount: _columnCount,
-      speed: _speed,
-      strokeWidth: _strokeWidth,
-      seed: _seed,
-      controller: _controller,
-    ),
-    settings: EcMatrixRainSettings(
-      color: _color,
-      onColorChanged: (v) => setState(() => _color = v),
-      opacity: _opacity,
-      onOpacityChanged: (v) => setState(() {
-        _opacity = v;
-      }),
-      columnCount: _columnCount,
-      onColumnCountChanged: (v) => setState(() => _columnCount = v),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      strokeWidth: _strokeWidth,
-      onStrokeWidthChanged: (v) => setState(() {
-        _strokeWidth = v;
-      }),
-      seed: _seed,
-      onSeedChanged: (v) => setState(() => _seed = v),
-    ),
   );
 }

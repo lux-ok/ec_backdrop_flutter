@@ -4,11 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const Color _kDefColor = Color(0x30FFFFFF);
 
-/// Compact property editor for [EcGridBackdrop].
+/// Responsive property editor for [EcGridBackdrop].
 class const EcGridSettings({
   super.key,
 
@@ -54,8 +55,8 @@ class const EcGridSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoChoice<EcGridPattern>(
@@ -102,7 +103,7 @@ class const EcGridSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'color',
         color: color,
@@ -112,21 +113,11 @@ class const EcGridSettings({
   );
 }
 
-/// Interactive showcase widget for [EcGridBackdrop].
-class const EcGridDemo({
-  super.key,
+/// Reactive demo model for [EcGridBackdrop].
+class EcGridDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcGridDemoModel();
 
-  /// Whether the floating settings panel starts expanded. Defaults to `false`.
-  final bool initialExpanded = false,
-
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
-  final EcDemoSurface initialSurface = .dark,
-}) extends StatefulWidget {
-  @override
-  State<EcGridDemo> createState() => _EcGridDemoState();
-}
-
-class _EcGridDemoState extends State<EcGridDemo> {
   EcGridPattern _pattern = .dots;
   double _spacing = 24.0;
   Color _color = _kDefColor;
@@ -134,18 +125,29 @@ class _EcGridDemoState extends State<EcGridDemo> {
   double _dotRadius = 1.5;
   double _crossSize = 5.0;
 
-  void _reset() => setState(() {
+  @override
+  String get name => 'Grid';
+
+  @override
+  String get factoryName => 'grid';
+
+  @override
+  void reset() {
     _pattern = .dots;
     _spacing = 24.0;
     _color = _kDefColor;
     _strokeWidth = 1.0;
     _dotRadius = 1.5;
     _crossSize = 5.0;
-  });
+    notifyListeners();
+  }
 
-  String _buildCode() {
+  @override
+  String buildCode() {
     final args = <String, String>{};
-    if (_pattern != .dots) args['pattern'] = '.${_pattern.name}';
+    if (_pattern != .dots) {
+      args['pattern'] = '.${_pattern.name}';
+    }
     if (ecDoubleChanged(_spacing, 24.0)) {
       args['spacing'] = ecFmtDouble(_spacing, 2);
     }
@@ -165,40 +167,80 @@ class _EcGridDemoState extends State<EcGridDemo> {
   }
 
   @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.grid(
+    pattern: _pattern,
+    spacing: _spacing,
+    color: _color,
+    strokeWidth: _strokeWidth,
+    dotRadius: _dotRadius,
+    crossSize: _crossSize,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcGridSettings(
+    pattern: _pattern,
+    onPatternChanged: (v) {
+      _pattern = v;
+      notifyListeners();
+    },
+    spacing: _spacing,
+    onSpacingChanged: (v) {
+      _spacing = v;
+      notifyListeners();
+    },
+    color: _color,
+    onColorChanged: (v) {
+      _color = v;
+      notifyListeners();
+    },
+    strokeWidth: _strokeWidth,
+    onStrokeWidthChanged: (v) {
+      _strokeWidth = v;
+      notifyListeners();
+    },
+    dotRadius: _dotRadius,
+    onDotRadiusChanged: (v) {
+      _dotRadius = v;
+      notifyListeners();
+    },
+    crossSize: _crossSize,
+    onCrossSizeChanged: (v) {
+      _crossSize = v;
+      notifyListeners();
+    },
+  );
+}
+
+/// Interactive showcase widget for [EcGridBackdrop].
+class const EcGridDemo({
+  super.key,
+
+  /// Whether the floating settings panel starts expanded. Defaults to `false`.
+  final bool initialExpanded = false,
+
+  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
+  final EcDemoSurface initialSurface = .dark,
+}) extends StatefulWidget {
+  @override
+  State<EcGridDemo> createState() => _EcGridDemoState();
+}
+
+class _EcGridDemoState extends State<EcGridDemo> {
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcGridDemoModel(),
+  );
+
+  @override
+  void dispose() {
+    _demo.value.dispose();
+    _demo.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.grid(
-      pattern: _pattern,
-      spacing: _spacing,
-      color: _color,
-      strokeWidth: _strokeWidth,
-      dotRadius: _dotRadius,
-      crossSize: _crossSize,
-    ),
-    settings: EcGridSettings(
-      pattern: _pattern,
-      onPatternChanged: (v) => setState(() => _pattern = v),
-      spacing: _spacing,
-      onSpacingChanged: (v) => setState(() {
-        _spacing = v;
-      }),
-      color: _color,
-      onColorChanged: (v) => setState(() => _color = v),
-      strokeWidth: _strokeWidth,
-      onStrokeWidthChanged: (v) => setState(() {
-        _strokeWidth = v;
-      }),
-      dotRadius: _dotRadius,
-      onDotRadiusChanged: (v) => setState(() {
-        _dotRadius = v;
-      }),
-      crossSize: _crossSize,
-      onCrossSizeChanged: (v) => setState(() {
-        _crossSize = v;
-      }),
-    ),
   );
 }

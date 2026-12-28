@@ -4,13 +4,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const Color _kDefBrightColor = Color(0x40FFFFFF);
 const Color _kDefDimColor = Color(0x38000000);
 const Color _kDefScanlineColor = Color(0x18000000);
 
-/// Compact property editor for [EcTvNoiseBackdrop].
+/// Responsive property editor for [EcTvNoiseBackdrop].
 class const EcTvNoiseSettings({
   super.key,
 
@@ -68,8 +69,8 @@ class const EcTvNoiseSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -111,19 +112,19 @@ class const EcTvNoiseSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'brightColor',
         color: brightColor,
         onChanged: onBrightColorChanged,
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'dimColor',
         color: dimColor,
         onChanged: onDimColorChanged,
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'scanlineColor',
         color: scanlineColor,
@@ -133,22 +134,11 @@ class const EcTvNoiseSettings({
   );
 }
 
-/// Interactive showcase widget for [EcTvNoiseBackdrop].
-class const EcTvNoiseDemo({
-  super.key,
+/// Reactive demo model for [EcTvNoiseBackdrop].
+class EcTvNoiseDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcTvNoiseDemoModel() : super(controller: EcBackdropController());
 
-  /// Whether the floating settings panel starts expanded. Defaults to `false`.
-  final bool initialExpanded = false,
-
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
-  final EcDemoSurface initialSurface = .dark,
-}) extends StatefulWidget {
-  @override
-  State<EcTvNoiseDemo> createState() => _EcTvNoiseDemoState();
-}
-
-class _EcTvNoiseDemoState extends State<EcTvNoiseDemo> {
-  final EcBackdropController _controller = EcBackdropController();
   double _fps = 20.0;
   double _density = 1.0;
   double _pointSize = 1.6;
@@ -159,12 +149,13 @@ class _EcTvNoiseDemoState extends State<EcTvNoiseDemo> {
   bool _showScanlines = true;
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  String get name => 'TV Noise';
 
-  void _reset() => setState(() {
+  @override
+  String get factoryName => 'tvNoise';
+
+  @override
+  void reset() {
     _fps = 20.0;
     _density = 1.0;
     _pointSize = 1.6;
@@ -173,11 +164,15 @@ class _EcTvNoiseDemoState extends State<EcTvNoiseDemo> {
     _scanlineColor = _kDefScanlineColor;
     _scanlineSpacing = 3.0;
     _showScanlines = true;
-  });
+    notifyListeners();
+  }
 
-  String _buildCode() {
+  @override
+  String buildCode() {
     final args = <String, String>{};
-    if (ecDoubleChanged(_fps, 20.0)) args['fps'] = ecFmtDouble(_fps, 2);
+    if (ecDoubleChanged(_fps, 20.0)) {
+      args['fps'] = ecFmtDouble(_fps, 2);
+    }
     if (ecDoubleChanged(_density, 1.0)) {
       args['density'] = ecFmtDouble(_density, 2);
     }
@@ -196,53 +191,100 @@ class _EcTvNoiseDemoState extends State<EcTvNoiseDemo> {
     if (ecDoubleChanged(_scanlineSpacing, 3.0)) {
       args['scanlineSpacing'] = ecFmtDouble(_scanlineSpacing, 2);
     }
-    if (_showScanlines != true) args['showScanlines'] = '$_showScanlines';
+    if (_showScanlines != true) {
+      args['showScanlines'] = '$_showScanlines';
+    }
     return ecFormatBackdropCode('tvNoise', args);
   }
 
   @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.tvNoise(
+    fps: _fps,
+    density: _density,
+    pointSize: _pointSize,
+    brightColor: _brightColor,
+    dimColor: _dimColor,
+    scanlineColor: _scanlineColor,
+    scanlineSpacing: _scanlineSpacing,
+    showScanlines: _showScanlines,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcTvNoiseSettings(
+    fps: _fps,
+    onFpsChanged: (v) {
+      _fps = v;
+      notifyListeners();
+    },
+    density: _density,
+    onDensityChanged: (v) {
+      _density = v;
+      notifyListeners();
+    },
+    pointSize: _pointSize,
+    onPointSizeChanged: (v) {
+      _pointSize = v;
+      notifyListeners();
+    },
+    brightColor: _brightColor,
+    onBrightColorChanged: (v) {
+      _brightColor = v;
+      notifyListeners();
+    },
+    dimColor: _dimColor,
+    onDimColorChanged: (v) {
+      _dimColor = v;
+      notifyListeners();
+    },
+    scanlineColor: _scanlineColor,
+    onScanlineColorChanged: (v) {
+      _scanlineColor = v;
+      notifyListeners();
+    },
+    scanlineSpacing: _scanlineSpacing,
+    onScanlineSpacingChanged: (v) {
+      _scanlineSpacing = v;
+      notifyListeners();
+    },
+    showScanlines: _showScanlines,
+    onShowScanlinesChanged: (v) {
+      _showScanlines = v;
+      notifyListeners();
+    },
+  );
+}
+
+/// Interactive showcase widget for [EcTvNoiseBackdrop].
+class const EcTvNoiseDemo({
+  super.key,
+
+  /// Whether the floating settings panel starts expanded. Defaults to `false`.
+  final bool initialExpanded = false,
+
+  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
+  final EcDemoSurface initialSurface = .dark,
+}) extends StatefulWidget {
+  @override
+  State<EcTvNoiseDemo> createState() => _EcTvNoiseDemoState();
+}
+
+class _EcTvNoiseDemoState extends State<EcTvNoiseDemo> {
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcTvNoiseDemoModel(),
+  );
+
+  @override
+  void dispose() {
+    _demo.value.dispose();
+    _demo.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.tvNoise(
-      fps: _fps,
-      density: _density,
-      pointSize: _pointSize,
-      brightColor: _brightColor,
-      dimColor: _dimColor,
-      scanlineColor: _scanlineColor,
-      scanlineSpacing: _scanlineSpacing,
-      showScanlines: _showScanlines,
-      controller: _controller,
-    ),
-    settings: EcTvNoiseSettings(
-      fps: _fps,
-      onFpsChanged: (v) => setState(() {
-        _fps = v;
-      }),
-      density: _density,
-      onDensityChanged: (v) => setState(() {
-        _density = v;
-      }),
-      pointSize: _pointSize,
-      onPointSizeChanged: (v) => setState(() {
-        _pointSize = v;
-      }),
-      brightColor: _brightColor,
-      onBrightColorChanged: (v) => setState(() => _brightColor = v),
-      dimColor: _dimColor,
-      onDimColorChanged: (v) => setState(() => _dimColor = v),
-      scanlineColor: _scanlineColor,
-      onScanlineColorChanged: (v) => setState(() => _scanlineColor = v),
-      scanlineSpacing: _scanlineSpacing,
-      onScanlineSpacingChanged: (v) => setState(() {
-        _scanlineSpacing = v;
-      }),
-      showScanlines: _showScanlines,
-      onShowScanlinesChanged: (v) => setState(() => _showScanlines = v),
-    ),
   );
 }

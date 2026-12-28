@@ -16,15 +16,24 @@ Widget _host(Widget child, {double width = 600, double height = 420}) =>
 void main() {
   group('EcBackdropDemoFrame and controls', () {
     testWidgets(
-      'starts collapsed, toggles icon, updates hover opacity, and switches surface',
+      'starts collapsed, supports top surface bar and custom color while collapsed, and expands touch-friendly controls',
       (tester) async {
         await tester.pumpWidget(_host(const EcSnowDemo()));
-        expect(find.byIcon(Icons.settings_rounded), findsOneWidget);
-        expect(find.byIcon(Icons.close_rounded), findsNothing);
+        expect(find.byTooltip('Open settings'), findsOneWidget);
+        expect(find.byTooltip('Close settings'), findsNothing);
         expect(find.byType(SelectionArea), findsNothing);
 
+        // Toggle button is 48x48 for mobile touch targets.
+        final toggleFinder = find.byTooltip('Open settings');
+        expect(tester.getSize(toggleFinder), const Size(48, 48));
+
+        // Top surface buttons are 40x40 and reachable while settings box is collapsed.
+        final lightSurfaceFinder = find.byTooltip('Surface: light');
+        final customSurfaceFinder = find.byTooltip('Surface: custom');
+        expect(tester.getSize(lightSurfaceFinder), const Size(40, 40));
+        expect(tester.getSize(customSurfaceFinder), const Size(40, 40));
+
         // Resting opacity on toggle button is 0.50.
-        final toggleFinder = find.byIcon(Icons.settings_rounded);
         final restingOpacity = tester.widget<AnimatedOpacity>(
           find
               .ancestor(
@@ -70,6 +79,47 @@ void main() {
         );
         expect(exitOpacity.opacity, 0.50);
 
+        // Exercise top surface bar while collapsed (including custom swatch & Hex).
+        await tester.tap(lightSurfaceFinder);
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is ColoredBox && w.color == const Color(0xFFF8FAFC),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byTooltip('Surface: pattern'));
+        await tester.pump(const Duration(milliseconds: 16));
+
+        await tester.tap(customSurfaceFinder);
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.byTooltip('Close color picker'), findsOneWidget);
+
+        // Enter a valid Hex color in the custom surface strip.
+        await tester.enterText(find.byType(TextField).first, '#112233');
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is ColoredBox && w.color == const Color(0xFF112233),
+          ),
+          findsOneWidget,
+        );
+
+        // Close custom color strip and switch back to dark.
+        await tester.tap(find.byTooltip('Close color picker'));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.byTooltip('Close color picker'), findsNothing);
+
+        await tester.tap(find.byTooltip('Surface: dark'));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is ColoredBox && w.color == const Color(0xFF0B1120),
+          ),
+          findsOneWidget,
+        );
+
         // Open floating settings panel.
         await tester.tap(toggleFinder);
         await tester.pump(const Duration(milliseconds: 200));
@@ -80,13 +130,15 @@ void main() {
         expect(find.text('const EcBackdrop.snow()'), findsOneWidget);
         expect(find.byType(EcBackdropControllerBar), findsOneWidget);
 
-        // Switch preview surfaces.
-        await tester.tap(find.byTooltip('Surface: light'));
-        await tester.pump(const Duration(milliseconds: 16));
-        await tester.tap(find.byTooltip('Surface: pattern'));
-        await tester.pump(const Duration(milliseconds: 16));
-        await tester.tap(find.byTooltip('Surface: dark'));
-        await tester.pump(const Duration(milliseconds: 16));
+        // Controller bar and reset buttons are 40x40.
+        expect(tester.getSize(find.byTooltip('Start')), const Size(40, 40));
+        expect(tester.getSize(find.byTooltip('Pause')), const Size(40, 40));
+        expect(tester.getSize(find.byTooltip('Stop')), const Size(40, 40));
+        expect(tester.getSize(find.byTooltip('Restart')), const Size(40, 40));
+        expect(
+          tester.getSize(find.byTooltip('Reset defaults')),
+          const Size(40, 40),
+        );
 
         // Exercise controller bar buttons.
         await tester.tap(find.byTooltip('Pause'));
@@ -125,6 +177,89 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byTooltip('Open settings'), findsOneWidget);
         expect(find.byType(SelectionArea), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'preserves surface and expanded state when swapping ValueListenable demo model',
+      (tester) async {
+        final auroraModel = EcAuroraDemoModel();
+        final snowModel = EcSnowDemoModel();
+        final gridModel = EcGridDemoModel();
+        final demo = ValueNotifier<EcBackdropDemoModel>(auroraModel);
+        final surface = ValueNotifier<EcDemoSurface>(.dark);
+        final customColor = ValueNotifier<Color>(const Color(0xFF0F172A));
+        final expanded = ValueNotifier<bool>(false);
+
+        addTearDown(() {
+          demo.dispose();
+          surface.dispose();
+          customColor.dispose();
+          expanded.dispose();
+          auroraModel.dispose();
+          snowModel.dispose();
+          gridModel.dispose();
+        });
+
+        await tester.pumpWidget(
+          _host(
+            EcBackdropDemoFrame(
+              demo: demo,
+              surface: surface,
+              customColor: customColor,
+              expanded: expanded,
+            ),
+            width: 800,
+            height: 600,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+
+        // Open settings box and switch surface to light, then custom.
+        await tester.tap(find.byTooltip('Open settings'));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(expanded.value, isTrue);
+        expect(find.text('const EcBackdrop.aurora()'), findsOneWidget);
+        expect(find.byType(EcBackdropControllerBar), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Surface: light'));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(surface.value, EcDemoSurface.light);
+
+        await tester.tap(find.byTooltip('Surface: custom'));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(surface.value, EcDemoSurface.custom);
+        // Top surface bar renders last in the Stack, so its Hex field is last.
+        await tester.enterText(find.byType(TextField).last, '#224466');
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(customColor.value, const Color(0xFF224466));
+
+        // Swap to another animated demo.
+        demo.value = snowModel;
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(expanded.value, isTrue);
+        expect(surface.value, EcDemoSurface.custom);
+        expect(customColor.value, const Color(0xFF224466));
+        expect(find.text('const EcBackdrop.snow()'), findsOneWidget);
+        expect(find.byType(EcBackdropControllerBar), findsOneWidget);
+
+        // Swap to static demo: controller bar disappears, surface & expanded stay.
+        demo.value = gridModel;
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(expanded.value, isTrue);
+        expect(surface.value, EcDemoSurface.custom);
+        expect(find.text('const EcBackdrop.grid()'), findsOneWidget);
+        expect(find.byType(EcBackdropControllerBar), findsNothing);
+
+        // Swap back to animated demo: controller bar reappears.
+        demo.value = auroraModel;
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(expanded.value, isTrue);
+        expect(surface.value, EcDemoSurface.custom);
+        expect(find.text('const EcBackdrop.aurora()'), findsOneWidget);
+        expect(find.byType(EcBackdropControllerBar), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox.shrink());
       },
     );
 
@@ -180,6 +315,15 @@ void main() {
       ('wave', const EcWaveDemo()),
     ];
 
+    test(
+      'kEcBackdropDemos catalog contains 25 animated and 3 static demos',
+      () {
+        expect(kEcBackdropDemos.length, 28);
+        expect(kEcBackdropDemos.where((d) => !d.isStatic).length, 25);
+        expect(kEcBackdropDemos.where((d) => d.isStatic).length, 3);
+      },
+    );
+
     testWidgets('all 28 demos open, display default code, and close cleanly', (
       tester,
     ) async {
@@ -205,26 +349,33 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
-    testWidgets('heavy demos fit narrow 360x340 viewport without overflow', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _host(
-          const EcBirdsDemo(initialExpanded: true),
-          width: 360,
-          height: 340,
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 32));
+    testWidgets(
+      'heavy demos fit mobile 360x640 and tight 360x340 viewports without overflow',
+      (tester) async {
+        for (final size in [const Size(360, 640), const Size(360, 340)]) {
+          for (final demo in [
+            const EcBirdsDemo(initialExpanded: true),
+            const EcMetaballsDemo(initialExpanded: true),
+          ]) {
+            await tester.pumpWidget(
+              _host(
+                KeyedSubtree(
+                  key: ValueKey('${demo.runtimeType}_${size.height}'),
+                  child: demo,
+                ),
+                width: size.width,
+                height: size.height,
+              ),
+            );
+            await tester.pump(const Duration(milliseconds: 32));
 
-      await tester.pumpWidget(
-        _host(
-          const EcMetaballsDemo(initialExpanded: true),
-          width: 360,
-          height: 340,
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 32));
-    });
+            await tester.tap(find.byTooltip('Surface: custom'));
+            await tester.pump(const Duration(milliseconds: 32));
+            expect(find.byTooltip('Close color picker'), findsOneWidget);
+          }
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
   });
 }

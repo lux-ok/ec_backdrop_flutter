@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const List<Color> _kDefColors = [
@@ -12,7 +13,7 @@ const List<Color> _kDefColors = [
   Color(0x99F472B6),
 ];
 
-/// Compact property editor for [EcMetaballsBackdrop].
+/// Responsive property editor for [EcMetaballsBackdrop].
 class const EcMetaballsSettings({
   super.key,
 
@@ -82,8 +83,8 @@ class const EcMetaballsSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -160,13 +161,162 @@ class const EcMetaballsSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoPalettePicker(
         label: 'colors',
         colors: colors,
         onChanged: onColorsChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcMetaballsBackdrop].
+class EcMetaballsDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcMetaballsDemoModel() : super(controller: EcBackdropController());
+
+  int _ballCount = 7;
+  List<Color> _colors = _kDefColors;
+  double _minRadius = 34.0;
+  double _maxRadius = 66.0;
+  double _resolution = 18.0;
+  double _threshold = 1.0;
+  bool _filled = true;
+  double _strokeWidth = 2.0;
+  double _speed = 1.0;
+  int _seed = 71;
+
+  @override
+  String get name => 'Metaballs';
+
+  @override
+  String get factoryName => 'metaballs';
+
+  @override
+  void reset() {
+    _ballCount = 7;
+    _colors = _kDefColors;
+    _minRadius = 34.0;
+    _maxRadius = 66.0;
+    _resolution = 18.0;
+    _threshold = 1.0;
+    _filled = true;
+    _strokeWidth = 2.0;
+    _speed = 1.0;
+    _seed = 71;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (_ballCount != 7) {
+      args['ballCount'] = '$_ballCount';
+    }
+    if (!ecColorListEquals(_colors, _kDefColors)) {
+      args['colors'] = ecFmtColors(_colors);
+    }
+    if (ecDoubleChanged(_minRadius, 34.0)) {
+      args['minRadius'] = ecFmtDouble(_minRadius, 2);
+    }
+    if (ecDoubleChanged(_maxRadius, 66.0)) {
+      args['maxRadius'] = ecFmtDouble(_maxRadius, 2);
+    }
+    if (ecDoubleChanged(_resolution, 18.0)) {
+      args['resolution'] = ecFmtDouble(_resolution, 2);
+    }
+    if (ecDoubleChanged(_threshold, 1.0)) {
+      args['threshold'] = ecFmtDouble(_threshold, 2);
+    }
+    if (_filled != true) {
+      args['filled'] = '$_filled';
+    }
+    if (ecDoubleChanged(_strokeWidth, 2.0)) {
+      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
+    }
+    if (ecDoubleChanged(_speed, 1.0)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (_seed != 71) {
+      args['seed'] = '$_seed';
+    }
+    return ecFormatBackdropCode('metaballs', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.metaballs(
+    ballCount: _ballCount,
+    colors: _colors,
+    minRadius: _minRadius,
+    maxRadius: _maxRadius,
+    resolution: _resolution,
+    threshold: _threshold,
+    filled: _filled,
+    strokeWidth: _strokeWidth,
+    speed: _speed,
+    seed: _seed,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcMetaballsSettings(
+    ballCount: _ballCount,
+    onBallCountChanged: (v) {
+      _ballCount = v;
+      notifyListeners();
+    },
+    colors: _colors,
+    onColorsChanged: (v) {
+      _colors = v;
+      notifyListeners();
+    },
+    minRadius: _minRadius,
+    onMinRadiusChanged: (v) {
+      _minRadius = v;
+      if (_maxRadius < v) {
+        _maxRadius = v;
+      }
+      notifyListeners();
+    },
+    maxRadius: _maxRadius,
+    onMaxRadiusChanged: (v) {
+      _maxRadius = v;
+      if (_minRadius > v) {
+        _minRadius = v;
+      }
+      notifyListeners();
+    },
+    resolution: _resolution,
+    onResolutionChanged: (v) {
+      _resolution = v;
+      notifyListeners();
+    },
+    threshold: _threshold,
+    onThresholdChanged: (v) {
+      _threshold = v;
+      notifyListeners();
+    },
+    filled: _filled,
+    onFilledChanged: (v) {
+      _filled = v;
+      notifyListeners();
+    },
+    strokeWidth: _strokeWidth,
+    onStrokeWidthChanged: (v) {
+      _strokeWidth = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    seed: _seed,
+    onSeedChanged: (v) {
+      _seed = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -185,119 +335,21 @@ class const EcMetaballsDemo({
 }
 
 class _EcMetaballsDemoState extends State<EcMetaballsDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  int _ballCount = 7;
-  List<Color> _colors = _kDefColors;
-  double _minRadius = 34.0;
-  double _maxRadius = 66.0;
-  double _resolution = 18.0;
-  double _threshold = 1.0;
-  bool _filled = true;
-  double _strokeWidth = 2.0;
-  double _speed = 1.0;
-  int _seed = 71;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcMetaballsDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _ballCount = 7;
-    _colors = _kDefColors;
-    _minRadius = 34.0;
-    _maxRadius = 66.0;
-    _resolution = 18.0;
-    _threshold = 1.0;
-    _filled = true;
-    _strokeWidth = 2.0;
-    _speed = 1.0;
-    _seed = 71;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (_ballCount != 7) args['ballCount'] = '$_ballCount';
-    if (!ecColorListEquals(_colors, _kDefColors)) {
-      args['colors'] = ecFmtColors(_colors);
-    }
-    if (ecDoubleChanged(_minRadius, 34.0)) {
-      args['minRadius'] = ecFmtDouble(_minRadius, 2);
-    }
-    if (ecDoubleChanged(_maxRadius, 66.0)) {
-      args['maxRadius'] = ecFmtDouble(_maxRadius, 2);
-    }
-    if (ecDoubleChanged(_resolution, 18.0)) {
-      args['resolution'] = ecFmtDouble(_resolution, 2);
-    }
-    if (ecDoubleChanged(_threshold, 1.0)) {
-      args['threshold'] = ecFmtDouble(_threshold, 2);
-    }
-    if (_filled != true) args['filled'] = '$_filled';
-    if (ecDoubleChanged(_strokeWidth, 2.0)) {
-      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
-    }
-    if (ecDoubleChanged(_speed, 1.0)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (_seed != 71) args['seed'] = '$_seed';
-    return ecFormatBackdropCode('metaballs', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.metaballs(
-      ballCount: _ballCount,
-      colors: _colors,
-      minRadius: _minRadius,
-      maxRadius: _maxRadius,
-      resolution: _resolution,
-      threshold: _threshold,
-      filled: _filled,
-      strokeWidth: _strokeWidth,
-      speed: _speed,
-      seed: _seed,
-      controller: _controller,
-    ),
-    settings: EcMetaballsSettings(
-      ballCount: _ballCount,
-      onBallCountChanged: (v) => setState(() => _ballCount = v),
-      colors: _colors,
-      onColorsChanged: (v) => setState(() => _colors = v),
-      minRadius: _minRadius,
-      onMinRadiusChanged: (v) => setState(() {
-        _minRadius = v;
-        if (_maxRadius < v) _maxRadius = v;
-      }),
-      maxRadius: _maxRadius,
-      onMaxRadiusChanged: (v) => setState(() {
-        _maxRadius = v;
-        if (_minRadius > v) _minRadius = v;
-      }),
-      resolution: _resolution,
-      onResolutionChanged: (v) => setState(() {
-        _resolution = v;
-      }),
-      threshold: _threshold,
-      onThresholdChanged: (v) => setState(() {
-        _threshold = v;
-      }),
-      filled: _filled,
-      onFilledChanged: (v) => setState(() => _filled = v),
-      strokeWidth: _strokeWidth,
-      onStrokeWidthChanged: (v) => setState(() {
-        _strokeWidth = v;
-      }),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      seed: _seed,
-      onSeedChanged: (v) => setState(() => _seed = v),
-    ),
   );
 }

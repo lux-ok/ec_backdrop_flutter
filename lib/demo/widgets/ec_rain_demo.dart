@@ -4,12 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const Color _kDefColor = Color(0x9993C5FD);
 const Color _kDefSplashColor = Color(0x66BAE6FD);
 
-/// Compact property editor for [EcRainBackdrop].
+/// Responsive property editor for [EcRainBackdrop].
 class const EcRainSettings({
   super.key,
 
@@ -67,8 +68,8 @@ class const EcRainSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -120,19 +121,140 @@ class const EcRainSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'color',
         color: color,
         onChanged: onColorChanged,
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoColorPicker(
         label: 'splashColor',
         color: splashColor,
         onChanged: onSplashColorChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcRainBackdrop].
+class EcRainDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcRainDemoModel() : super(controller: EcBackdropController());
+
+  int _dropCount = 95;
+  Color _color = _kDefColor;
+  Color _splashColor = _kDefSplashColor;
+  double _speed = 1.0;
+  double _angle = 0.18;
+  double _strokeWidth = 1.2;
+  bool _showSplashes = true;
+  int _seed = 109;
+
+  @override
+  String get name => 'Rain';
+
+  @override
+  String get factoryName => 'rain';
+
+  @override
+  void reset() {
+    _dropCount = 95;
+    _color = _kDefColor;
+    _splashColor = _kDefSplashColor;
+    _speed = 1.0;
+    _angle = 0.18;
+    _strokeWidth = 1.2;
+    _showSplashes = true;
+    _seed = 109;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (_dropCount != 95) {
+      args['dropCount'] = '$_dropCount';
+    }
+    if (_color.toARGB32() != _kDefColor.toARGB32()) {
+      args['color'] = ecFmtColor(_color);
+    }
+    if (_splashColor.toARGB32() != _kDefSplashColor.toARGB32()) {
+      args['splashColor'] = ecFmtColor(_splashColor);
+    }
+    if (ecDoubleChanged(_speed, 1.0)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (ecDoubleChanged(_angle, 0.18)) {
+      args['angle'] = ecFmtDouble(_angle, 2);
+    }
+    if (ecDoubleChanged(_strokeWidth, 1.2)) {
+      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
+    }
+    if (_showSplashes != true) {
+      args['showSplashes'] = '$_showSplashes';
+    }
+    if (_seed != 109) {
+      args['seed'] = '$_seed';
+    }
+    return ecFormatBackdropCode('rain', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.rain(
+    dropCount: _dropCount,
+    color: _color,
+    splashColor: _splashColor,
+    speed: _speed,
+    angle: _angle,
+    strokeWidth: _strokeWidth,
+    showSplashes: _showSplashes,
+    seed: _seed,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcRainSettings(
+    dropCount: _dropCount,
+    onDropCountChanged: (v) {
+      _dropCount = v;
+      notifyListeners();
+    },
+    color: _color,
+    onColorChanged: (v) {
+      _color = v;
+      notifyListeners();
+    },
+    splashColor: _splashColor,
+    onSplashColorChanged: (v) {
+      _splashColor = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    angle: _angle,
+    onAngleChanged: (v) {
+      _angle = v;
+      notifyListeners();
+    },
+    strokeWidth: _strokeWidth,
+    onStrokeWidthChanged: (v) {
+      _strokeWidth = v;
+      notifyListeners();
+    },
+    showSplashes: _showSplashes,
+    onShowSplashesChanged: (v) {
+      _showSplashes = v;
+      notifyListeners();
+    },
+    seed: _seed,
+    onSeedChanged: (v) {
+      _seed = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -151,93 +273,21 @@ class const EcRainDemo({
 }
 
 class _EcRainDemoState extends State<EcRainDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  int _dropCount = 95;
-  Color _color = _kDefColor;
-  Color _splashColor = _kDefSplashColor;
-  double _speed = 1.0;
-  double _angle = 0.18;
-  double _strokeWidth = 1.2;
-  bool _showSplashes = true;
-  int _seed = 109;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcRainDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _dropCount = 95;
-    _color = _kDefColor;
-    _splashColor = _kDefSplashColor;
-    _speed = 1.0;
-    _angle = 0.18;
-    _strokeWidth = 1.2;
-    _showSplashes = true;
-    _seed = 109;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (_dropCount != 95) args['dropCount'] = '$_dropCount';
-    if (_color.toARGB32() != _kDefColor.toARGB32()) {
-      args['color'] = ecFmtColor(_color);
-    }
-    if (_splashColor.toARGB32() != _kDefSplashColor.toARGB32()) {
-      args['splashColor'] = ecFmtColor(_splashColor);
-    }
-    if (ecDoubleChanged(_speed, 1.0)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (ecDoubleChanged(_angle, 0.18)) args['angle'] = ecFmtDouble(_angle, 2);
-    if (ecDoubleChanged(_strokeWidth, 1.2)) {
-      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
-    }
-    if (_showSplashes != true) args['showSplashes'] = '$_showSplashes';
-    if (_seed != 109) args['seed'] = '$_seed';
-    return ecFormatBackdropCode('rain', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.rain(
-      dropCount: _dropCount,
-      color: _color,
-      splashColor: _splashColor,
-      speed: _speed,
-      angle: _angle,
-      strokeWidth: _strokeWidth,
-      showSplashes: _showSplashes,
-      seed: _seed,
-      controller: _controller,
-    ),
-    settings: EcRainSettings(
-      dropCount: _dropCount,
-      onDropCountChanged: (v) => setState(() => _dropCount = v),
-      color: _color,
-      onColorChanged: (v) => setState(() => _color = v),
-      splashColor: _splashColor,
-      onSplashColorChanged: (v) => setState(() => _splashColor = v),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      angle: _angle,
-      onAngleChanged: (v) => setState(() {
-        _angle = v;
-      }),
-      strokeWidth: _strokeWidth,
-      onStrokeWidthChanged: (v) => setState(() {
-        _strokeWidth = v;
-      }),
-      showSplashes: _showSplashes,
-      onShowSplashesChanged: (v) => setState(() => _showSplashes = v),
-      seed: _seed,
-      onSeedChanged: (v) => setState(() => _seed = v),
-    ),
   );
 }

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const List<Color> _kDefColors = [
@@ -12,7 +13,7 @@ const List<Color> _kDefColors = [
   Color(0x8CCBD5E1),
 ];
 
-/// Compact property editor for [EcBirdsBackdrop].
+/// Responsive property editor for [EcBirdsBackdrop].
 class const EcBirdsSettings({
   super.key,
 
@@ -94,8 +95,8 @@ class const EcBirdsSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -191,13 +192,178 @@ class const EcBirdsSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoPalettePicker(
         label: 'colors',
         colors: colors,
         onChanged: onColorsChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcBirdsBackdrop].
+class EcBirdsDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcBirdsDemoModel() : super(controller: EcBackdropController());
+
+  int _birdCount = 48;
+  List<Color> _colors = _kDefColors;
+  EcBirdShape _shape = .silhouette;
+  EcBirdsBoundary _boundary = .softTurn;
+  double _birdSize = 10.0;
+  double _speed = 1.0;
+  double _flapSpeed = 8.0;
+  double _perceptionRadius = 72.0;
+  double _separationWeight = 1.4;
+  double _alignmentWeight = 1.0;
+  double _cohesionWeight = 0.85;
+  int _seed = 7;
+
+  @override
+  String get name => 'Birds';
+
+  @override
+  String get factoryName => 'birds';
+
+  @override
+  void reset() {
+    _birdCount = 48;
+    _colors = _kDefColors;
+    _shape = .silhouette;
+    _boundary = .softTurn;
+    _birdSize = 10.0;
+    _speed = 1.0;
+    _flapSpeed = 8.0;
+    _perceptionRadius = 72.0;
+    _separationWeight = 1.4;
+    _alignmentWeight = 1.0;
+    _cohesionWeight = 0.85;
+    _seed = 7;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (_birdCount != 48) {
+      args['birdCount'] = '$_birdCount';
+    }
+    if (!ecColorListEquals(_colors, _kDefColors)) {
+      args['colors'] = ecFmtColors(_colors);
+    }
+    if (_shape != .silhouette) {
+      args['shape'] = '.${_shape.name}';
+    }
+    if (_boundary != .softTurn) {
+      args['boundary'] = '.${_boundary.name}';
+    }
+    if (ecDoubleChanged(_birdSize, 10.0)) {
+      args['birdSize'] = ecFmtDouble(_birdSize, 2);
+    }
+    if (ecDoubleChanged(_speed, 1.0)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (ecDoubleChanged(_flapSpeed, 8.0)) {
+      args['flapSpeed'] = ecFmtDouble(_flapSpeed, 2);
+    }
+    if (ecDoubleChanged(_perceptionRadius, 72.0)) {
+      args['perceptionRadius'] = ecFmtDouble(_perceptionRadius, 2);
+    }
+    if (ecDoubleChanged(_separationWeight, 1.4)) {
+      args['separationWeight'] = ecFmtDouble(_separationWeight, 2);
+    }
+    if (ecDoubleChanged(_alignmentWeight, 1.0)) {
+      args['alignmentWeight'] = ecFmtDouble(_alignmentWeight, 2);
+    }
+    if (ecDoubleChanged(_cohesionWeight, 0.85)) {
+      args['cohesionWeight'] = ecFmtDouble(_cohesionWeight, 2);
+    }
+    if (_seed != 7) {
+      args['seed'] = '$_seed';
+    }
+    return ecFormatBackdropCode('birds', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.birds(
+    birdCount: _birdCount,
+    colors: _colors,
+    shape: _shape,
+    boundary: _boundary,
+    birdSize: _birdSize,
+    speed: _speed,
+    flapSpeed: _flapSpeed,
+    perceptionRadius: _perceptionRadius,
+    separationWeight: _separationWeight,
+    alignmentWeight: _alignmentWeight,
+    cohesionWeight: _cohesionWeight,
+    seed: _seed,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcBirdsSettings(
+    birdCount: _birdCount,
+    onBirdCountChanged: (v) {
+      _birdCount = v;
+      notifyListeners();
+    },
+    colors: _colors,
+    onColorsChanged: (v) {
+      _colors = v;
+      notifyListeners();
+    },
+    shape: _shape,
+    onShapeChanged: (v) {
+      _shape = v;
+      notifyListeners();
+    },
+    boundary: _boundary,
+    onBoundaryChanged: (v) {
+      _boundary = v;
+      notifyListeners();
+    },
+    birdSize: _birdSize,
+    onBirdSizeChanged: (v) {
+      _birdSize = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    flapSpeed: _flapSpeed,
+    onFlapSpeedChanged: (v) {
+      _flapSpeed = v;
+      notifyListeners();
+    },
+    perceptionRadius: _perceptionRadius,
+    onPerceptionRadiusChanged: (v) {
+      _perceptionRadius = v;
+      notifyListeners();
+    },
+    separationWeight: _separationWeight,
+    onSeparationWeightChanged: (v) {
+      _separationWeight = v;
+      notifyListeners();
+    },
+    alignmentWeight: _alignmentWeight,
+    onAlignmentWeightChanged: (v) {
+      _alignmentWeight = v;
+      notifyListeners();
+    },
+    cohesionWeight: _cohesionWeight,
+    onCohesionWeightChanged: (v) {
+      _cohesionWeight = v;
+      notifyListeners();
+    },
+    seed: _seed,
+    onSeedChanged: (v) {
+      _seed = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -216,133 +382,21 @@ class const EcBirdsDemo({
 }
 
 class _EcBirdsDemoState extends State<EcBirdsDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  int _birdCount = 48;
-  List<Color> _colors = _kDefColors;
-  EcBirdShape _shape = .silhouette;
-  EcBirdsBoundary _boundary = .softTurn;
-  double _birdSize = 10.0;
-  double _speed = 1.0;
-  double _flapSpeed = 8.0;
-  double _perceptionRadius = 72.0;
-  double _separationWeight = 1.4;
-  double _alignmentWeight = 1.0;
-  double _cohesionWeight = 0.85;
-  int _seed = 7;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcBirdsDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _birdCount = 48;
-    _colors = _kDefColors;
-    _shape = .silhouette;
-    _boundary = .softTurn;
-    _birdSize = 10.0;
-    _speed = 1.0;
-    _flapSpeed = 8.0;
-    _perceptionRadius = 72.0;
-    _separationWeight = 1.4;
-    _alignmentWeight = 1.0;
-    _cohesionWeight = 0.85;
-    _seed = 7;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (_birdCount != 48) args['birdCount'] = '$_birdCount';
-    if (!ecColorListEquals(_colors, _kDefColors)) {
-      args['colors'] = ecFmtColors(_colors);
-    }
-    if (_shape != .silhouette) args['shape'] = '.${_shape.name}';
-    if (_boundary != .softTurn) args['boundary'] = '.${_boundary.name}';
-    if (ecDoubleChanged(_birdSize, 10.0)) {
-      args['birdSize'] = ecFmtDouble(_birdSize, 2);
-    }
-    if (ecDoubleChanged(_speed, 1.0)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (ecDoubleChanged(_flapSpeed, 8.0)) {
-      args['flapSpeed'] = ecFmtDouble(_flapSpeed, 2);
-    }
-    if (ecDoubleChanged(_perceptionRadius, 72.0)) {
-      args['perceptionRadius'] = ecFmtDouble(_perceptionRadius, 2);
-    }
-    if (ecDoubleChanged(_separationWeight, 1.4)) {
-      args['separationWeight'] = ecFmtDouble(_separationWeight, 2);
-    }
-    if (ecDoubleChanged(_alignmentWeight, 1.0)) {
-      args['alignmentWeight'] = ecFmtDouble(_alignmentWeight, 2);
-    }
-    if (ecDoubleChanged(_cohesionWeight, 0.85)) {
-      args['cohesionWeight'] = ecFmtDouble(_cohesionWeight, 2);
-    }
-    if (_seed != 7) args['seed'] = '$_seed';
-    return ecFormatBackdropCode('birds', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.birds(
-      birdCount: _birdCount,
-      colors: _colors,
-      shape: _shape,
-      boundary: _boundary,
-      birdSize: _birdSize,
-      speed: _speed,
-      flapSpeed: _flapSpeed,
-      perceptionRadius: _perceptionRadius,
-      separationWeight: _separationWeight,
-      alignmentWeight: _alignmentWeight,
-      cohesionWeight: _cohesionWeight,
-      seed: _seed,
-      controller: _controller,
-    ),
-    settings: EcBirdsSettings(
-      birdCount: _birdCount,
-      onBirdCountChanged: (v) => setState(() => _birdCount = v),
-      colors: _colors,
-      onColorsChanged: (v) => setState(() => _colors = v),
-      shape: _shape,
-      onShapeChanged: (v) => setState(() => _shape = v),
-      boundary: _boundary,
-      onBoundaryChanged: (v) => setState(() => _boundary = v),
-      birdSize: _birdSize,
-      onBirdSizeChanged: (v) => setState(() {
-        _birdSize = v;
-      }),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      flapSpeed: _flapSpeed,
-      onFlapSpeedChanged: (v) => setState(() {
-        _flapSpeed = v;
-      }),
-      perceptionRadius: _perceptionRadius,
-      onPerceptionRadiusChanged: (v) => setState(() {
-        _perceptionRadius = v;
-      }),
-      separationWeight: _separationWeight,
-      onSeparationWeightChanged: (v) => setState(() {
-        _separationWeight = v;
-      }),
-      alignmentWeight: _alignmentWeight,
-      onAlignmentWeightChanged: (v) => setState(() {
-        _alignmentWeight = v;
-      }),
-      cohesionWeight: _cohesionWeight,
-      onCohesionWeightChanged: (v) => setState(() {
-        _cohesionWeight = v;
-      }),
-      seed: _seed,
-      onSeedChanged: (v) => setState(() => _seed = v),
-    ),
   );
 }

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const List<Color> _kDefColors = [
@@ -12,7 +13,7 @@ const List<Color> _kDefColors = [
   Color(0xCCF472B6),
 ];
 
-/// Compact property editor for [EcPetalsBackdrop].
+/// Responsive property editor for [EcPetalsBackdrop].
 class const EcPetalsSettings({
   super.key,
 
@@ -64,8 +65,8 @@ class const EcPetalsSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -122,13 +123,123 @@ class const EcPetalsSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoPalettePicker(
         label: 'colors',
         colors: colors,
         onChanged: onColorsChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcPetalsBackdrop].
+class EcPetalsDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcPetalsDemoModel() : super(controller: EcBackdropController());
+
+  int _petalCount = 42;
+  List<Color> _colors = _kDefColors;
+  EcPetalShape _shape = .sakura;
+  double _petalSize = 9.0;
+  double _speed = 1.0;
+  double _wind = 0.45;
+  int _seed = 37;
+
+  @override
+  String get name => 'Petals';
+
+  @override
+  String get factoryName => 'petals';
+
+  @override
+  void reset() {
+    _petalCount = 42;
+    _colors = _kDefColors;
+    _shape = .sakura;
+    _petalSize = 9.0;
+    _speed = 1.0;
+    _wind = 0.45;
+    _seed = 37;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (_petalCount != 42) {
+      args['petalCount'] = '$_petalCount';
+    }
+    if (!ecColorListEquals(_colors, _kDefColors)) {
+      args['colors'] = ecFmtColors(_colors);
+    }
+    if (_shape != .sakura) {
+      args['shape'] = '.${_shape.name}';
+    }
+    if (ecDoubleChanged(_petalSize, 9.0)) {
+      args['petalSize'] = ecFmtDouble(_petalSize, 2);
+    }
+    if (ecDoubleChanged(_speed, 1.0)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (ecDoubleChanged(_wind, 0.45)) {
+      args['wind'] = ecFmtDouble(_wind, 2);
+    }
+    if (_seed != 37) {
+      args['seed'] = '$_seed';
+    }
+    return ecFormatBackdropCode('petals', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.petals(
+    petalCount: _petalCount,
+    colors: _colors,
+    shape: _shape,
+    petalSize: _petalSize,
+    speed: _speed,
+    wind: _wind,
+    seed: _seed,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcPetalsSettings(
+    petalCount: _petalCount,
+    onPetalCountChanged: (v) {
+      _petalCount = v;
+      notifyListeners();
+    },
+    colors: _colors,
+    onColorsChanged: (v) {
+      _colors = v;
+      notifyListeners();
+    },
+    shape: _shape,
+    onShapeChanged: (v) {
+      _shape = v;
+      notifyListeners();
+    },
+    petalSize: _petalSize,
+    onPetalSizeChanged: (v) {
+      _petalSize = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    wind: _wind,
+    onWindChanged: (v) {
+      _wind = v;
+      notifyListeners();
+    },
+    seed: _seed,
+    onSeedChanged: (v) {
+      _seed = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -147,85 +258,21 @@ class const EcPetalsDemo({
 }
 
 class _EcPetalsDemoState extends State<EcPetalsDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  int _petalCount = 42;
-  List<Color> _colors = _kDefColors;
-  EcPetalShape _shape = .sakura;
-  double _petalSize = 9.0;
-  double _speed = 1.0;
-  double _wind = 0.45;
-  int _seed = 37;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcPetalsDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _petalCount = 42;
-    _colors = _kDefColors;
-    _shape = .sakura;
-    _petalSize = 9.0;
-    _speed = 1.0;
-    _wind = 0.45;
-    _seed = 37;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (_petalCount != 42) args['petalCount'] = '$_petalCount';
-    if (!ecColorListEquals(_colors, _kDefColors)) {
-      args['colors'] = ecFmtColors(_colors);
-    }
-    if (_shape != .sakura) args['shape'] = '.${_shape.name}';
-    if (ecDoubleChanged(_petalSize, 9.0)) {
-      args['petalSize'] = ecFmtDouble(_petalSize, 2);
-    }
-    if (ecDoubleChanged(_speed, 1.0)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (ecDoubleChanged(_wind, 0.45)) args['wind'] = ecFmtDouble(_wind, 2);
-    if (_seed != 37) args['seed'] = '$_seed';
-    return ecFormatBackdropCode('petals', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.petals(
-      petalCount: _petalCount,
-      colors: _colors,
-      shape: _shape,
-      petalSize: _petalSize,
-      speed: _speed,
-      wind: _wind,
-      seed: _seed,
-      controller: _controller,
-    ),
-    settings: EcPetalsSettings(
-      petalCount: _petalCount,
-      onPetalCountChanged: (v) => setState(() => _petalCount = v),
-      colors: _colors,
-      onColorsChanged: (v) => setState(() => _colors = v),
-      shape: _shape,
-      onShapeChanged: (v) => setState(() => _shape = v),
-      petalSize: _petalSize,
-      onPetalSizeChanged: (v) => setState(() {
-        _petalSize = v;
-      }),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      wind: _wind,
-      onWindChanged: (v) => setState(() {
-        _wind = v;
-      }),
-      seed: _seed,
-      onSeedChanged: (v) => setState(() => _seed = v),
-    ),
   );
 }

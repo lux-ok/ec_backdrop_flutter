@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../flutter_ec_backdrop.dart';
 import '../ec_backdrop_demo_frame.dart';
+import '../ec_backdrop_demo_model.dart';
 import '../ec_demo_controls.dart';
 
 const List<Color> _kDefColors = [
@@ -12,7 +13,7 @@ const List<Color> _kDefColors = [
   Color(0xB3C4B5FD),
 ];
 
-/// Compact property editor for [EcWarpBackdrop].
+/// Responsive property editor for [EcWarpBackdrop].
 class const EcWarpSettings({
   super.key,
 
@@ -58,8 +59,8 @@ class const EcWarpSettings({
     crossAxisAlignment: .start,
     children: [
       Wrap(
-        spacing: 10,
-        runSpacing: 6,
+        spacing: 12,
+        runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
           EcDemoSlider(
@@ -106,13 +107,112 @@ class const EcWarpSettings({
           ),
         ],
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 10),
       EcDemoPalettePicker(
         label: 'colors',
         colors: colors,
         onChanged: onColorsChanged,
       ),
     ],
+  );
+}
+
+/// Reactive demo model for [EcWarpBackdrop].
+class EcWarpDemoModel extends EcBackdropDemoModel {
+  /// Creates a demo model with default parameter values.
+  EcWarpDemoModel() : super(controller: EcBackdropController());
+
+  int _starCount = 110;
+  List<Color> _colors = _kDefColors;
+  double _speed = 1.0;
+  double _streakLength = 1.0;
+  double _strokeWidth = 1.5;
+  int _seed = 131;
+
+  @override
+  String get name => 'Warp';
+
+  @override
+  String get factoryName => 'warp';
+
+  @override
+  void reset() {
+    _starCount = 110;
+    _colors = _kDefColors;
+    _speed = 1.0;
+    _streakLength = 1.0;
+    _strokeWidth = 1.5;
+    _seed = 131;
+    notifyListeners();
+  }
+
+  @override
+  String buildCode() {
+    final args = <String, String>{};
+    if (_starCount != 110) {
+      args['starCount'] = '$_starCount';
+    }
+    if (!ecColorListEquals(_colors, _kDefColors)) {
+      args['colors'] = ecFmtColors(_colors);
+    }
+    if (ecDoubleChanged(_speed, 1.0)) {
+      args['speed'] = ecFmtDouble(_speed, 2);
+    }
+    if (ecDoubleChanged(_streakLength, 1.0)) {
+      args['streakLength'] = ecFmtDouble(_streakLength, 2);
+    }
+    if (ecDoubleChanged(_strokeWidth, 1.5)) {
+      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
+    }
+    if (_seed != 131) {
+      args['seed'] = '$_seed';
+    }
+    return ecFormatBackdropCode('warp', args);
+  }
+
+  @override
+  Widget buildBackdrop(BuildContext context) => EcBackdrop.warp(
+    starCount: _starCount,
+    colors: _colors,
+    speed: _speed,
+    streakLength: _streakLength,
+    strokeWidth: _strokeWidth,
+    seed: _seed,
+    controller: controller,
+  );
+
+  @override
+  Widget buildSettings(BuildContext context) => EcWarpSettings(
+    starCount: _starCount,
+    onStarCountChanged: (v) {
+      _starCount = v;
+      notifyListeners();
+    },
+    colors: _colors,
+    onColorsChanged: (v) {
+      _colors = v;
+      notifyListeners();
+    },
+    speed: _speed,
+    onSpeedChanged: (v) {
+      _speed = v;
+      notifyListeners();
+    },
+    streakLength: _streakLength,
+    onStreakLengthChanged: (v) {
+      _streakLength = v;
+      notifyListeners();
+    },
+    strokeWidth: _strokeWidth,
+    onStrokeWidthChanged: (v) {
+      _strokeWidth = v;
+      notifyListeners();
+    },
+    seed: _seed,
+    onSeedChanged: (v) {
+      _seed = v;
+      notifyListeners();
+    },
   );
 }
 
@@ -131,81 +231,21 @@ class const EcWarpDemo({
 }
 
 class _EcWarpDemoState extends State<EcWarpDemo> {
-  final EcBackdropController _controller = EcBackdropController();
-  int _starCount = 110;
-  List<Color> _colors = _kDefColors;
-  double _speed = 1.0;
-  double _streakLength = 1.0;
-  double _strokeWidth = 1.5;
-  int _seed = 131;
+  late final ValueNotifier<EcBackdropDemoModel> _demo = ValueNotifier(
+    EcWarpDemoModel(),
+  );
 
   @override
   void dispose() {
-    _controller.dispose();
+    _demo.value.dispose();
+    _demo.dispose();
     super.dispose();
-  }
-
-  void _reset() => setState(() {
-    _starCount = 110;
-    _colors = _kDefColors;
-    _speed = 1.0;
-    _streakLength = 1.0;
-    _strokeWidth = 1.5;
-    _seed = 131;
-  });
-
-  String _buildCode() {
-    final args = <String, String>{};
-    if (_starCount != 110) args['starCount'] = '$_starCount';
-    if (!ecColorListEquals(_colors, _kDefColors)) {
-      args['colors'] = ecFmtColors(_colors);
-    }
-    if (ecDoubleChanged(_speed, 1.0)) args['speed'] = ecFmtDouble(_speed, 2);
-    if (ecDoubleChanged(_streakLength, 1.0)) {
-      args['streakLength'] = ecFmtDouble(_streakLength, 2);
-    }
-    if (ecDoubleChanged(_strokeWidth, 1.5)) {
-      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
-    }
-    if (_seed != 131) args['seed'] = '$_seed';
-    return ecFormatBackdropCode('warp', args);
   }
 
   @override
   Widget build(BuildContext context) => EcBackdropDemoFrame(
+    demo: _demo,
     initialExpanded: widget.initialExpanded,
     initialSurface: widget.initialSurface,
-    controller: _controller,
-    onReset: _reset,
-    code: _buildCode(),
-    backdrop: EcBackdrop.warp(
-      starCount: _starCount,
-      colors: _colors,
-      speed: _speed,
-      streakLength: _streakLength,
-      strokeWidth: _strokeWidth,
-      seed: _seed,
-      controller: _controller,
-    ),
-    settings: EcWarpSettings(
-      starCount: _starCount,
-      onStarCountChanged: (v) => setState(() => _starCount = v),
-      colors: _colors,
-      onColorsChanged: (v) => setState(() => _colors = v),
-      speed: _speed,
-      onSpeedChanged: (v) => setState(() {
-        _speed = v;
-      }),
-      streakLength: _streakLength,
-      onStreakLengthChanged: (v) => setState(() {
-        _streakLength = v;
-      }),
-      strokeWidth: _strokeWidth,
-      onStrokeWidthChanged: (v) => setState(() {
-        _strokeWidth = v;
-      }),
-      seed: _seed,
-      onSeedChanged: (v) => setState(() => _seed = v),
-    ),
   );
 }
