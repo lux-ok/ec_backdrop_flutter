@@ -193,6 +193,8 @@ const EcAuroraDemo()
 
 - **Direct commits to `main` are prohibited** (enforced by branch protection).
 - Please base all feature branches and Pull Requests on **`dev`**.
+- All new or refactored backdrops **must strictly follow the [EcBackdrop Design Guide](doc/ec_backdrop_design_guide.md)** (zero-allocation hot paths, `RepaintBoundary` isolation, idle `Ticker` disposal, zero Material or third-party dependencies in core, unified playback control, Dartdoc, demo widget, and tests).
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for the full contribution workflow, new-backdrop checklist, and pre-PR verification commands.
 - Before opening a PR, make sure `dart format`, `flutter analyze`, and `flutter test` pass with zero issues.
 
 ---
