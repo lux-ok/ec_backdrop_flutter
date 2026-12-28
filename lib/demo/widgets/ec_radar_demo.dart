@@ -1,0 +1,221 @@
+// ec_radar_demo.dart
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../flutter_ec_backdrop.dart';
+import '../ec_backdrop_demo_frame.dart';
+import '../ec_demo_controls.dart';
+
+const Color _kDefColor = Color(0xFF34D399);
+
+/// Compact property editor for [EcRadarBackdrop].
+class const EcRadarSettings({
+  super.key,
+
+  /// Current value of `color`.
+  required final Color color,
+
+  /// Callback invoked when `color` changes.
+  required final ValueChanged<Color> onColorChanged,
+
+  /// Current value of `ringCount`.
+  required final int ringCount,
+
+  /// Callback invoked when `ringCount` changes.
+  required final ValueChanged<int> onRingCountChanged,
+
+  /// Current value of `blipCount`.
+  required final int blipCount,
+
+  /// Callback invoked when `blipCount` changes.
+  required final ValueChanged<int> onBlipCountChanged,
+
+  /// Current value of `sweepAngle`.
+  required final double sweepAngle,
+
+  /// Callback invoked when `sweepAngle` changes.
+  required final ValueChanged<double> onSweepAngleChanged,
+
+  /// Current value of `speed`.
+  required final double speed,
+
+  /// Callback invoked when `speed` changes.
+  required final ValueChanged<double> onSpeedChanged,
+
+  /// Current value of `showCrosshair`.
+  required final bool showCrosshair,
+
+  /// Callback invoked when `showCrosshair` changes.
+  required final ValueChanged<bool> onShowCrosshairChanged,
+
+  /// Current value of `seed`.
+  required final int seed,
+
+  /// Callback invoked when `seed` changes.
+  required final ValueChanged<int> onSeedChanged,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: .min,
+    crossAxisAlignment: .start,
+    children: [
+      Wrap(
+        spacing: 10,
+        runSpacing: 6,
+        crossAxisAlignment: .center,
+        children: [
+          EcDemoSlider(
+            label: 'ringCount',
+            value: ringCount.toDouble(),
+            min: 1,
+            max: 10,
+            divisions: 9,
+            isInt: true,
+            onChanged: (v) => onRingCountChanged(v.round()),
+          ),
+          EcDemoSlider(
+            label: 'blipCount',
+            value: blipCount.toDouble(),
+            min: 0,
+            max: 40,
+            divisions: 40,
+            isInt: true,
+            onChanged: (v) => onBlipCountChanged(v.round()),
+          ),
+          EcDemoSlider(
+            label: 'sweepAngle',
+            value: sweepAngle,
+            min: 0.15,
+            max: 6.1,
+            decimals: 2,
+            onChanged: onSweepAngleChanged,
+          ),
+          EcDemoSlider(
+            label: 'speed',
+            value: speed,
+            min: 0.0,
+            max: 4.0,
+            decimals: 2,
+            onChanged: onSpeedChanged,
+          ),
+          EcDemoSwitch(
+            label: 'showCrosshair',
+            value: showCrosshair,
+            onChanged: onShowCrosshairChanged,
+          ),
+          EcDemoSlider(
+            label: 'seed',
+            value: seed.toDouble(),
+            min: 0,
+            max: 200,
+            divisions: 200,
+            isInt: true,
+            onChanged: (v) => onSeedChanged(v.round()),
+          ),
+        ],
+      ),
+      const SizedBox(height: 6),
+      EcDemoColorPicker(
+        label: 'color',
+        color: color,
+        onChanged: onColorChanged,
+      ),
+    ],
+  );
+}
+
+/// Interactive showcase widget for [EcRadarBackdrop].
+class const EcRadarDemo({
+  super.key,
+
+  /// Whether the floating settings panel starts expanded. Defaults to `false`.
+  final bool initialExpanded = false,
+
+  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
+  final EcDemoSurface initialSurface = .dark,
+}) extends StatefulWidget {
+  @override
+  State<EcRadarDemo> createState() => _EcRadarDemoState();
+}
+
+class _EcRadarDemoState extends State<EcRadarDemo> {
+  final EcBackdropController _controller = EcBackdropController();
+  Color _color = _kDefColor;
+  int _ringCount = 4;
+  int _blipCount = 12;
+  double _sweepAngle = 0.85;
+  double _speed = 1.1;
+  bool _showCrosshair = true;
+  int _seed = 127;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _reset() => setState(() {
+    _color = _kDefColor;
+    _ringCount = 4;
+    _blipCount = 12;
+    _sweepAngle = 0.85;
+    _speed = 1.1;
+    _showCrosshair = true;
+    _seed = 127;
+  });
+
+  String _buildCode() {
+    final args = <String, String>{};
+    if (_color.toARGB32() != _kDefColor.toARGB32()) {
+      args['color'] = ecFmtColor(_color);
+    }
+    if (_ringCount != 4) args['ringCount'] = '$_ringCount';
+    if (_blipCount != 12) args['blipCount'] = '$_blipCount';
+    if (ecDoubleChanged(_sweepAngle, 0.85)) {
+      args['sweepAngle'] = ecFmtDouble(_sweepAngle, 2);
+    }
+    if (ecDoubleChanged(_speed, 1.1)) args['speed'] = ecFmtDouble(_speed, 2);
+    if (_showCrosshair != true) args['showCrosshair'] = '$_showCrosshair';
+    if (_seed != 127) args['seed'] = '$_seed';
+    return ecFormatBackdropCode('radar', args);
+  }
+
+  @override
+  Widget build(BuildContext context) => EcBackdropDemoFrame(
+    initialExpanded: widget.initialExpanded,
+    initialSurface: widget.initialSurface,
+    controller: _controller,
+    onReset: _reset,
+    code: _buildCode(),
+    backdrop: EcBackdrop.radar(
+      color: _color,
+      ringCount: _ringCount,
+      blipCount: _blipCount,
+      sweepAngle: _sweepAngle,
+      speed: _speed,
+      showCrosshair: _showCrosshair,
+      seed: _seed,
+      controller: _controller,
+    ),
+    settings: EcRadarSettings(
+      color: _color,
+      onColorChanged: (v) => setState(() => _color = v),
+      ringCount: _ringCount,
+      onRingCountChanged: (v) => setState(() => _ringCount = v),
+      blipCount: _blipCount,
+      onBlipCountChanged: (v) => setState(() => _blipCount = v),
+      sweepAngle: _sweepAngle,
+      onSweepAngleChanged: (v) => setState(() {
+        _sweepAngle = v;
+      }),
+      speed: _speed,
+      onSpeedChanged: (v) => setState(() {
+        _speed = v;
+      }),
+      showCrosshair: _showCrosshair,
+      onShowCrosshairChanged: (v) => setState(() => _showCrosshair = v),
+      seed: _seed,
+      onSeedChanged: (v) => setState(() => _seed = v),
+    ),
+  );
+}

@@ -1,0 +1,231 @@
+// ec_lissajous_demo.dart
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../flutter_ec_backdrop.dart';
+import '../ec_backdrop_demo_frame.dart';
+import '../ec_demo_controls.dart';
+
+const List<Color> _kDefColors = [
+  Color(0x8838BDF8),
+  Color(0x7A818CF8),
+  Color(0x6EC084FC),
+];
+
+/// Compact property editor for [EcLissajousBackdrop].
+class const EcLissajousSettings({
+  super.key,
+
+  /// Current value of `colors`.
+  required final List<Color> colors,
+
+  /// Callback invoked when `colors` changes.
+  required final ValueChanged<List<Color>> onColorsChanged,
+
+  /// Current value of `ribbonCount`.
+  required final int ribbonCount,
+
+  /// Callback invoked when `ribbonCount` changes.
+  required final ValueChanged<int> onRibbonCountChanged,
+
+  /// Current value of `freqX`.
+  required final double freqX,
+
+  /// Callback invoked when `freqX` changes.
+  required final ValueChanged<double> onFreqXChanged,
+
+  /// Current value of `freqY`.
+  required final double freqY,
+
+  /// Callback invoked when `freqY` changes.
+  required final ValueChanged<double> onFreqYChanged,
+
+  /// Current value of `strokeWidth`.
+  required final double strokeWidth,
+
+  /// Callback invoked when `strokeWidth` changes.
+  required final ValueChanged<double> onStrokeWidthChanged,
+
+  /// Current value of `speed`.
+  required final double speed,
+
+  /// Callback invoked when `speed` changes.
+  required final ValueChanged<double> onSpeedChanged,
+
+  /// Current value of `samples`.
+  required final int samples,
+
+  /// Callback invoked when `samples` changes.
+  required final ValueChanged<int> onSamplesChanged,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: .min,
+    crossAxisAlignment: .start,
+    children: [
+      Wrap(
+        spacing: 10,
+        runSpacing: 6,
+        crossAxisAlignment: .center,
+        children: [
+          EcDemoSlider(
+            label: 'ribbonCount',
+            value: ribbonCount.toDouble(),
+            min: 1,
+            max: 10,
+            divisions: 9,
+            isInt: true,
+            onChanged: (v) => onRibbonCountChanged(v.round()),
+          ),
+          EcDemoSlider(
+            label: 'freqX',
+            value: freqX,
+            min: 1.0,
+            max: 8.0,
+            decimals: 1,
+            onChanged: onFreqXChanged,
+          ),
+          EcDemoSlider(
+            label: 'freqY',
+            value: freqY,
+            min: 1.0,
+            max: 8.0,
+            decimals: 1,
+            onChanged: onFreqYChanged,
+          ),
+          EcDemoSlider(
+            label: 'strokeWidth',
+            value: strokeWidth,
+            min: 0.5,
+            max: 5.0,
+            decimals: 2,
+            onChanged: onStrokeWidthChanged,
+          ),
+          EcDemoSlider(
+            label: 'speed',
+            value: speed,
+            min: 0.0,
+            max: 3.0,
+            decimals: 2,
+            onChanged: onSpeedChanged,
+          ),
+          EcDemoSlider(
+            label: 'samples',
+            value: samples.toDouble(),
+            min: 32,
+            max: 320,
+            divisions: 288,
+            isInt: true,
+            onChanged: (v) => onSamplesChanged(v.round()),
+          ),
+        ],
+      ),
+      const SizedBox(height: 6),
+      EcDemoPalettePicker(
+        label: 'colors',
+        colors: colors,
+        onChanged: onColorsChanged,
+      ),
+    ],
+  );
+}
+
+/// Interactive showcase widget for [EcLissajousBackdrop].
+class const EcLissajousDemo({
+  super.key,
+
+  /// Whether the floating settings panel starts expanded. Defaults to `false`.
+  final bool initialExpanded = false,
+
+  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
+  final EcDemoSurface initialSurface = .dark,
+}) extends StatefulWidget {
+  @override
+  State<EcLissajousDemo> createState() => _EcLissajousDemoState();
+}
+
+class _EcLissajousDemoState extends State<EcLissajousDemo> {
+  final EcBackdropController _controller = EcBackdropController();
+  List<Color> _colors = _kDefColors;
+  int _ribbonCount = 4;
+  double _freqX = 3.0;
+  double _freqY = 2.0;
+  double _strokeWidth = 1.6;
+  double _speed = 0.45;
+  int _samples = 180;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _reset() => setState(() {
+    _colors = _kDefColors;
+    _ribbonCount = 4;
+    _freqX = 3.0;
+    _freqY = 2.0;
+    _strokeWidth = 1.6;
+    _speed = 0.45;
+    _samples = 180;
+  });
+
+  String _buildCode() {
+    final args = <String, String>{};
+    if (!ecColorListEquals(_colors, _kDefColors)) {
+      args['colors'] = ecFmtColors(_colors);
+    }
+    if (_ribbonCount != 4) args['ribbonCount'] = '$_ribbonCount';
+    if (ecDoubleChanged(_freqX, 3.0)) args['freqX'] = ecFmtDouble(_freqX, 2);
+    if (ecDoubleChanged(_freqY, 2.0)) args['freqY'] = ecFmtDouble(_freqY, 2);
+    if (ecDoubleChanged(_strokeWidth, 1.6)) {
+      args['strokeWidth'] = ecFmtDouble(_strokeWidth, 2);
+    }
+    if (ecDoubleChanged(_speed, 0.45)) args['speed'] = ecFmtDouble(_speed, 2);
+    if (_samples != 180) args['samples'] = '$_samples';
+    return ecFormatBackdropCode('lissajous', args);
+  }
+
+  @override
+  Widget build(BuildContext context) => EcBackdropDemoFrame(
+    initialExpanded: widget.initialExpanded,
+    initialSurface: widget.initialSurface,
+    controller: _controller,
+    onReset: _reset,
+    code: _buildCode(),
+    backdrop: EcBackdrop.lissajous(
+      colors: _colors,
+      ribbonCount: _ribbonCount,
+      freqX: _freqX,
+      freqY: _freqY,
+      strokeWidth: _strokeWidth,
+      speed: _speed,
+      samples: _samples,
+      controller: _controller,
+    ),
+    settings: EcLissajousSettings(
+      colors: _colors,
+      onColorsChanged: (v) => setState(() => _colors = v),
+      ribbonCount: _ribbonCount,
+      onRibbonCountChanged: (v) => setState(() => _ribbonCount = v),
+      freqX: _freqX,
+      onFreqXChanged: (v) => setState(() {
+        _freqX = v;
+      }),
+      freqY: _freqY,
+      onFreqYChanged: (v) => setState(() {
+        _freqY = v;
+      }),
+      strokeWidth: _strokeWidth,
+      onStrokeWidthChanged: (v) => setState(() {
+        _strokeWidth = v;
+      }),
+      speed: _speed,
+      onSpeedChanged: (v) => setState(() {
+        _speed = v;
+      }),
+      samples: _samples,
+      onSamplesChanged: (v) => setState(() => _samples = v),
+    ),
+  );
+}
