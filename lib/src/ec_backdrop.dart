@@ -1,0 +1,424 @@
+// ec_backdrop.dart
+
+import 'dart:ui' as ui;
+
+import 'package:flutter/widgets.dart';
+
+import 'ec_aurora_backdrop.dart';
+import 'ec_birds_backdrop.dart';
+import 'ec_blur_backdrop.dart';
+import 'ec_bokeh_backdrop.dart';
+import 'ec_caustics_backdrop.dart';
+import 'ec_dna_helix_backdrop.dart';
+import 'ec_fireflies_backdrop.dart';
+import 'ec_flow_field_backdrop.dart';
+import 'ec_game_of_life_backdrop.dart';
+import 'ec_grid_backdrop.dart';
+import 'ec_halftone_backdrop.dart';
+import 'ec_lightning_backdrop.dart';
+import 'ec_lissajous_backdrop.dart';
+import 'ec_low_poly_backdrop.dart';
+import 'ec_matrix_rain_backdrop.dart';
+import 'ec_metaballs_backdrop.dart';
+import 'ec_petals_backdrop.dart';
+import 'ec_plexus_backdrop.dart';
+import 'ec_radar_backdrop.dart';
+import 'ec_rain_backdrop.dart';
+import 'ec_ripple_backdrop.dart';
+import 'ec_snow_backdrop.dart';
+import 'ec_starfield_backdrop.dart';
+import 'ec_topographic_backdrop.dart';
+import 'ec_tv_noise_backdrop.dart';
+import 'ec_vignette_backdrop.dart';
+import 'ec_warp_backdrop.dart';
+import 'ec_wave_backdrop.dart';
+
+/// Decorative backdrop widgets usable in `EcDrawerScrim.background`,
+/// `EcDrawer.background`, `EcFlexItem.background`, or standalone.
+abstract interface class EcBackdrop implements Widget {
+  /// Soft drifting aurora / ambient mesh-glow backdrop.
+  const factory EcBackdrop.aurora({
+    Key? key,
+    List<Color> colors,
+    double opacity,
+    double speed,
+    double blurSigma,
+  }) = EcAuroraBackdrop;
+
+  /// Flocking birds backdrop powered by a zero-allocation Boids simulation.
+  ///
+  /// Customize bird colors via [colors], pick a built-in animated [shape]
+  /// ([EcBirdShape]) or supply a custom [birdPainter], and tune flocking
+  /// dynamics with [perceptionRadius], [separationWeight], [alignmentWeight],
+  /// and [cohesionWeight]. See [EcBirdsBackdrop] for full parameter docs and
+  /// examples.
+  const factory EcBackdrop.birds({
+    Key? key,
+    int birdCount,
+    List<Color> colors,
+    EcBirdShape shape,
+    EcBirdPainter? birdPainter,
+    EcBirdsBoundary boundary,
+    double birdSize,
+    double speed,
+    double flapSpeed,
+    double perceptionRadius,
+    double separationWeight,
+    double alignmentWeight,
+    double cohesionWeight,
+    int seed,
+  }) = EcBirdsBackdrop;
+
+  /// Frosted glass blur backdrop powered by [BackdropFilter].
+  const factory EcBackdrop.blur({
+    Key? key,
+    double sigmaX,
+    double? sigmaY,
+    ui.TileMode tileMode,
+    Color? color,
+    Widget? child,
+  }) = EcBlurBackdrop;
+
+  /// Shallow depth-of-field lens bokeh backdrop with soft-rim discs or
+  /// hexagons.
+  ///
+  /// See [EcBokehBackdrop] for full parameter docs and examples.
+  const factory EcBackdrop.bokeh({
+    Key? key,
+    int count,
+    List<Color> colors,
+    EcBokehShape shape,
+    double minRadius,
+    double maxRadius,
+    double speed,
+    int seed,
+  }) = EcBokehBackdrop;
+
+  /// Shimmering underwater Voronoi caustics light-web backdrop.
+  ///
+  /// See [EcCausticsBackdrop] for full parameter docs and examples.
+  const factory EcBackdrop.caustics({
+    Key? key,
+    int cellCount,
+    Color color,
+    Color highlightColor,
+    double resolution,
+    double speed,
+    double intensity,
+    int seed,
+  }) = EcCausticsBackdrop;
+
+  /// 3D projected rotating DNA double-helix particle ribbon backdrop.
+  ///
+  /// See [EcDnaHelixBackdrop] for full parameter docs and examples.
+  const factory EcBackdrop.dnaHelix({
+    Key? key,
+    Color strandColorA,
+    Color strandColorB,
+    Color rungColor,
+    int pairCount,
+    double turns,
+    double amplitude,
+    double nodeRadius,
+    double speed,
+    Axis axis,
+  }) = EcDnaHelixBackdrop;
+
+  /// Bioluminescent fireflies backdrop with smooth Brownian drift and breathing
+  /// halos.
+  ///
+  /// See [EcFirefliesBackdrop] for full parameter docs and examples.
+  const factory EcBackdrop.fireflies({
+    Key? key,
+    int count,
+    List<Color> colors,
+    double maxRadius,
+    double glowScale,
+    double speed,
+    double pulseSpeed,
+    int seed,
+  }) = EcFirefliesBackdrop;
+
+  /// Flowing silk-ribbon particle backdrop driven by a 2D smooth-noise vector
+  /// field.
+  ///
+  /// See [EcFlowFieldBackdrop] for full parameter docs and examples.
+  const factory EcBackdrop.flowField({
+    Key? key,
+    int particleCount,
+    int trailLength,
+    List<Color> colors,
+    double strokeWidth,
+    double speed,
+    double noiseScale,
+    int seed,
+  }) = EcFlowFieldBackdrop;
+
+  /// Conway's Game of Life cellular automaton backdrop with smooth fade trails.
+  ///
+  /// See [EcGameOfLifeBackdrop] for full parameter docs and examples.
+  const factory EcBackdrop.gameOfLife({
+    Key? key,
+    double cellSize,
+    Color aliveColor,
+    Color trailColor,
+    double density,
+    double stepRate,
+    double cellPadding,
+    double borderRadius,
+    int seed,
+  }) = EcGameOfLifeBackdrop;
+
+  /// Geometric dot-matrix, hairline grid, or crosshair backdrop.
+  const factory EcBackdrop.grid({
+    Key? key,
+    EcGridPattern pattern,
+    double spacing,
+    Color color,
+    double strokeWidth,
+    double dotRadius,
+    double crossSize,
+  }) = EcGridBackdrop;
+
+  /// Dynamic halftone dot-matrix backdrop pulsing across a 2D interference wave
+  /// field.
+  ///
+  /// See [EcHalftoneBackdrop] for full parameter docs and examples.
+  const factory EcBackdrop.halftone({
+    Key? key,
+    double spacing,
+    double minRadius,
+    double maxRadius,
+    Color color,
+    Color secondaryColor,
+    double speed,
+    double frequency,
+  }) = EcHalftoneBackdrop;
+
+  /// Fractal lightning / plasma-arc backdrop generated via midpoint
+  /// displacement.
+  ///
+  /// See [EcLightningBackdrop] for full parameter docs and examples.
+  const factory EcBackdrop.lightning({
+    Key? key,
+    Color color,
+    Color coreColor,
+    int boltCount,
+    double frequency,
+    double strokeWidth,
+    double speed,
+    int seed,
+  }) = EcLightningBackdrop;
+
+  /// Mathematical Lissajous / Harmonograph glowing silk-ribbon backdrop.
+  ///
+  /// See [EcLissajousBackdrop] for full parameter docs and examples.
+  const factory EcBackdrop.lissajous({
+    Key? key,
+    List<Color> colors,
+    int ribbonCount,
+    double freqX,
+    double freqY,
+    double strokeWidth,
+    double speed,
+    int samples,
+  }) = EcLissajousBackdrop;
+
+  /// Animated low-poly faceted triangular mesh backdrop rendered via
+  /// `canvas.drawVertices`.
+  ///
+  /// See [EcLowPolyBackdrop] for full parameter docs and examples.
+  const factory EcBackdrop.lowPoly({
+    Key? key,
+    List<Color> colors,
+    double cellSize,
+    double jitter,
+    double speed,
+    double lightIntensity,
+    int seed,
+  }) = EcLowPolyBackdrop;
+
+  /// Cyberpunk glowing digital rain-streaks backdrop.
+  const factory EcBackdrop.matrixRain({
+    Key? key,
+    Color color,
+    double opacity,
+    int columnCount,
+    double speed,
+    double strokeWidth,
+    int seed,
+  }) = EcMatrixRainBackdrop;
+
+  /// Organic liquid-glass / lava-lamp metaballs backdrop powered by Marching
+  /// Squares iso-contouring.
+  ///
+  /// See [EcMetaballsBackdrop] for full parameter docs and examples.
+  const factory EcBackdrop.metaballs({
+    Key? key,
+    int ballCount,
+    List<Color> colors,
+    double minRadius,
+    double maxRadius,
+    double resolution,
+    double threshold,
+    bool filled,
+    double strokeWidth,
+    double speed,
+    int seed,
+  }) = EcMetaballsBackdrop;
+
+  /// 3D tumbling falling petals / leaves backdrop with wind gusts.
+  ///
+  /// See [EcPetalsBackdrop] for full parameter docs and examples.
+  const factory EcBackdrop.petals({
+    Key? key,
+    int petalCount,
+    List<Color> colors,
+    EcPetalShape shape,
+    double petalSize,
+    double speed,
+    double wind,
+    int seed,
+  }) = EcPetalsBackdrop;
+
+  /// Drifting constellation / plexus network backdrop with proximity-faded
+  /// edges.
+  ///
+  /// See [EcPlexusBackdrop] for full parameter docs and examples.
+  const factory EcBackdrop.plexus({
+    Key? key,
+    int nodeCount,
+    double maxDistance,
+    Color nodeColor,
+    Color lineColor,
+    double nodeRadius,
+    double strokeWidth,
+    double speed,
+    int seed,
+  }) = EcPlexusBackdrop;
+
+  /// Rotating radar sweep backdrop with concentric rings and phosphor blips.
+  ///
+  /// See [EcRadarBackdrop] for full parameter docs and examples.
+  const factory EcBackdrop.radar({
+    Key? key,
+    Color color,
+    int ringCount,
+    int blipCount,
+    double sweepAngle,
+    double speed,
+    bool showCrosshair,
+    int seed,
+  }) = EcRadarBackdrop;
+
+  /// Slanted parallax rainfall backdrop with ground-impact splash ripples.
+  ///
+  /// See [EcRainBackdrop] for full parameter docs and examples.
+  const factory EcBackdrop.rain({
+    Key? key,
+    int dropCount,
+    Color color,
+    Color splashColor,
+    double speed,
+    double angle,
+    double strokeWidth,
+    bool showSplashes,
+    int seed,
+  }) = EcRainBackdrop;
+
+  /// Expanding concentric sonar / water-ripple backdrop.
+  const factory EcBackdrop.ripple({
+    Key? key,
+    Color color,
+    AlignmentGeometry center,
+    int ringCount,
+    double strokeWidth,
+    double speed,
+    bool fill,
+  }) = EcRippleBackdrop;
+
+  /// Gently falling parallax snowflakes backdrop.
+  const factory EcBackdrop.snow({
+    Key? key,
+    int flakeCount,
+    Color color,
+    double speed,
+    double wind,
+    double maxRadius,
+    int seed,
+  }) = EcSnowBackdrop;
+
+  /// Drifting twinkling starfield backdrop with subtle starlight glints.
+  const factory EcBackdrop.starfield({
+    Key? key,
+    int starCount,
+    Color color,
+    double speed,
+    double twinkleSpeed,
+    double maxRadius,
+    bool showGlint,
+    int seed,
+  }) = EcStarfieldBackdrop;
+
+  /// Animated topographic map contour-lines backdrop powered by Marching
+  /// Squares.
+  ///
+  /// See [EcTopographicBackdrop] for full parameter docs and examples.
+  const factory EcBackdrop.topographic({
+    Key? key,
+    Color color,
+    Color indexColor,
+    int levelCount,
+    double resolution,
+    double noiseScale,
+    double strokeWidth,
+    double speed,
+    int seed,
+  }) = EcTopographicBackdrop;
+
+  /// Vintage CRT television static noise and scanline backdrop.
+  const factory EcBackdrop.tvNoise({
+    Key? key,
+    double fps,
+    double density,
+    double pointSize,
+    Color brightColor,
+    Color dimColor,
+    Color scanlineColor,
+    double scanlineSpacing,
+    bool showScanlines,
+  }) = EcTvNoiseBackdrop;
+
+  /// Radial vignette backdrop that darkens or tints outer edges.
+  const factory EcBackdrop.vignette({
+    Key? key,
+    Color color,
+    AlignmentGeometry center,
+    double radius,
+    double innerStop,
+    double outerStop,
+  }) = EcVignetteBackdrop;
+
+  /// 3D perspective hyperspace warp-speed star-streak tunnel backdrop.
+  ///
+  /// See [EcWarpBackdrop] for full parameter docs and examples.
+  const factory EcBackdrop.warp({
+    Key? key,
+    int starCount,
+    List<Color> colors,
+    double speed,
+    double streakLength,
+    double strokeWidth,
+    int seed,
+  }) = EcWarpBackdrop;
+
+  /// Layered translucent fluid sine-wave backdrop.
+  const factory EcBackdrop.wave({
+    Key? key,
+    List<Color> colors,
+    double speed,
+    double amplitude,
+    double heightFactor,
+    double frequency,
+  }) = EcWaveBackdrop;
+}
