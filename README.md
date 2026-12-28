@@ -1,8 +1,20 @@
 # flutter_ec_backdrop
 
+[![pub package](https://img.shields.io/pub/v/flutter_ec_backdrop.svg)](https://pub.dev/packages/flutter_ec_backdrop)
+[![CI](https://github.com/lux-ok/flutter_ec_backdrop/actions/workflows/ci.yml/badge.svg)](https://github.com/lux-ok/flutter_ec_backdrop/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/lux-ok/flutter_ec_backdrop/blob/main/LICENSE)
+
 High-performance, zero-allocation procedural animated and static backdrops for Flutter — 28 ready-to-use visual effects built with pure `CustomPainter`, `RepaintBoundary` isolation, and unified playback control.
 
 ### [Live Interactive Demo → https://lux-ok.github.io/flutter_ec_backdrop/](https://lux-ok.github.io/flutter_ec_backdrop/)
+
+| Aurora | Birds |
+| :---: | :---: |
+| ![Aurora](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/aurora.png) | ![Birds](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/birds.png) |
+
+| Metaballs | Interactive Demo Frame |
+| :---: | :---: |
+| ![Metaballs](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/metaballs.png) | ![Interactive Demo Frame](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/demo_panel.png) |
 
 ---
 
@@ -61,14 +73,27 @@ High-performance, zero-allocation procedural animated and static backdrops for F
 
 ## Installation
 
-Add `flutter_ec_backdrop` to your `pubspec.yaml`:
+### From pub.dev (Recommended)
+
+```bash
+flutter pub add flutter_ec_backdrop
+```
+
+Or add it to your `pubspec.yaml`:
+
+```yaml
+dependencies:
+  flutter_ec_backdrop: ^0.9.0
+```
+
+### From Git (Fallback)
 
 ```yaml
 dependencies:
   flutter_ec_backdrop:
     git:
       url: https://github.com/lux-ok/flutter_ec_backdrop.git
-      ref: main
+      ref: v0.9.0
 ```
 
 Then import the core library:
