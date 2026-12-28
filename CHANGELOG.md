@@ -1,4 +1,4 @@
-## 0.1.0
+## 0.9.0
 
 * Initial open-source release with 28 procedural backdrops (25 animated + 3 static).
 * Zero-allocation `CustomPainter` hot paths, `RepaintBoundary` isolation, and automatic `Ticker` pause when idle or zero-speed.
