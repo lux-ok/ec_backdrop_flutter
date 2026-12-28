@@ -90,4 +90,65 @@ void main() {
       expect(find.text('const EcBackdrop.snow()'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'iPad rotation resizes EcBackdropDemoFrame and preserves open settings and surface',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(768, 1024));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(const EcBackdropExampleApp());
+      await tester.pump(const Duration(milliseconds: 50));
+
+      await tester.tap(find.byTooltip('Open settings'));
+      await tester.pump(const Duration(milliseconds: 32));
+      await tester.tap(find.byTooltip('Surface: light'));
+      await tester.pump(const Duration(milliseconds: 32));
+
+      expect(
+        tester.getSize(find.byType(EcBackdropDemoFrame)),
+        const Size(547, 1024),
+      );
+      expect(find.byTooltip('Close settings'), findsOneWidget);
+      expect(find.text('const EcBackdrop.aurora()'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is ColoredBox && w.color == const Color(0xFFF8FAFC),
+        ),
+        findsOneWidget,
+      );
+
+      // Rotate to landscape (1024x768).
+      await tester.binding.setSurfaceSize(const Size(1024, 768));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+        tester.getSize(find.byType(EcBackdropDemoFrame)),
+        const Size(803, 768),
+      );
+      expect(find.byTooltip('Close settings'), findsOneWidget);
+      expect(find.text('const EcBackdrop.aurora()'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is ColoredBox && w.color == const Color(0xFFF8FAFC),
+        ),
+        findsOneWidget,
+      );
+
+      // Rotate back to portrait (768x1024).
+      await tester.binding.setSurfaceSize(const Size(768, 1024));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+        tester.getSize(find.byType(EcBackdropDemoFrame)),
+        const Size(547, 1024),
+      );
+      expect(find.byTooltip('Close settings'), findsOneWidget);
+      expect(find.text('const EcBackdrop.aurora()'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is ColoredBox && w.color == const Color(0xFFF8FAFC),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
 }
