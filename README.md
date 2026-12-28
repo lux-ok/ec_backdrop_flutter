@@ -12,8 +12,8 @@ High-performance, zero-allocation procedural animated and static backdrops for F
 - **Automatic `RepaintBoundary` isolation**: Backdrop repaints never trigger rebuilds or repaints of your foreground UI.
 - **Zero idle cost**: Setting `speed: 0` (or calling `pause()` / `stop()`) disposes the `Ticker` completely — 0% CPU when paused.
 - **Unified playback control**: All 25 animated backdrops support optional `EcBackdropController` (`start`, `pause`, `stop`, `restart`) and `autoStart`.
-- **Clean core, zero bloat**: The core barrel (`package:flutter_ec_backdrop/flutter_ec_backdrop.dart`) depends only on Flutter's `widgets` layer (no Material dependency).
-- **Interactive demo widgets included**: Import `package:flutter_ec_backdrop/demo.dart` to embed live parameter-tuning previews in your own tools.
+- **Zero third-party dependencies**: The core library (`package:flutter_ec_backdrop/flutter_ec_backdrop.dart`) depends strictly on Flutter's `widgets` layer — not even Material. Official `material_ui` is only pulled in if you explicitly import `demo.dart`.
+- **Interactive demo widgets included**: Opt into `package:flutter_ec_backdrop/demo.dart` to embed live parameter-tuning previews and code generators in your own app or test screens.
 
 ---
 
@@ -143,6 +143,24 @@ cd example
 flutter pub get
 flutter run -d chrome
 ```
+
+---
+
+## Built-in Interactive Demo Widgets
+
+If you want to preview or fine-tune backdrop parameters directly inside your own app or sandbox screens, you can opt into the separate demo barrel:
+
+```dart
+import 'package:flutter_ec_backdrop/demo.dart';
+
+// Embed any of the 28 standalone interactive demos:
+const EcAuroraDemo()
+
+// Or host a single frame and swap models via kEcBackdropDemos / ValueNotifier:
+// EcBackdropDemoFrame(demo: activeDemoNotifier)
+```
+
+> **Note**: Importing `package:flutter_ec_backdrop/demo.dart` brings in `package:material_ui/material_ui.dart` for the interactive controls and settings panel. If you only import `package:flutter_ec_backdrop/flutter_ec_backdrop.dart`, your app stays completely free of Material UI.
 
 ---
 
