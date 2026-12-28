@@ -74,7 +74,7 @@ class const EcCausticsBackdrop({
 }
 
 class _EcCausticsBackdropState extends State<EcCausticsBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _CausticsSim _sim;
   Ticker? _ticker;
   Duration _lastElapsed = Duration.zero;
@@ -349,7 +349,7 @@ class _EcCausticsPainter extends CustomPainter {
       colors: colBuf,
       indices: sim.indices,
     );
-    canvas.drawVertices(vertices, ui.BlendMode.srcOver, _paint);
+    canvas.drawVertices(vertices, ui.BlendMode.dst, _paint);
   }
 
   @override

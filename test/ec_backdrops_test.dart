@@ -375,4 +375,464 @@ void main() {
       await tester.pumpAndSettle();
     });
   });
+
+  group('EcTvNoiseBackdrop', () {
+    testWidgets(
+      'renders isolated noise, animates, updates parameters, and resizes',
+      (tester) async {
+        await tester.pumpWidget(_wrap(const EcBackdrop.tvNoise()));
+        expect(find.byType(EcTvNoiseBackdrop), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(EcTvNoiseBackdrop),
+            matching: find.byType(RepaintBoundary),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(EcTvNoiseBackdrop),
+            matching: find.byType(ClipRect),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.pump(const Duration(milliseconds: 60));
+        await tester.pump(const Duration(milliseconds: 60));
+        await tester.pump(const Duration(milliseconds: 60));
+
+        await tester.pumpWidget(
+          _wrap(
+            const EcBackdrop.tvNoise(
+              fps: 30.0,
+              density: 0.5,
+              pointSize: 2.0,
+              showScanlines: false,
+            ),
+            width: 480,
+            height: 300,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 40));
+      },
+    );
+
+    testWidgets('stops ticker when fps is zero and restarts cleanly', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_wrap(const EcBackdrop.tvNoise(fps: 0.0)));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(_wrap(const EcBackdrop.tvNoise(fps: 20.0)));
+      await tester.pump(const Duration(milliseconds: 60));
+
+      await tester.pumpWidget(_wrap(const EcBackdrop.tvNoise(fps: 0.0)));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(_wrap(const EcBackdrop.tvNoise(fps: 30.0)));
+      await tester.pump(const Duration(milliseconds: 40));
+    });
+  });
+
+  group('EcAuroraBackdrop', () {
+    testWidgets(
+      'renders isolated gradient orbs, animates, resizes, and handles edge cases',
+      (tester) async {
+        await tester.pumpWidget(_wrap(const EcBackdrop.aurora()));
+        expect(find.byType(EcAuroraBackdrop), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(EcAuroraBackdrop),
+            matching: find.byType(RepaintBoundary),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(EcAuroraBackdrop),
+            matching: find.byType(ClipRect),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 40));
+
+        // Crisp disc mode (blurSigma: 0.0) + resize
+        await tester.pumpWidget(
+          _wrap(
+            const EcBackdrop.aurora(
+              colors: [Color(0xFFF97316), Color(0xFFEC4899)],
+              opacity: 0.5,
+              blurSigma: 0.0,
+            ),
+            width: 480,
+            height: 320,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+
+        // Zero opacity and empty colors should not throw
+        await tester.pumpWidget(_wrap(const EcBackdrop.aurora(opacity: 0.0)));
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pumpWidget(_wrap(const EcBackdrop.aurora(colors: [])));
+        await tester.pump(const Duration(milliseconds: 16));
+      },
+    );
+
+    testWidgets('runs no active ticker when speed is zero', (tester) async {
+      await tester.pumpWidget(_wrap(const EcBackdrop.aurora(speed: 0.0)));
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('EcSnowBackdrop', () {
+    testWidgets(
+      'renders isolated snowflakes, animates, updates parameters, and resizes',
+      (tester) async {
+        await tester.pumpWidget(_wrap(const EcBackdrop.snow()));
+        expect(find.byType(EcSnowBackdrop), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(EcSnowBackdrop),
+            matching: find.byType(RepaintBoundary),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(EcSnowBackdrop),
+            matching: find.byType(ClipRect),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 40));
+
+        await tester.pumpWidget(
+          _wrap(
+            const EcBackdrop.snow(
+              flakeCount: 120,
+              wind: -0.6,
+              maxRadius: 4.0,
+              seed: 99,
+            ),
+            width: 500,
+            height: 320,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+      },
+    );
+
+    testWidgets('runs no active ticker when speed is zero', (tester) async {
+      await tester.pumpWidget(_wrap(const EcBackdrop.snow(speed: 0.0)));
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('EcStarfieldBackdrop', () {
+    testWidgets(
+      'renders isolated stars, supports glint toggle and independent speeds',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(const EcBackdrop.starfield(showGlint: true)),
+        );
+        expect(find.byType(EcStarfieldBackdrop), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(EcStarfieldBackdrop),
+            matching: find.byType(RepaintBoundary),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(EcStarfieldBackdrop),
+            matching: find.byType(ClipRect),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 40));
+
+        // Twinkle-only mode
+        await tester.pumpWidget(
+          _wrap(
+            const EcBackdrop.starfield(
+              speed: 0.0,
+              twinkleSpeed: 1.4,
+              showGlint: false,
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 32));
+
+        // Drift-only mode + parameter update + resize
+        await tester.pumpWidget(
+          _wrap(
+            const EcBackdrop.starfield(
+              starCount: 120,
+              speed: 0.5,
+              twinkleSpeed: 0.0,
+              seed: 77,
+            ),
+            width: 480,
+            height: 300,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 32));
+      },
+    );
+
+    testWidgets('runs no active ticker when speed and twinkleSpeed are zero', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(const EcBackdrop.starfield(speed: 0.0, twinkleSpeed: 0.0)),
+      );
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('EcWaveBackdrop', () {
+    testWidgets(
+      'renders isolated waves, animates, updates parameters, and handles empty colors',
+      (tester) async {
+        await tester.pumpWidget(_wrap(const EcBackdrop.wave()));
+        expect(find.byType(EcWaveBackdrop), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(EcWaveBackdrop),
+            matching: find.byType(RepaintBoundary),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(EcWaveBackdrop),
+            matching: find.byType(ClipRect),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 40));
+
+        // Single-color update + resize
+        await tester.pumpWidget(
+          _wrap(
+            const EcBackdrop.wave(
+              colors: [Color(0x520EA5E9)],
+              amplitude: 36.0,
+              heightFactor: 0.6,
+              frequency: 2.0,
+            ),
+            width: 500,
+            height: 320,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+
+        // Empty colors should not throw
+        await tester.pumpWidget(_wrap(const EcBackdrop.wave(colors: [])));
+        await tester.pump(const Duration(milliseconds: 16));
+      },
+    );
+
+    testWidgets('runs no active ticker when speed is zero', (tester) async {
+      await tester.pumpWidget(_wrap(const EcBackdrop.wave(speed: 0.0)));
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('EcMatrixRainBackdrop', () {
+    testWidgets(
+      'renders isolated matrix rain, animates, updates parameters, and resizes',
+      (tester) async {
+        await tester.pumpWidget(_wrap(const EcBackdrop.matrixRain()));
+        expect(find.byType(EcMatrixRainBackdrop), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(EcMatrixRainBackdrop),
+            matching: find.byType(RepaintBoundary),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(EcMatrixRainBackdrop),
+            matching: find.byType(ClipRect),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 40));
+
+        await tester.pumpWidget(
+          _wrap(
+            const EcBackdrop.matrixRain(
+              columnCount: 40,
+              opacity: 0.5,
+              strokeWidth: 2.5,
+              seed: 21,
+            ),
+            width: 480,
+            height: 300,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+
+        // Zero opacity should paint cleanly
+        await tester.pumpWidget(
+          _wrap(const EcBackdrop.matrixRain(opacity: 0.0)),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+      },
+    );
+
+    testWidgets('runs no active ticker when speed is zero', (tester) async {
+      await tester.pumpWidget(_wrap(const EcBackdrop.matrixRain(speed: 0.0)));
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('EcRippleBackdrop', () {
+    testWidgets(
+      'renders isolated ripples, supports fill mode and directional center',
+      (tester) async {
+        await tester.pumpWidget(_wrap(const EcBackdrop.ripple(fill: false)));
+        expect(find.byType(EcRippleBackdrop), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(EcRippleBackdrop),
+            matching: find.byType(RepaintBoundary),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(EcRippleBackdrop),
+            matching: find.byType(ClipRect),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 40));
+
+        await tester.pumpWidget(
+          _wrap(
+            const EcBackdrop.ripple(
+              center: AlignmentDirectional.topStart,
+              ringCount: 6,
+              strokeWidth: 2.5,
+              fill: true,
+            ),
+            width: 480,
+            height: 320,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+      },
+    );
+
+    testWidgets('runs no active ticker when speed is zero', (tester) async {
+      await tester.pumpWidget(_wrap(const EcBackdrop.ripple(speed: 0.0)));
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('EcGridBackdrop', () {
+    testWidgets('supports all grid patterns, resizes, and settles cleanly', (
+      tester,
+    ) async {
+      for (final pattern in EcGridPattern.values) {
+        await tester.pumpWidget(
+          _wrap(
+            EcBackdrop.grid(
+              pattern: pattern,
+              spacing: 20.0,
+              dotRadius: 2.0,
+              crossSize: 6.0,
+            ),
+          ),
+        );
+        expect(find.byType(EcGridBackdrop), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(EcGridBackdrop),
+            matching: find.byType(RepaintBoundary),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(EcGridBackdrop),
+            matching: find.byType(ClipRect),
+          ),
+          findsOneWidget,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      // Resize and update spacing
+      await tester.pumpWidget(
+        _wrap(
+          const EcBackdrop.grid(pattern: .dots, spacing: 32.0, dotRadius: 1.8),
+          width: 500,
+          height: 320,
+        ),
+      );
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('EcBlurBackdrop', () {
+    testWidgets('renders default and tinted frosted blur with child', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_wrap(const EcBackdrop.blur()));
+      expect(find.byType(EcBlurBackdrop), findsOneWidget);
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(
+        _wrap(
+          const EcBackdrop.blur(
+            sigmaX: 12.0,
+            sigmaY: 8.0,
+            color: Color(0x330F172A),
+            child: SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('EcVignetteBackdrop', () {
+    testWidgets('renders default and directional vignette stops', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_wrap(const EcBackdrop.vignette()));
+      expect(find.byType(EcVignetteBackdrop), findsOneWidget);
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(
+        _wrap(
+          const EcBackdrop.vignette(
+            color: Color(0x881E1B4B),
+            center: AlignmentDirectional.topStart,
+            radius: 1.25,
+            innerStop: 0.2,
+            outerStop: 0.95,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    });
+  });
 }

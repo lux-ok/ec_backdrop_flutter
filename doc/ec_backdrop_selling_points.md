@@ -24,7 +24,7 @@
 ## 限制與取捨
 
 - **純 Canvas / CPU 模擬**：不依賴自訂 GLSL Fragment Shader，雖然省去資產設定與跨平台相容問題，但在極高解析度或極複雜像素級著色場景下，上限不如原生 GPU Shader。
-- **重構進度**：目前 28 種特效中已有 21 種（3 靜態 + 18 動態）符合零 `setState` 標準，其餘 7 種舊版特效待重構（詳見 [todo.md](todo.md)）。
+- **架構一致**：全部 28 種特效皆已符合零 `setState` 與 `RepaintBoundary` 隔離標準（發布前待辦見 [todo.md](todo.md)）。
 
 ## 與常見 Flutter 背景套件比較
 

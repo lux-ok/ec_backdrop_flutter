@@ -73,7 +73,7 @@ class const EcRainBackdrop({
 }
 
 class _EcRainBackdropState extends State<EcRainBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _RainSim _sim;
   Ticker? _ticker;
   Duration _lastElapsed = Duration.zero;

@@ -2,6 +2,7 @@
 
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -93,7 +94,7 @@ class const EcMetaballsBackdrop({
 }
 
 class _EcMetaballsBackdropState extends State<EcMetaballsBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _MetaballsSim _sim;
   Ticker? _ticker;
   Duration _lastElapsed = Duration.zero;
@@ -304,7 +305,15 @@ class _EcMetaballsPainter extends CustomPainter {
     required this.threshold,
     required this.filled,
     required this.strokeWidth,
-  }) : super(repaint: sim);
+  }) : super(repaint: sim) {
+    _stops = colors.length > 2
+        ? List<double>.generate(
+            colors.length,
+            (i) => i / (colors.length - 1),
+            growable: false,
+          )
+        : null;
+  }
 
   final _MetaballsSim sim;
   final List<Color> colors;
@@ -315,10 +324,24 @@ class _EcMetaballsPainter extends CustomPainter {
 
   final Path _path = Path();
   final Paint _paint = Paint()..isAntiAlias = true;
+  late final List<double>? _stops;
+  Size _cachedSize = Size.zero;
+  ui.Shader? _gradientShader;
 
   // Scratch polygon vertices for filled Marching Squares cell clipping (max 6).
   final Float64List _polyX = Float64List(8);
   final Float64List _polyY = Float64List(8);
+
+  void _ensureGradientShader(Size size) {
+    if (_cachedSize == size && _gradientShader != null) return;
+    _cachedSize = size;
+    _gradientShader = ui.Gradient.linear(
+      Offset.zero,
+      Offset(size.width, size.height),
+      colors,
+      _stops,
+    );
+  }
 
   static double _interp(double a, double b, double va, double vb, double thr) {
     final denom = vb - va;
@@ -391,7 +414,12 @@ class _EcMetaballsPainter extends CustomPainter {
 
         if (filled) {
           if (mask == 15) {
-            _path.addRect(Rect.fromLTRB(x0, y0, x1, y1));
+            _path
+              ..moveTo(x0, y0)
+              ..lineTo(x1, y0)
+              ..lineTo(x1, y1)
+              ..lineTo(x0, y1)
+              ..close();
             continue;
           }
           // Walk cell perimeter clockwise, collecting inside corners and edge
@@ -476,13 +504,10 @@ class _EcMetaballsPainter extends CustomPainter {
         ..shader = null
         ..color = colors[0];
     } else {
+      _ensureGradientShader(size);
       _paint
         ..color = const Color(0xFFFFFFFF)
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: colors,
-        ).createShader(Offset.zero & size);
+        ..shader = _gradientShader;
     }
 
     _paint

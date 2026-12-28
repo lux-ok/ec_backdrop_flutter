@@ -9,14 +9,53 @@ import 'ec_backdrop.dart';
 
 /// Expanding concentric sonar / water-ripple backdrop widget.
 ///
+/// Reuses [Paint] objects and drives smooth phase progression via a
+/// [ValueNotifier] repaint hook with clamped `dt` stepping and zero per-frame
+/// widget rebuilds.
+///
+/// ### Basic usage
+/// ```dart
+/// const EcBackdrop.ripple()
+/// ```
+///
+/// ### Filled bottom-right sonar preset
+/// ```dart
+/// const EcBackdrop.ripple(
+///   color: Color(0x4D38BDF8),
+///   center: Alignment.bottomRight,
+///   ringCount: 5,
+///   strokeWidth: 2.0,
+///   speed: 0.45,
+///   fill: true,
+/// )
+/// ```
+///
 /// Set [speed] to `0.0` for static concentric rings with no active [Ticker].
 class const EcRippleBackdrop({
   super.key,
+
+  /// Base color of expanding ripple rings (alpha fades smoothly at birth and
+  /// expansion edge). Defaults to translucent white.
   final Color color = const Color(0x55FFFFFF),
+
+  /// Origin point from which concentric rings expand. Resolves against ambient
+  /// [Directionality]. Defaults to [Alignment.center].
   final AlignmentGeometry center = Alignment.center,
+
+  /// Number of simultaneous concentric rings. Must be positive.
+  /// Defaults to `4`.
   final int ringCount = 4,
+
+  /// Ring outline stroke width in logical pixels. Must be positive.
+  /// Defaults to `1.5`.
   final double strokeWidth = 1.5,
+
+  /// Cycle expansion speed in full cycles per second. Must be `>= 0.0`. Set to
+  /// `0.0` for static rings with no active [Ticker]. Defaults to `0.35`.
   final double speed = 0.35,
+
+  /// Whether to draw a soft translucent fill inside each expanding ring.
+  /// Defaults to `false`.
   final bool fill = false,
 }) extends StatefulWidget implements EcBackdrop {
   this
@@ -29,20 +68,28 @@ class const EcRippleBackdrop({
 }
 
 class _EcRippleBackdropState extends State<EcRippleBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  final ValueNotifier<double> _phase = ValueNotifier<double>(0.0);
   Ticker? _ticker;
-  double _phase = 0.0;
+  Duration _lastElapsed = Duration.zero;
 
   void _syncTicker() {
     if (widget.speed == 0.0) {
       _ticker?.dispose();
       _ticker = null;
+      _lastElapsed = Duration.zero;
       return;
     }
-    _ticker ??= createTicker((elapsed) {
-      setState(() {
-        _phase = ((elapsed.inMicroseconds / 1000000.0) * widget.speed) % 1.0;
-      });
+    if (_ticker != null) return;
+    _lastElapsed = Duration.zero;
+    _ticker = createTicker((elapsed) {
+      final dt = _lastElapsed == Duration.zero
+          ? (1.0 / 60.0)
+          : (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
+      _lastElapsed = elapsed;
+      if (dt <= 0.0) return;
+      final clampedDt = dt > 0.05 ? 0.05 : dt;
+      _phase.value = (_phase.value + clampedDt * widget.speed) % 1.0;
     })..start();
   }
 
@@ -63,61 +110,80 @@ class _EcRippleBackdropState extends State<EcRippleBackdrop>
   @override
   void dispose() {
     _ticker?.dispose();
+    _phase.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => ClipRect(
-    child: CustomPaint(
-      painter: _EcRipplePainter(
-        color: widget.color,
-        center: widget.center.resolve(Directionality.maybeOf(context)),
-        ringCount: widget.ringCount,
-        strokeWidth: widget.strokeWidth,
-        fill: widget.fill,
-        phase: _phase,
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: ClipRect(
+      child: CustomPaint(
+        painter: _EcRipplePainter(
+          phase: _phase,
+          color: widget.color,
+          center: widget.center.resolve(Directionality.maybeOf(context)),
+          ringCount: widget.ringCount,
+          strokeWidth: widget.strokeWidth,
+          fill: widget.fill,
+        ),
       ),
     ),
   );
 }
 
-class const _EcRipplePainter({
-  required final Color color,
-  required final Alignment center,
-  required final int ringCount,
-  required final double strokeWidth,
-  required final bool fill,
-  required final double phase,
-}) extends CustomPainter {
+class _EcRipplePainter extends CustomPainter {
+  _EcRipplePainter({
+    required this.phase,
+    required this.color,
+    required this.center,
+    required this.ringCount,
+    required this.strokeWidth,
+    required this.fill,
+  }) : super(repaint: phase) {
+    _strokePaint.strokeWidth = strokeWidth;
+  }
+
+  final ValueNotifier<double> phase;
+  final Color color;
+  final Alignment center;
+  final int ringCount;
+  final double strokeWidth;
+  final bool fill;
+
+  final Paint _strokePaint = Paint()
+    ..style = .stroke
+    ..isAntiAlias = true;
+  final Paint _fillPaint = Paint()
+    ..style = .fill
+    ..isAntiAlias = true;
+
   @override
   void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
+    if (size.isEmpty || color.a <= 0.0) return;
 
     final origin = center.alongSize(size);
     final maxRadius =
         math.sqrt(size.width * size.width + size.height * size.height) * 0.65;
     final baseAlpha = color.a;
-
-    final strokePaint = Paint()
-      ..style = .stroke
-      ..strokeWidth = strokeWidth;
-    final fillPaint = fill ? (Paint()..style = .fill) : null;
+    final p = phase.value;
+    final invRings = 1.0 / ringCount;
 
     for (var i = 0; i < ringCount; i++) {
-      final t = (phase + i / ringCount) % 1.0;
+      final t = (p + i * invRings) % 1.0;
       final eased = Curves.easeOut.transform(t);
       final radius = eased * maxRadius;
       // Smoothly fade in near center and fade out at outer edge.
       final envelope = math.sin(t * math.pi);
       final alpha = (baseAlpha * envelope).clamp(0.0, 1.0);
+      if (radius <= 0.0 || alpha <= 0.0) continue;
 
-      if (fillPaint != null) {
-        fillPaint.color = color.withValues(alpha: alpha * 0.22);
-        canvas.drawCircle(origin, radius, fillPaint);
+      if (fill) {
+        _fillPaint.color = color.withValues(alpha: alpha * 0.22);
+        canvas.drawCircle(origin, radius, _fillPaint);
       }
 
-      strokePaint.color = color.withValues(alpha: alpha);
-      canvas.drawCircle(origin, radius, strokePaint);
+      _strokePaint.color = color.withValues(alpha: alpha);
+      canvas.drawCircle(origin, radius, _strokePaint);
     }
   }
 

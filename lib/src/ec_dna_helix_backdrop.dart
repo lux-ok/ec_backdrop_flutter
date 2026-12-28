@@ -81,18 +81,28 @@ class const EcDnaHelixBackdrop({
 }
 
 class _EcDnaHelixBackdropState extends State<EcDnaHelixBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final ValueNotifier<double> _phase = ValueNotifier<double>(0.0);
   Ticker? _ticker;
+  Duration _lastElapsed = Duration.zero;
 
   void _syncTicker() {
     if (widget.speed == 0.0) {
       _ticker?.dispose();
       _ticker = null;
+      _lastElapsed = Duration.zero;
       return;
     }
-    _ticker ??= createTicker((elapsed) {
-      _phase.value = (elapsed.inMicroseconds / 1000000.0) * widget.speed;
+    if (_ticker != null) return;
+    _lastElapsed = Duration.zero;
+    _ticker = createTicker((elapsed) {
+      final dt = _lastElapsed == Duration.zero
+          ? (1.0 / 60.0)
+          : (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
+      _lastElapsed = elapsed;
+      if (dt <= 0.0) return;
+      final clampedDt = dt > 0.05 ? 0.05 : dt;
+      _phase.value += clampedDt * widget.speed;
     })..start();
   }
 

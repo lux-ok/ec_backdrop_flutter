@@ -1,5 +1,13 @@
 // flutter_ec_backdrop.dart
 
+/// High-performance, zero-`setState` procedural backdrop widgets for Flutter.
+///
+/// Provides 28 declarative backdrop effects exposed through the unified
+/// [EcBackdrop] factory namespace, built with pure Flutter `Canvas` primitives,
+/// `RepaintBoundary` isolation, pre-allocated typed-data buffers, and automatic
+/// idle `Ticker` disposal when rates are set to `0.0`.
+library;
+
 export 'src/ec_aurora_backdrop.dart';
 export 'src/ec_backdrop.dart';
 export 'src/ec_birds_backdrop.dart';

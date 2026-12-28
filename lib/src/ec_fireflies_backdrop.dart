@@ -79,7 +79,7 @@ class const EcFirefliesBackdrop({
 }
 
 class _EcFirefliesBackdropState extends State<EcFirefliesBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _FireflySim _sim;
   Ticker? _ticker;
   Duration _lastElapsed = Duration.zero;

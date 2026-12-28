@@ -184,7 +184,7 @@ class const EcBirdsBackdrop({
 }
 
 class _EcBirdsBackdropState extends State<EcBirdsBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _BoidFlock _flock;
   Ticker? _ticker;
   Duration _lastElapsed = Duration.zero;

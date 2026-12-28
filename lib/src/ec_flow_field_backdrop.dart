@@ -80,7 +80,7 @@ class const EcFlowFieldBackdrop({
 }
 
 class _EcFlowFieldBackdropState extends State<EcFlowFieldBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _FlowFieldSim _sim;
   Ticker? _ticker;
   Duration _lastElapsed = Duration.zero;

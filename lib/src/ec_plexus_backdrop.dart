@@ -78,7 +78,7 @@ class const EcPlexusBackdrop({
 }
 
 class _EcPlexusBackdropState extends State<EcPlexusBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _PlexusSim _sim;
   Ticker? _ticker;
   Duration _lastElapsed = Duration.zero;
@@ -263,7 +263,15 @@ class _EcPlexusPainter extends CustomPainter {
     required this.lineColor,
     required this.nodeRadius,
     required this.strokeWidth,
-  }) : super(repaint: sim);
+  }) : super(repaint: sim) {
+    final baseLineAlpha = lineColor.a;
+    _bucketColors = List<Color>.generate(_bucketCount, (b) {
+      final alphaFactor = (b + 0.65) / _bucketCount;
+      return lineColor.withValues(
+        alpha: (baseLineAlpha * alphaFactor).clamp(0.0, 1.0),
+      );
+    }, growable: false);
+  }
 
   final _PlexusSim sim;
   final double maxDistance;
@@ -274,6 +282,8 @@ class _EcPlexusPainter extends CustomPainter {
 
   static const int _bucketCount = 4;
   final List<Path> _buckets = List.generate(_bucketCount, (_) => Path());
+  final Uint8List _bucketHasEdges = Uint8List(_bucketCount);
+  late final List<Color> _bucketColors;
   final Paint _linePaint = Paint()
     ..style = .stroke
     ..strokeCap = .round
@@ -333,7 +343,7 @@ class _EcPlexusPainter extends CustomPainter {
 
     final maxDistSq = maxDistance * maxDistance;
     final invMaxDist = 1.0 / maxDistance;
-    final bucketHasEdges = <bool>[false, false, false, false];
+    _bucketHasEdges.fillRange(0, _bucketCount, 0);
 
     for (var i = 0; i < n; i++) {
       final xi = x[i];
@@ -374,7 +384,7 @@ class _EcPlexusPainter extends CustomPainter {
                 _buckets[bucket]
                   ..moveTo(xi, yi)
                   ..lineTo(x[j], y[j]);
-                bucketHasEdges[bucket] = true;
+                _bucketHasEdges[bucket] = 1;
               }
             }
             j = nextNode[j];
@@ -384,13 +394,9 @@ class _EcPlexusPainter extends CustomPainter {
     }
 
     _linePaint.strokeWidth = strokeWidth;
-    final baseLineAlpha = lineColor.a;
     for (var b = 0; b < _bucketCount; b++) {
-      if (!bucketHasEdges[b]) continue;
-      final alphaFactor = (b + 0.65) / _bucketCount;
-      _linePaint.color = lineColor.withValues(
-        alpha: (baseLineAlpha * alphaFactor).clamp(0.0, 1.0),
-      );
+      if (_bucketHasEdges[b] == 0) continue;
+      _linePaint.color = _bucketColors[b];
       canvas.drawPath(_buckets[b], _linePaint);
     }
 

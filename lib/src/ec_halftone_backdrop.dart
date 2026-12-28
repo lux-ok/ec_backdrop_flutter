@@ -1,6 +1,8 @@
 // ec_halftone_backdrop.dart
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -10,8 +12,9 @@ import 'ec_backdrop.dart';
 /// Dynamic halftone dot-matrix backdrop whose dot radii pulse across an
 /// animated 2D interference wave field.
 ///
-/// Stateless analytical evaluation driven by a [ValueNotifier] repaint hook
-/// with reused [Paint] for smooth, allocation-light rendering.
+/// Batches dots into precomputed wave tiers rendered via `canvas.drawRawPoints`
+/// using pre-allocated TypedData buffers and reused [Paint] for smooth,
+/// allocation-light rendering.
 ///
 /// ### Basic usage
 /// ```dart
@@ -72,18 +75,28 @@ class const EcHalftoneBackdrop({
 }
 
 class _EcHalftoneBackdropState extends State<EcHalftoneBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final ValueNotifier<double> _time = ValueNotifier<double>(0.0);
   Ticker? _ticker;
+  Duration _lastElapsed = Duration.zero;
 
   void _syncTicker() {
     if (widget.speed == 0.0) {
       _ticker?.dispose();
       _ticker = null;
+      _lastElapsed = Duration.zero;
       return;
     }
-    _ticker ??= createTicker((elapsed) {
-      _time.value = (elapsed.inMicroseconds / 1000000.0) * widget.speed;
+    if (_ticker != null) return;
+    _lastElapsed = Duration.zero;
+    _ticker = createTicker((elapsed) {
+      final dt = _lastElapsed == Duration.zero
+          ? (1.0 / 60.0)
+          : (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
+      _lastElapsed = elapsed;
+      if (dt <= 0.0) return;
+      final clampedDt = dt > 0.05 ? 0.05 : dt;
+      _time.value += clampedDt * widget.speed;
     })..start();
   }
 
@@ -135,29 +148,8 @@ class _EcHalftonePainter extends CustomPainter {
     required this.color,
     required this.secondaryColor,
     required this.frequency,
-  }) : super(repaint: time);
-
-  final ValueNotifier<double> time;
-  final double spacing;
-  final double minRadius;
-  final double maxRadius;
-  final Color color;
-  final Color secondaryColor;
-  final double frequency;
-
-  final Paint _paint = Paint()..isAntiAlias = true;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-
-    final t = time.value;
-    final cols = (size.width / spacing).ceil();
-    final rows = (size.height / spacing).ceil();
-    final offsetX = (size.width - (cols - 1) * spacing) * 0.5;
-    final offsetY = (size.height - (rows - 1) * spacing) * 0.5;
+  }) : super(repaint: time) {
     final rRange = maxRadius - minRadius;
-
     final r0 = color.r;
     final g0 = color.g;
     final b0 = color.b;
@@ -167,28 +159,134 @@ class _EcHalftonePainter extends CustomPainter {
     final db = secondaryColor.b - b0;
     final da = secondaryColor.a - a0;
 
+    _bucketDiameters = Float64List(_bucketCount);
+    _bucketColors = List<Color>.generate(_bucketCount, (b) {
+      final repWave = (b + 0.5) / _bucketCount;
+      _bucketDiameters[b] = math.max(0.3, (minRadius + rRange * repWave) * 2.0);
+      return Color.from(
+        alpha: (a0 + da * repWave).clamp(0.0, 1.0),
+        red: (r0 + dr * repWave).clamp(0.0, 1.0),
+        green: (g0 + dg * repWave).clamp(0.0, 1.0),
+        blue: (b0 + db * repWave).clamp(0.0, 1.0),
+      );
+    }, growable: false);
+  }
+
+  static const int _bucketCount = 16;
+
+  final ValueNotifier<double> time;
+  final double spacing;
+  final double minRadius;
+  final double maxRadius;
+  final Color color;
+  final Color secondaryColor;
+  final double frequency;
+
+  final Paint _paint = Paint()
+    ..strokeCap = .round
+    ..isAntiAlias = true;
+  late final Float64List _bucketDiameters;
+  late final List<Color> _bucketColors;
+
+  Size _cachedSize = Size.zero;
+  int _total = 0;
+  Float32List _dotX = Float32List(0);
+  Float32List _dotY = Float32List(0);
+  Uint8List _dotBucket = Uint8List(0);
+  Float32List _packedPoints = Float32List(0);
+  final Int32List _bucketCounts = Int32List(_bucketCount);
+  final Int32List _bucketOffsets = Int32List(_bucketCount);
+  final Int32List _bucketCursors = Int32List(_bucketCount);
+
+  void _ensureGrid(Size size) {
+    if (_cachedSize == size) return;
+    _cachedSize = size;
+    final cols = (size.width / spacing).ceil();
+    final rows = (size.height / spacing).ceil();
+    final total = cols * rows;
+    _total = total;
+
+    if (_dotX.length != total) {
+      _dotX = Float32List(total);
+      _dotY = Float32List(total);
+      _dotBucket = Uint8List(total);
+      _packedPoints = Float32List(total * 2);
+    }
+
+    final offsetX = (size.width - (cols - 1) * spacing) * 0.5;
+    final offsetY = (size.height - (rows - 1) * spacing) * 0.5;
+    var idx = 0;
     for (var row = 0; row < rows; row++) {
       final y = offsetY + row * spacing;
-      final wy = y * frequency;
       for (var col = 0; col < cols; col++) {
-        final x = offsetX + col * spacing;
-        final wx = x * frequency;
-
-        // Dual diagonal wave interference in [0, 1].
-        final w1 = math.sin(wx * 0.9 + wy * 0.7 - t * 2.1);
-        final w2 = math.cos(wx * 0.6 - wy * 1.05 + t * 1.6);
-        final wave = 0.5 + 0.25 * (w1 + w2);
-        final r = minRadius + rRange * wave;
-        if (r <= 0.15) continue;
-
-        _paint.color = Color.from(
-          alpha: (a0 + da * wave).clamp(0.0, 1.0),
-          red: (r0 + dr * wave).clamp(0.0, 1.0),
-          green: (g0 + dg * wave).clamp(0.0, 1.0),
-          blue: (b0 + db * wave).clamp(0.0, 1.0),
-        );
-        canvas.drawCircle(Offset(x, y), r, _paint);
+        _dotX[idx] = offsetX + col * spacing;
+        _dotY[idx] = y;
+        idx++;
       }
+    }
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    _ensureGrid(size);
+
+    final t = time.value;
+    final rRange = maxRadius - minRadius;
+    final t1 = t * 2.1;
+    final t2 = t * 1.6;
+    final total = _total;
+
+    _bucketCounts.fillRange(0, _bucketCount, 0);
+
+    // Pass 1: assign each visible dot to a wave tier and count bucket sizes.
+    for (var i = 0; i < total; i++) {
+      final wx = _dotX[i] * frequency;
+      final wy = _dotY[i] * frequency;
+      final w1 = math.sin(wx * 0.9 + wy * 0.7 - t1);
+      final w2 = math.cos(wx * 0.6 - wy * 1.05 + t2);
+      final wave = 0.5 + 0.25 * (w1 + w2);
+      final r = minRadius + rRange * wave;
+      if (r <= 0.15) {
+        _dotBucket[i] = 255;
+        continue;
+      }
+      final b = (wave * _bucketCount).floor().clamp(0, _bucketCount - 1);
+      _dotBucket[i] = b;
+      _bucketCounts[b]++;
+    }
+
+    // Prefix sum in float-element units (2 floats per point).
+    var running = 0;
+    for (var b = 0; b < _bucketCount; b++) {
+      _bucketOffsets[b] = running;
+      _bucketCursors[b] = running;
+      running += _bucketCounts[b] * 2;
+    }
+
+    // Pass 2: scatter coordinates into contiguous per-bucket slices.
+    for (var i = 0; i < total; i++) {
+      final b = _dotBucket[i];
+      if (b == 255) continue;
+      final dst = _bucketCursors[b];
+      _packedPoints[dst] = _dotX[i];
+      _packedPoints[dst + 1] = _dotY[i];
+      _bucketCursors[b] = dst + 2;
+    }
+
+    // Pass 3: emit at most _bucketCount drawRawPoints calls via zero-copy views.
+    for (var b = 0; b < _bucketCount; b++) {
+      final count = _bucketCounts[b];
+      if (count == 0) continue;
+      final start = _bucketOffsets[b];
+      _paint
+        ..color = _bucketColors[b]
+        ..strokeWidth = _bucketDiameters[b];
+      canvas.drawRawPoints(
+        ui.PointMode.points,
+        Float32List.sublistView(_packedPoints, start, start + count * 2),
+        _paint,
+      );
     }
   }
 

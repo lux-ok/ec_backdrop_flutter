@@ -85,7 +85,7 @@ class const EcBokehBackdrop({
 }
 
 class _EcBokehBackdropState extends State<EcBokehBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _BokehSim _sim;
   Ticker? _ticker;
   Duration _lastElapsed = Duration.zero;

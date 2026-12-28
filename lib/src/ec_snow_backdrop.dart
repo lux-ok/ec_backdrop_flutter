@@ -1,6 +1,8 @@
 // ec_snow_backdrop.dart
 
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -9,14 +11,52 @@ import 'ec_backdrop.dart';
 
 /// Gently falling parallax snowflakes backdrop widget.
 ///
+/// Stores flake state in flat SoA [Float64List] arrays and batches drawing via
+/// `canvas.drawRawPoints` depth buckets with dual concentric translucent halos
+/// for foreground flakes instead of `MaskFilter.blur`, driven by a
+/// [ValueNotifier] repaint hook.
+///
+/// ### Basic usage
+/// ```dart
+/// const EcBackdrop.snow()
+/// ```
+///
+/// ### Heavy blizzard preset
+/// ```dart
+/// const EcBackdrop.snow(
+///   flakeCount: 160,
+///   color: Color(0xE6F8FAFC),
+///   speed: 1.15,
+///   wind: 0.75,
+///   maxRadius: 3.6,
+/// )
+/// ```
+///
 /// Set [speed] to `0.0` for frozen snow with no active [Ticker].
 class const EcSnowBackdrop({
   super.key,
+
+  /// Number of snowflakes. Must be positive. Defaults to `80`.
   final int flakeCount = 80,
+
+  /// Base color of snowflakes (alpha is scaled by parallax depth).
+  /// Defaults to translucent white.
   final Color color = const Color(0xD9FFFFFF),
+
+  /// Falling speed multiplier. Must be `>= 0.0`. Set to `0.0` for frozen snow
+  /// with no active [Ticker]. Defaults to `0.6`.
   final double speed = 0.6,
+
+  /// Horizontal wind drift factor (positive blows right, negative blows left).
+  /// Defaults to `0.25`.
   final double wind = 0.25,
+
+  /// Maximum radius of foreground snowflakes in logical pixels. Must be
+  /// positive. Defaults to `3.2`.
   final double maxRadius = 3.2,
+
+  /// Deterministic random seed for flake placement, depth, and sway phases.
+  /// Defaults to `13`.
   final int seed = 13,
 }) extends StatefulWidget implements EcBackdrop {
   this
@@ -28,46 +68,89 @@ class const EcSnowBackdrop({
   State<EcSnowBackdrop> createState() => _EcSnowBackdropState();
 }
 
-typedef _Snowflake = ({
-  double x,
-  double y,
-  double depth,
-  double phase,
-  double swayAmp,
-  double swayFreq,
-});
+class _SnowData {
+  _SnowData({required this.count, required int seed})
+    : x = Float64List(count),
+      y = Float64List(count),
+      depth = Float64List(count),
+      phase = Float64List(count),
+      swayScale = Float64List(count),
+      swayFreq = Float64List(count),
+      fallSpeed = Float64List(count),
+      bucket = Uint8List(count),
+      bucketCursors = Int32List(bucketCount) {
+    final rng = math.Random(seed);
+    final totals = Int32List(bucketCount);
+
+    for (var i = 0; i < count; i++) {
+      final d = 0.25 + rng.nextDouble() * 0.75;
+      x[i] = rng.nextDouble();
+      y[i] = rng.nextDouble();
+      depth[i] = d;
+      phase[i] = rng.nextDouble() * math.pi * 2.0;
+      final swayAmp = 0.012 + rng.nextDouble() * 0.025;
+      swayScale[i] = swayAmp * d;
+      swayFreq[i] = 0.7 + rng.nextDouble() * 1.1;
+      fallSpeed[i] = 0.08 + 0.16 * d;
+
+      final b = (((d - 0.25) / 0.75) * bucketCount).floor().clamp(
+        0,
+        bucketCount - 1,
+      );
+      bucket[i] = b;
+      totals[b]++;
+    }
+
+    bucketPoints = List<Float32List>.generate(
+      bucketCount,
+      (b) => Float32List(totals[b] * 2),
+      growable: false,
+    );
+  }
+
+  static const int bucketCount = 6;
+
+  final int count;
+  final Float64List x;
+  final Float64List y;
+  final Float64List depth;
+  final Float64List phase;
+  final Float64List swayScale;
+  final Float64List swayFreq;
+  final Float64List fallSpeed;
+  final Uint8List bucket;
+  late final List<Float32List> bucketPoints;
+  final Int32List bucketCursors;
+}
 
 class _EcSnowBackdropState extends State<EcSnowBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  final ValueNotifier<double> _time = ValueNotifier<double>(0.0);
   Ticker? _ticker;
-  double _time = 0.0;
-  late List<_Snowflake> _flakes;
+  Duration _lastElapsed = Duration.zero;
+  late _SnowData _data;
 
   void _generateFlakes() {
-    final rng = math.Random(widget.seed);
-    _flakes = List.generate(widget.flakeCount, (_) {
-      final depth = 0.25 + rng.nextDouble() * 0.75;
-      return (
-        x: rng.nextDouble(),
-        y: rng.nextDouble(),
-        depth: depth,
-        phase: rng.nextDouble() * math.pi * 2,
-        swayAmp: 0.012 + rng.nextDouble() * 0.025,
-        swayFreq: 0.7 + rng.nextDouble() * 1.1,
-      );
-    }, growable: false);
+    _data = _SnowData(count: widget.flakeCount, seed: widget.seed);
   }
 
   void _syncTicker() {
     if (widget.speed == 0.0) {
       _ticker?.dispose();
       _ticker = null;
+      _lastElapsed = Duration.zero;
       return;
     }
-    _ticker ??= createTicker((elapsed) {
-      setState(() {
-        _time = (elapsed.inMicroseconds / 1000000.0) * widget.speed;
-      });
+    if (_ticker != null) return;
+    _lastElapsed = Duration.zero;
+    _ticker = createTicker((elapsed) {
+      final dt = _lastElapsed == Duration.zero
+          ? (1.0 / 60.0)
+          : (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
+      _lastElapsed = elapsed;
+      if (dt <= 0.0) return;
+      final clampedDt = dt > 0.05 ? 0.05 : dt;
+      _time.value += clampedDt * widget.speed;
     })..start();
   }
 
@@ -93,68 +176,138 @@ class _EcSnowBackdropState extends State<EcSnowBackdrop>
   @override
   void dispose() {
     _ticker?.dispose();
+    _time.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => ClipRect(
-    child: CustomPaint(
-      painter: _EcSnowPainter(
-        flakes: _flakes,
-        color: widget.color,
-        wind: widget.wind,
-        maxRadius: widget.maxRadius,
-        time: _time,
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: ClipRect(
+      child: CustomPaint(
+        painter: _EcSnowPainter(
+          time: _time,
+          data: _data,
+          color: widget.color,
+          wind: widget.wind,
+          maxRadius: widget.maxRadius,
+        ),
       ),
     ),
   );
 }
 
-class const _EcSnowPainter({
-  required final List<_Snowflake> flakes,
-  required final Color color,
-  required final double wind,
-  required final double maxRadius,
-  required final double time,
-}) extends CustomPainter {
+class _EcSnowPainter extends CustomPainter {
+  _EcSnowPainter({
+    required this.time,
+    required this.data,
+    required this.color,
+    required this.wind,
+    required this.maxRadius,
+  }) : super(repaint: time) {
+    final baseAlpha = color.a;
+    _diameters = Float64List(_SnowData.bucketCount);
+    _isForeground = Uint8List(_SnowData.bucketCount);
+    _coreColors = List<Color>.filled(_SnowData.bucketCount, color);
+    _midHaloColors = List<Color>.filled(_SnowData.bucketCount, color);
+    _outerHaloColors = List<Color>.filled(_SnowData.bucketCount, color);
+
+    for (var b = 0; b < _SnowData.bucketCount; b++) {
+      final repDepth = 0.25 + ((b + 0.5) / _SnowData.bucketCount) * 0.75;
+      _diameters[b] = maxRadius * (0.3 + 0.7 * repDepth) * 2.0;
+      final alpha = (baseAlpha * (0.35 + 0.65 * repDepth)).clamp(0.0, 1.0);
+      _coreColors[b] = color.withValues(alpha: alpha);
+      if (repDepth > 0.72) {
+        _isForeground[b] = 1;
+        _midHaloColors[b] = color.withValues(
+          alpha: (alpha * 0.38).clamp(0.0, 1.0),
+        );
+        _outerHaloColors[b] = color.withValues(
+          alpha: (alpha * 0.20).clamp(0.0, 1.0),
+        );
+      }
+    }
+  }
+
+  final ValueNotifier<double> time;
+  final _SnowData data;
+  final Color color;
+  final double wind;
+  final double maxRadius;
+
+  final Paint _paint = Paint()
+    ..strokeCap = .round
+    ..isAntiAlias = true;
+  late final Float64List _diameters;
+  late final Uint8List _isForeground;
+  late final List<Color> _coreColors;
+  late final List<Color> _midHaloColors;
+  late final List<Color> _outerHaloColors;
+
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
 
-    final baseAlpha = color.a;
-    final paint = Paint();
-    final softPaint = Paint()
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.8);
+    final t = time.value;
+    final w = size.width;
+    final h = size.height;
+    final windFactor = wind * 0.05;
+    final n = data.count;
+    final x = data.x;
+    final y = data.y;
+    final depth = data.depth;
+    final phase = data.phase;
+    final swayScale = data.swayScale;
+    final swayFreq = data.swayFreq;
+    final fallSpeed = data.fallSpeed;
+    final bucket = data.bucket;
+    final bucketPoints = data.bucketPoints;
+    final cursors = data.bucketCursors;
 
-    for (final flake in flakes) {
-      final fallSpeed = 0.08 + 0.16 * flake.depth;
-      final ny = (flake.y + time * fallSpeed) % 1.0;
-      final sway =
-          math.sin(time * flake.swayFreq + flake.phase) *
-          flake.swayAmp *
-          flake.depth;
-      var nx = (flake.x + time * wind * 0.05 * flake.depth + sway) % 1.0;
-      if (nx < 0) nx += 1.0;
+    cursors.fillRange(0, _SnowData.bucketCount, 0);
 
-      final pos = Offset(nx * size.width, ny * size.height);
-      final radius = maxRadius * (0.3 + 0.7 * flake.depth);
-      final alpha = (baseAlpha * (0.35 + 0.65 * flake.depth)).clamp(0.0, 1.0);
+    for (var i = 0; i < n; i++) {
+      final ny = (y[i] + t * fallSpeed[i]) % 1.0;
+      final sway = math.sin(t * swayFreq[i] + phase[i]) * swayScale[i];
+      var nx = (x[i] + t * windFactor * depth[i] + sway) % 1.0;
+      if (nx < 0.0) nx += 1.0;
 
-      // Foreground flakes get a subtle soft outer halo.
-      if (flake.depth > 0.72) {
-        softPaint.color = color.withValues(alpha: alpha * 0.45);
-        canvas.drawCircle(pos, radius * 1.45, softPaint);
+      final b = bucket[i];
+      final idx = cursors[b];
+      final buf = bucketPoints[b];
+      buf[idx] = nx * w;
+      buf[idx + 1] = ny * h;
+      cursors[b] = idx + 2;
+    }
+
+    for (var b = 0; b < _SnowData.bucketCount; b++) {
+      final buf = bucketPoints[b];
+      if (buf.isEmpty) continue;
+      final diameter = _diameters[b];
+
+      // Replace MaskFilter.blur with dual concentric translucent halos.
+      if (_isForeground[b] != 0) {
+        _paint
+          ..color = _outerHaloColors[b]
+          ..strokeWidth = diameter * 1.9;
+        canvas.drawRawPoints(ui.PointMode.points, buf, _paint);
+
+        _paint
+          ..color = _midHaloColors[b]
+          ..strokeWidth = diameter * 1.4;
+        canvas.drawRawPoints(ui.PointMode.points, buf, _paint);
       }
 
-      paint.color = color.withValues(alpha: alpha);
-      canvas.drawCircle(pos, radius, paint);
+      _paint
+        ..color = _coreColors[b]
+        ..strokeWidth = diameter;
+      canvas.drawRawPoints(ui.PointMode.points, buf, _paint);
     }
   }
 
   @override
   bool shouldRepaint(_EcSnowPainter oldDelegate) =>
       oldDelegate.time != time ||
-      oldDelegate.flakes != flakes ||
+      oldDelegate.data != data ||
       oldDelegate.color != color ||
       oldDelegate.wind != wind ||
       oldDelegate.maxRadius != maxRadius;

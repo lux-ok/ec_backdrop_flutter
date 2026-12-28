@@ -70,7 +70,7 @@ class const EcWarpBackdrop({
 }
 
 class _EcWarpBackdropState extends State<EcWarpBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _WarpSim _sim;
   Ticker? _ticker;
   Duration _lastElapsed = Duration.zero;

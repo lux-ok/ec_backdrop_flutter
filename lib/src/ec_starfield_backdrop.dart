@@ -1,6 +1,7 @@
 // ec_starfield_backdrop.dart
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -9,16 +10,57 @@ import 'ec_backdrop.dart';
 
 /// Drifting twinkling starfield backdrop with subtle starlight cross-glints.
 ///
+/// Stores star attributes in flat SoA [Float64List] arrays, reuses [Paint] and
+/// brightness-bucketed glint [Path] buffers, and drives updates through a
+/// [ValueNotifier] repaint hook.
+///
+/// ### Basic usage
+/// ```dart
+/// const EcBackdrop.starfield()
+/// ```
+///
+/// ### Deep-space slow twinkle preset
+/// ```dart
+/// const EcBackdrop.starfield(
+///   starCount: 140,
+///   color: Color(0xE6E0F2FE),
+///   speed: 0.2,
+///   twinkleSpeed: 1.1,
+///   maxRadius: 2.2,
+///   showGlint: true,
+/// )
+/// ```
+///
 /// Set both [speed] and [twinkleSpeed] to `0.0` for a static starfield with no
 /// active [Ticker].
 class const EcStarfieldBackdrop({
   super.key,
+
+  /// Number of stars rendered across the viewport. Must be positive.
+  /// Defaults to `90`.
   final int starCount = 90,
+
+  /// Base starlight color (alpha is modulated by depth and twinkle).
+  /// Defaults to translucent white.
   final Color color = const Color(0xCCFFFFFF),
+
+  /// Parallax drift speed multiplier. Must be `>= 0.0`. Defaults to `0.35`.
   final double speed = 0.35,
+
+  /// Twinkle modulation speed multiplier. Must be `>= 0.0`. Set to `0.0` for
+  /// steady brightness. Defaults to `1.4`.
   final double twinkleSpeed = 1.4,
+
+  /// Maximum radius of foreground stars in logical pixels. Must be positive.
+  /// Defaults to `2.0`.
   final double maxRadius = 2.0,
+
+  /// Whether bright foreground stars emit subtle cross-glint rays.
+  /// Defaults to `true`.
   final bool showGlint = true,
+
+  /// Deterministic random seed for star placement, depth, and twinkle rates.
+  /// Defaults to `42`.
   final int seed = 42,
 }) extends StatefulWidget implements EcBackdrop {
   this
@@ -31,46 +73,62 @@ class const EcStarfieldBackdrop({
   State<EcStarfieldBackdrop> createState() => _EcStarfieldBackdropState();
 }
 
-typedef _Star = ({
-  double x,
-  double y,
-  double depth,
-  double phase,
-  double twinkleRate,
-});
+class _StarfieldData {
+  _StarfieldData({required this.count, required int seed})
+    : x = Float64List(count),
+      y = Float64List(count),
+      depth = Float64List(count),
+      phase = Float64List(count),
+      twinkleRate = Float64List(count) {
+    final rng = math.Random(seed);
+    for (var i = 0; i < count; i++) {
+      x[i] = rng.nextDouble();
+      y[i] = rng.nextDouble();
+      depth[i] = 0.25 + rng.nextDouble() * 0.75;
+      phase[i] = rng.nextDouble() * math.pi * 2.0;
+      twinkleRate[i] = 0.6 + rng.nextDouble() * 1.4;
+    }
+  }
+
+  final int count;
+  final Float64List x;
+  final Float64List y;
+  final Float64List depth;
+  final Float64List phase;
+  final Float64List twinkleRate;
+}
 
 class _EcStarfieldBackdropState extends State<EcStarfieldBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  final ValueNotifier<double> _time = ValueNotifier<double>(0.0);
   Ticker? _ticker;
-  double _time = 0.0;
-  late List<_Star> _stars;
+  Duration _lastElapsed = Duration.zero;
+  late _StarfieldData _data;
 
   bool get _needsTicker => widget.speed > 0.0 || widget.twinkleSpeed > 0.0;
 
   void _generateStars() {
-    final rng = math.Random(widget.seed);
-    _stars = List.generate(widget.starCount, (_) {
-      final depth = 0.25 + rng.nextDouble() * 0.75;
-      return (
-        x: rng.nextDouble(),
-        y: rng.nextDouble(),
-        depth: depth,
-        phase: rng.nextDouble() * math.pi * 2,
-        twinkleRate: 0.6 + rng.nextDouble() * 1.4,
-      );
-    }, growable: false);
+    _data = _StarfieldData(count: widget.starCount, seed: widget.seed);
   }
 
   void _syncTicker() {
     if (!_needsTicker) {
       _ticker?.dispose();
       _ticker = null;
+      _lastElapsed = Duration.zero;
       return;
     }
-    _ticker ??= createTicker((elapsed) {
-      setState(() {
-        _time = elapsed.inMicroseconds / 1000000.0;
-      });
+    if (_ticker != null) return;
+    _lastElapsed = Duration.zero;
+    _ticker = createTicker((elapsed) {
+      final dt = _lastElapsed == Duration.zero
+          ? (1.0 / 60.0)
+          : (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
+      _lastElapsed = elapsed;
+      if (dt <= 0.0) return;
+      final clampedDt = dt > 0.05 ? 0.05 : dt;
+      // Keep _time unscaled so speed and twinkleSpeed act independently.
+      _time.value += clampedDt;
     })..start();
   }
 
@@ -97,74 +155,137 @@ class _EcStarfieldBackdropState extends State<EcStarfieldBackdrop>
   @override
   void dispose() {
     _ticker?.dispose();
+    _time.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => ClipRect(
-    child: CustomPaint(
-      painter: _EcStarfieldPainter(
-        stars: _stars,
-        color: widget.color,
-        speed: widget.speed,
-        twinkleSpeed: widget.twinkleSpeed,
-        maxRadius: widget.maxRadius,
-        showGlint: widget.showGlint,
-        time: _time,
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: ClipRect(
+      child: CustomPaint(
+        painter: _EcStarfieldPainter(
+          time: _time,
+          data: _data,
+          color: widget.color,
+          speed: widget.speed,
+          twinkleSpeed: widget.twinkleSpeed,
+          maxRadius: widget.maxRadius,
+          showGlint: widget.showGlint,
+        ),
       ),
     ),
   );
 }
 
-class const _EcStarfieldPainter({
-  required final List<_Star> stars,
-  required final Color color,
-  required final double speed,
-  required final double twinkleSpeed,
-  required final double maxRadius,
-  required final bool showGlint,
-  required final double time,
-}) extends CustomPainter {
+class _EcStarfieldPainter extends CustomPainter {
+  _EcStarfieldPainter({
+    required this.time,
+    required this.data,
+    required this.color,
+    required this.speed,
+    required this.twinkleSpeed,
+    required this.maxRadius,
+    required this.showGlint,
+  }) : super(repaint: time) {
+    _glintColors = List<Color>.generate(_glintBucketCount, (b) {
+      final repTwinkle = 0.72 + ((b + 0.5) / _glintBucketCount) * 0.28;
+      final repAlpha = (color.a * 0.91 * repTwinkle * 0.65).clamp(0.0, 1.0);
+      return color.withValues(alpha: repAlpha);
+    }, growable: false);
+  }
+
+  static const int _glintBucketCount = 3;
+
+  final ValueNotifier<double> time;
+  final _StarfieldData data;
+  final Color color;
+  final double speed;
+  final double twinkleSpeed;
+  final double maxRadius;
+  final bool showGlint;
+
+  final Paint _starPaint = Paint()..isAntiAlias = true;
+  final Paint _glintPaint = Paint()
+    ..style = .stroke
+    ..strokeWidth = 0.8
+    ..strokeCap = .round
+    ..isAntiAlias = true;
+  final List<Path> _glintPaths = List<Path>.generate(
+    _glintBucketCount,
+    (_) => Path(),
+    growable: false,
+  );
+  final Uint8List _glintHasAny = Uint8List(_glintBucketCount);
+  late final List<Color> _glintColors;
+
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
 
+    final t = time.value;
+    final w = size.width;
+    final h = size.height;
     final baseAlpha = color.a;
-    final paint = Paint();
-    final glintPaint = Paint()..strokeCap = .round;
+    final n = data.count;
+    final x = data.x;
+    final y = data.y;
+    final depth = data.depth;
+    final phase = data.phase;
+    final twinkleRate = data.twinkleRate;
+    final driftBase = t * speed * 0.04;
+    final canTwinkle = twinkleSpeed > 0.0;
 
-    for (final star in stars) {
+    if (showGlint) {
+      for (var b = 0; b < _glintBucketCount; b++) {
+        _glintPaths[b].reset();
+        _glintHasAny[b] = 0;
+      }
+    }
+
+    for (var i = 0; i < n; i++) {
+      final d = depth[i];
       // Gentle upward-right parallax drift wrapped seamlessly in [0, 1).
-      final drift = time * speed * 0.04 * star.depth;
-      final nx = (star.x + drift * 0.35) % 1.0;
-      final ny = (star.y - drift) % 1.0;
-      final x = nx * size.width;
-      final y = (ny < 0 ? ny + 1.0 : ny) * size.height;
+      final drift = driftBase * d;
+      final nx = (x[i] + drift * 0.35) % 1.0;
+      final ny = (y[i] - drift) % 1.0;
+      final px = nx * w;
+      final py = (ny < 0.0 ? ny + 1.0 : ny) * h;
 
-      final twinkle = twinkleSpeed > 0.0
+      final twinkle = canTwinkle
           ? 0.4 +
                 0.6 *
                     (0.5 +
                         0.5 *
                             math.sin(
-                              time * twinkleSpeed * star.twinkleRate +
-                                  star.phase,
+                              t * twinkleSpeed * twinkleRate[i] + phase[i],
                             ))
           : 1.0;
 
-      final alpha = (baseAlpha * star.depth * twinkle).clamp(0.0, 1.0);
-      final radius = maxRadius * (0.35 + 0.65 * star.depth);
+      final alpha = (baseAlpha * d * twinkle).clamp(0.0, 1.0);
+      final radius = maxRadius * (0.35 + 0.65 * d);
 
-      paint.color = color.withValues(alpha: alpha);
-      canvas.drawCircle(Offset(x, y), radius, paint);
+      _starPaint.color = color.withValues(alpha: alpha);
+      canvas.drawCircle(Offset(px, py), radius, _starPaint);
 
-      if (showGlint && star.depth > 0.82 && twinkle > 0.72) {
+      if (showGlint && d > 0.82 && twinkle > 0.72) {
         final arm = radius * 3.2 * twinkle;
-        glintPaint
-          ..color = color.withValues(alpha: alpha * 0.65)
-          ..strokeWidth = 0.8;
-        canvas.drawLine(Offset(x - arm, y), Offset(x + arm, y), glintPaint);
-        canvas.drawLine(Offset(x, y - arm), Offset(x, y + arm), glintPaint);
+        final gb = (((twinkle - 0.72) / 0.28) * _glintBucketCount)
+            .floor()
+            .clamp(0, _glintBucketCount - 1);
+        _glintPaths[gb]
+          ..moveTo(px - arm, py)
+          ..lineTo(px + arm, py)
+          ..moveTo(px, py - arm)
+          ..lineTo(px, py + arm);
+        _glintHasAny[gb] = 1;
+      }
+    }
+
+    if (showGlint) {
+      for (var b = 0; b < _glintBucketCount; b++) {
+        if (_glintHasAny[b] == 0) continue;
+        _glintPaint.color = _glintColors[b];
+        canvas.drawPath(_glintPaths[b], _glintPaint);
       }
     }
   }
@@ -172,7 +293,7 @@ class const _EcStarfieldPainter({
   @override
   bool shouldRepaint(_EcStarfieldPainter oldDelegate) =>
       oldDelegate.time != time ||
-      oldDelegate.stars != stars ||
+      oldDelegate.data != data ||
       oldDelegate.color != color ||
       oldDelegate.speed != speed ||
       oldDelegate.twinkleSpeed != twinkleSpeed ||

@@ -88,7 +88,7 @@ class const EcPetalsBackdrop({
 }
 
 class _EcPetalsBackdropState extends State<EcPetalsBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _PetalsSim _sim;
   Ticker? _ticker;
   Duration _lastElapsed = Duration.zero;

@@ -6,12 +6,43 @@ import 'ec_backdrop.dart';
 
 /// Radial vignette backdrop that darkens or tints the outer edges while
 /// keeping [center] clear.
+///
+/// ### Basic usage
+/// ```dart
+/// const EcBackdrop.vignette()
+/// ```
+///
+/// ### Warm corner spotlight preset
+/// ```dart
+/// const EcBackdrop.vignette(
+///   color: Color(0x881E1B4B),
+///   center: Alignment.topLeft,
+///   radius: 1.25,
+///   innerStop: 0.2,
+///   outerStop: 0.95,
+/// )
+/// ```
 class const EcVignetteBackdrop({
   super.key,
+
+  /// Outer edge tint color fading smoothly to transparent at [innerStop].
+  /// Defaults to translucent black (`Color(0xA6000000)`).
   final Color color = const Color(0xA6000000),
+
+  /// Focal point kept clear inside the vignette. Resolves against ambient
+  /// [Directionality]. Defaults to [Alignment.center].
   final AlignmentGeometry center = Alignment.center,
+
+  /// Normalized radial gradient radius relative to the shortest side.
+  /// Must be positive. Defaults to `1.0`.
   final double radius = 1.0,
+
+  /// Stop position in `[0.0, outerStop]` where the gradient begins fading
+  /// from transparent toward [color]. Defaults to `0.35`.
   final double innerStop = 0.35,
+
+  /// Stop position in `[innerStop, 1.0]` where the gradient reaches full
+  /// [color]. Defaults to `1.0`.
   final double outerStop = 1.0,
 }) extends StatelessWidget implements EcBackdrop {
   this

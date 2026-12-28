@@ -68,7 +68,7 @@ class const EcLightningBackdrop({
 }
 
 class _EcLightningBackdropState extends State<EcLightningBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _LightningSim _sim;
   Ticker? _ticker;
   Duration _lastElapsed = Duration.zero;
@@ -194,16 +194,32 @@ class _LightningSim extends ChangeNotifier {
 
   void ensureSize(Size size) {
     if (size.isEmpty) return;
+    final w = size.width;
+    final h = size.height;
     if (!_initialized) {
-      _width = size.width;
-      _height = size.height;
+      _width = w;
+      _height = h;
       _seedInitialBolts();
       _initialized = true;
       return;
     }
-    if (size.width == _width && size.height == _height) return;
-    _width = size.width;
-    _height = size.height;
+    if (w == _width && h == _height) return;
+    final sx = w / _width;
+    final sy = h / _height;
+    for (final bolt in bolts) {
+      for (var i = 0; i < _BoltData.mainPts; i++) {
+        bolt.mx[i] *= sx;
+        bolt.my[i] *= sy;
+      }
+      for (var i = 0; i < _BoltData.branchPts; i++) {
+        bolt.b1x[i] *= sx;
+        bolt.b1y[i] *= sy;
+        bolt.b2x[i] *= sx;
+        bolt.b2y[i] *= sy;
+      }
+    }
+    _width = w;
+    _height = h;
   }
 
   void _subdivide(

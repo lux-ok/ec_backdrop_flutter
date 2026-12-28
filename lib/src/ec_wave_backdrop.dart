@@ -1,6 +1,7 @@
 // ec_wave_backdrop.dart
 
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -9,17 +10,52 @@ import 'ec_backdrop.dart';
 
 /// Layered translucent fluid sine-wave backdrop widget.
 ///
+/// Reuses a single [Path], [Paint], and size-cached vertical gradient shaders
+/// driven via a [ValueNotifier] repaint hook so animation frames incur minimal
+/// CPU work and zero widget rebuilds.
+///
+/// ### Basic usage
+/// ```dart
+/// const EcBackdrop.wave()
+/// ```
+///
+/// ### Ocean horizon preset
+/// ```dart
+/// const EcBackdrop.wave(
+///   colors: [Color(0x520EA5E9), Color(0x402563EB), Color(0x331D4ED8)],
+///   speed: 0.65,
+///   amplitude: 32.0,
+///   heightFactor: 0.5,
+///   frequency: 1.25,
+/// )
+/// ```
+///
 /// Set [speed] to `0.0` for static waves with no active [Ticker].
 class const EcWaveBackdrop({
   super.key,
+
+  /// Color palette for the layered waves from back to front. If empty, nothing
+  /// is painted.
   final List<Color> colors = const [
     Color(0x4538BDF8),
     Color(0x38818CF8),
     Color(0x30C084FC),
   ],
+
+  /// Horizontal wave phase speed multiplier. Must be `>= 0.0`. Set to `0.0`
+  /// for static waves with no active [Ticker]. Defaults to `0.8`.
   final double speed = 0.8,
+
+  /// Vertical crest amplitude in logical pixels. Must be `>= 0.0`.
+  /// Defaults to `26.0`.
   final double amplitude = 26.0,
+
+  /// Vertical height occupied by the wave baseline as a fraction of viewport
+  /// height. Must be in `[0.0, 1.0]`. Defaults to `0.45`.
   final double heightFactor = 0.45,
+
+  /// Number of primary wave cycles spanning the viewport width. Must be
+  /// positive. Defaults to `1.5`.
   final double frequency = 1.5,
 }) extends StatefulWidget implements EcBackdrop {
   this
@@ -36,20 +72,28 @@ class const EcWaveBackdrop({
 }
 
 class _EcWaveBackdropState extends State<EcWaveBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  final ValueNotifier<double> _time = ValueNotifier<double>(0.0);
   Ticker? _ticker;
-  double _time = 0.0;
+  Duration _lastElapsed = Duration.zero;
 
   void _syncTicker() {
     if (widget.speed == 0.0) {
       _ticker?.dispose();
       _ticker = null;
+      _lastElapsed = Duration.zero;
       return;
     }
-    _ticker ??= createTicker((elapsed) {
-      setState(() {
-        _time = (elapsed.inMicroseconds / 1000000.0) * widget.speed;
-      });
+    if (_ticker != null) return;
+    _lastElapsed = Duration.zero;
+    _ticker = createTicker((elapsed) {
+      final dt = _lastElapsed == Duration.zero
+          ? (1.0 / 60.0)
+          : (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
+      _lastElapsed = elapsed;
+      if (dt <= 0.0) return;
+      final clampedDt = dt > 0.05 ? 0.05 : dt;
+      _time.value += clampedDt * widget.speed;
     })..start();
   }
 
@@ -70,76 +114,103 @@ class _EcWaveBackdropState extends State<EcWaveBackdrop>
   @override
   void dispose() {
     _ticker?.dispose();
+    _time.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    assert(widget.colors.isNotEmpty, 'colors must not be empty.');
-    return ClipRect(
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: ClipRect(
       child: CustomPaint(
         painter: _EcWavePainter(
+          time: _time,
           colors: widget.colors,
           amplitude: widget.amplitude,
           heightFactor: widget.heightFactor,
           frequency: widget.frequency,
-          time: _time,
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
-class const _EcWavePainter({
-  required final List<Color> colors,
-  required final double amplitude,
-  required final double heightFactor,
-  required final double frequency,
-  required final double time,
-}) extends CustomPainter {
+class _EcWavePainter extends CustomPainter {
+  _EcWavePainter({
+    required this.time,
+    required this.colors,
+    required this.amplitude,
+    required this.heightFactor,
+    required this.frequency,
+  }) : super(repaint: time);
+
+  final ValueNotifier<double> time;
+  final List<Color> colors;
+  final double amplitude;
+  final double heightFactor;
+  final double frequency;
+
+  final Path _path = Path();
+  final Paint _paint = Paint()..isAntiAlias = true;
+  Size _cachedSize = Size.zero;
+  List<ui.Shader>? _shaders;
+
+  void _ensureShaders(Size size) {
+    if (_cachedSize == size && _shaders != null) return;
+    _cachedSize = size;
+    final baseY = size.height * (1.0 - heightFactor);
+    final count = colors.length;
+    _shaders = List<ui.Shader>.generate(count, (i) {
+      final layerRatio = count > 1 ? i / (count - 1) : 0.0;
+      final layerY = baseY + layerRatio * amplitude * 1.1;
+      final layerAmp = amplitude * (0.75 + 0.35 * (1.0 - layerRatio));
+      final topY = layerY - layerAmp;
+      final c = colors[i];
+      return ui.Gradient.linear(
+        Offset(0.0, topY),
+        Offset(0.0, topY + size.height),
+        [c, c.withValues(alpha: (c.a * 0.25).clamp(0.0, 1.0))],
+      );
+    }, growable: false);
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
+    if (size.isEmpty || colors.isEmpty) return;
+    _ensureShaders(size);
 
-    final baseY = size.height * (1.0 - heightFactor);
-    final step = math.max(6.0, size.width / 80);
+    final t = time.value;
+    final width = size.width;
+    final height = size.height;
+    final invWidth = 1.0 / width;
+    final baseY = height * (1.0 - heightFactor);
+    final step = math.max(6.0, width / 80.0);
+    final count = colors.length;
+    final shaders = _shaders!;
 
-    for (var i = 0; i < colors.length; i++) {
-      final layerRatio = colors.length > 1 ? i / (colors.length - 1) : 0.0;
+    for (var i = 0; i < count; i++) {
+      final layerRatio = count > 1 ? i / (count - 1) : 0.0;
       final layerY = baseY + layerRatio * amplitude * 1.1;
       final layerAmp = amplitude * (0.75 + 0.35 * (1.0 - layerRatio));
       final layerFreq = frequency * (0.85 + i * 0.22);
       final layerSpeed = (i.isEven ? 1.0 : -0.8) * (1.0 + i * 0.25);
-      final phase = time * layerSpeed + i * 1.4;
+      final phase = t * layerSpeed + i * 1.4;
+      final omega = math.pi * 2.0 * layerFreq;
 
-      final path = Path()..moveTo(0, size.height);
-      for (var x = 0.0; x <= size.width + step; x += step) {
-        final nx = x / size.width;
-        final wave1 = math.sin(nx * math.pi * 2 * layerFreq + phase);
-        final wave2 =
-            math.sin(nx * math.pi * 2 * layerFreq * 0.5 - phase * 0.7) * 0.4;
-        final y = layerY + (wave1 + wave2) * layerAmp;
-        path.lineTo(x, y);
+      _path
+        ..reset()
+        ..moveTo(0.0, height);
+      for (var x = 0.0; x <= width + step; x += step) {
+        final nx = x * invWidth;
+        final wave1 = math.sin(nx * omega + phase);
+        final wave2 = math.sin(nx * omega * 0.5 - phase * 0.7) * 0.4;
+        _path.lineTo(x, layerY + (wave1 + wave2) * layerAmp);
       }
-      path
-        ..lineTo(size.width, size.height)
+      _path
+        ..lineTo(width, height)
         ..close();
 
-      final color = colors[i];
-      final paint = Paint()
-        ..shader =
-            LinearGradient(
-              begin: .topCenter,
-              end: .bottomCenter,
-              colors: [
-                color,
-                color.withValues(alpha: color.a * 0.25),
-              ],
-            ).createShader(
-              Rect.fromLTWH(0, layerY - layerAmp, size.width, size.height),
-            );
-
-      canvas.drawPath(path, paint);
+      _paint.shader = shaders[i];
+      canvas.drawPath(_path, _paint);
     }
   }
 

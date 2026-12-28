@@ -11,12 +11,40 @@ import 'ec_backdrop.dart';
 /// Wraps [BackdropFilter] in a [ClipRect] so the blur stays cleanly within the
 /// enclosing bounds (e.g., `EcDrawerScrim.background`, `EcDrawer.background`,
 /// or `EcFlexItem.background`).
+///
+/// ### Basic usage
+/// ```dart
+/// const EcBackdrop.blur()
+/// ```
+///
+/// ### Tinted frosted glass preset
+/// ```dart
+/// const EcBackdrop.blur(
+///   sigmaX: 16.0,
+///   sigmaY: 16.0,
+///   color: Color(0x330F172A),
+/// )
+/// ```
 class const EcBlurBackdrop({
   super.key,
+
+  /// Horizontal Gaussian blur sigma. Must be `>= 0.0`. Defaults to `10.0`.
   final double sigmaX = 10.0,
+
+  /// Vertical Gaussian blur sigma. Must be `>= 0.0` when provided.
+  /// Defaults to [sigmaX] when `null`.
   final double? sigmaY,
+
+  /// Edge sampling mode passed to [ui.ImageFilter.blur].
+  /// Defaults to [ui.TileMode.clamp].
   final ui.TileMode tileMode = .clamp,
+
+  /// Optional translucent tint painted over the blurred region.
+  /// Defaults to `null` (untinted).
   final Color? color,
+
+  /// Optional child widget rendered inside the blurred container.
+  /// Defaults to `null` (expands to fill available bounds).
   final Widget? child,
 }) extends StatelessWidget implements EcBackdrop {
   this

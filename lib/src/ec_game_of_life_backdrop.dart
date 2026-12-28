@@ -78,7 +78,7 @@ class const EcGameOfLifeBackdrop({
 }
 
 class _EcGameOfLifeBackdropState extends State<EcGameOfLifeBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _LifeSim _sim;
   Ticker? _ticker;
   Duration _lastElapsed = Duration.zero;
@@ -147,10 +147,8 @@ class _EcGameOfLifeBackdropState extends State<EcGameOfLifeBackdrop>
 }
 
 class _LifeSim extends ChangeNotifier {
-  _LifeSim({required double density, required int seed})
-    : _density = density,
-      _seed = seed,
-      _rng = math.Random(seed);
+  _LifeSim({required this._density, required this._seed})
+    : _rng = math.Random(_seed);
 
   double _density;
   int _seed;
@@ -296,7 +294,25 @@ class _EcGameOfLifePainter extends CustomPainter {
     required this.trailColor,
     required this.cellPadding,
     required this.borderRadius,
-  }) : super(repaint: sim);
+  }) : super(repaint: sim) {
+    final baseAliveAlpha = aliveColor.a;
+    final baseTrailAlpha = trailColor.a;
+    _aliveColors = List<Color>.generate(_fadeBuckets, (b) {
+      if (b == _fadeBuckets - 1) return aliveColor;
+      final factor = (b + 0.5) / _fadeBuckets;
+      return aliveColor.withValues(
+        alpha: (baseAliveAlpha * factor).clamp(0.0, 1.0),
+      );
+    }, growable: false);
+    _trailColors = List<Color>.generate(_fadeBuckets, (b) {
+      final factor = (b + 0.5) / _fadeBuckets;
+      return trailColor.withValues(
+        alpha: (baseTrailAlpha * factor).clamp(0.0, 1.0),
+      );
+    }, growable: false);
+  }
+
+  static const int _fadeBuckets = 4;
 
   final _LifeSim sim;
   final double cellSize;
@@ -306,6 +322,50 @@ class _EcGameOfLifePainter extends CustomPainter {
   final double borderRadius;
 
   final Paint _paint = Paint()..isAntiAlias = true;
+  final List<Path> _alivePaths = List<Path>.generate(
+    _fadeBuckets,
+    (_) => Path(),
+    growable: false,
+  );
+  final List<Path> _trailPaths = List<Path>.generate(
+    _fadeBuckets,
+    (_) => Path(),
+    growable: false,
+  );
+  final Uint8List _aliveHasAny = Uint8List(_fadeBuckets);
+  final Uint8List _trailHasAny = Uint8List(_fadeBuckets);
+  late final List<Color> _aliveColors;
+  late final List<Color> _trailColors;
+
+  static void _addRect(Path path, double l, double t, double r, double b) {
+    path
+      ..moveTo(l, t)
+      ..lineTo(r, t)
+      ..lineTo(r, b)
+      ..lineTo(l, b)
+      ..close();
+  }
+
+  static void _addRoundedRect(
+    Path path,
+    double l,
+    double t,
+    double r,
+    double b,
+    double rad,
+  ) {
+    path
+      ..moveTo(l + rad, t)
+      ..lineTo(r - rad, t)
+      ..quadraticBezierTo(r, t, r, t + rad)
+      ..lineTo(r, b - rad)
+      ..quadraticBezierTo(r, b, r - rad, b)
+      ..lineTo(l + rad, b)
+      ..quadraticBezierTo(l, b, l, b - rad)
+      ..lineTo(l, t + rad)
+      ..quadraticBezierTo(l, t, l + rad, t)
+      ..close();
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -317,38 +377,55 @@ class _EcGameOfLifePainter extends CustomPainter {
     final curr = sim.curr;
     final fade = sim.fade;
     final tileExtent = math.max(1.0, cellSize - cellPadding * 2.0);
-    final radius = Radius.circular(borderRadius);
-    final hasRadius = borderRadius > 0.0;
+    final rad = math.min(borderRadius, tileExtent * 0.5);
+    final hasRadius = rad > 0.0;
+
+    for (var b = 0; b < _fadeBuckets; b++) {
+      _alivePaths[b].reset();
+      _trailPaths[b].reset();
+    }
+    _aliveHasAny.fillRange(0, _fadeBuckets, 0);
+    _trailHasAny.fillRange(0, _fadeBuckets, 0);
 
     for (var y = 0; y < rows; y++) {
       final top = y * cellSize + cellPadding;
+      final bottom = top + tileExtent;
       final rowOffset = y * cols;
       for (var x = 0; x < cols; x++) {
         final idx = rowOffset + x;
         final f = fade[idx];
         if (f <= 0.01) continue;
 
+        final bucket = (f * _fadeBuckets).floor().clamp(0, _fadeBuckets - 1);
+        final Path target;
         if (curr[idx] == 1) {
-          _paint.color = aliveColor.withValues(
-            alpha: (aliveColor.a * f).clamp(0.0, 1.0),
-          );
+          target = _alivePaths[bucket];
+          _aliveHasAny[bucket] = 1;
         } else {
-          _paint.color = trailColor.withValues(
-            alpha: (trailColor.a * f).clamp(0.0, 1.0),
-          );
+          target = _trailPaths[bucket];
+          _trailHasAny[bucket] = 1;
         }
 
-        final rect = Rect.fromLTWH(
-          x * cellSize + cellPadding,
-          top,
-          tileExtent,
-          tileExtent,
-        );
+        final left = x * cellSize + cellPadding;
+        final right = left + tileExtent;
         if (hasRadius) {
-          canvas.drawRRect(RRect.fromRectAndRadius(rect, radius), _paint);
+          _addRoundedRect(target, left, top, right, bottom, rad);
         } else {
-          canvas.drawRect(rect, _paint);
+          _addRect(target, left, top, right, bottom);
         }
+      }
+    }
+
+    for (var b = 0; b < _fadeBuckets; b++) {
+      if (_trailHasAny[b] != 0) {
+        _paint.color = _trailColors[b];
+        canvas.drawPath(_trailPaths[b], _paint);
+      }
+    }
+    for (var b = 0; b < _fadeBuckets; b++) {
+      if (_aliveHasAny[b] != 0) {
+        _paint.color = _aliveColors[b];
+        canvas.drawPath(_alivePaths[b], _paint);
       }
     }
   }

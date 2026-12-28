@@ -37,6 +37,8 @@ import 'ec_wave_backdrop.dart';
 /// `EcDrawer.background`, `EcFlexItem.background`, or standalone.
 abstract interface class EcBackdrop implements Widget {
   /// Soft drifting aurora / ambient mesh-glow backdrop.
+  ///
+  /// See [EcAuroraBackdrop] for full parameter docs and examples.
   const factory EcBackdrop.aurora({
     Key? key,
     List<Color> colors,
@@ -70,6 +72,8 @@ abstract interface class EcBackdrop implements Widget {
   }) = EcBirdsBackdrop;
 
   /// Frosted glass blur backdrop powered by [BackdropFilter].
+  ///
+  /// See [EcBlurBackdrop] for full parameter docs and examples.
   const factory EcBackdrop.blur({
     Key? key,
     double sigmaX,
@@ -170,6 +174,8 @@ abstract interface class EcBackdrop implements Widget {
   }) = EcGameOfLifeBackdrop;
 
   /// Geometric dot-matrix, hairline grid, or crosshair backdrop.
+  ///
+  /// See [EcGridBackdrop] for full parameter docs and examples.
   const factory EcBackdrop.grid({
     Key? key,
     EcGridPattern pattern,
@@ -239,6 +245,8 @@ abstract interface class EcBackdrop implements Widget {
   }) = EcLowPolyBackdrop;
 
   /// Cyberpunk glowing digital rain-streaks backdrop.
+  ///
+  /// See [EcMatrixRainBackdrop] for full parameter docs and examples.
   const factory EcBackdrop.matrixRain({
     Key? key,
     Color color,
@@ -327,6 +335,8 @@ abstract interface class EcBackdrop implements Widget {
   }) = EcRainBackdrop;
 
   /// Expanding concentric sonar / water-ripple backdrop.
+  ///
+  /// See [EcRippleBackdrop] for full parameter docs and examples.
   const factory EcBackdrop.ripple({
     Key? key,
     Color color,
@@ -338,6 +348,8 @@ abstract interface class EcBackdrop implements Widget {
   }) = EcRippleBackdrop;
 
   /// Gently falling parallax snowflakes backdrop.
+  ///
+  /// See [EcSnowBackdrop] for full parameter docs and examples.
   const factory EcBackdrop.snow({
     Key? key,
     int flakeCount,
@@ -349,6 +361,8 @@ abstract interface class EcBackdrop implements Widget {
   }) = EcSnowBackdrop;
 
   /// Drifting twinkling starfield backdrop with subtle starlight glints.
+  ///
+  /// See [EcStarfieldBackdrop] for full parameter docs and examples.
   const factory EcBackdrop.starfield({
     Key? key,
     int starCount,
@@ -377,6 +391,8 @@ abstract interface class EcBackdrop implements Widget {
   }) = EcTopographicBackdrop;
 
   /// Vintage CRT television static noise and scanline backdrop.
+  ///
+  /// See [EcTvNoiseBackdrop] for full parameter docs and examples.
   const factory EcBackdrop.tvNoise({
     Key? key,
     double fps,
@@ -390,6 +406,8 @@ abstract interface class EcBackdrop implements Widget {
   }) = EcTvNoiseBackdrop;
 
   /// Radial vignette backdrop that darkens or tints outer edges.
+  ///
+  /// See [EcVignetteBackdrop] for full parameter docs and examples.
   const factory EcBackdrop.vignette({
     Key? key,
     Color color,
@@ -413,6 +431,8 @@ abstract interface class EcBackdrop implements Widget {
   }) = EcWarpBackdrop;
 
   /// Layered translucent fluid sine-wave backdrop.
+  ///
+  /// See [EcWaveBackdrop] for full parameter docs and examples.
   const factory EcBackdrop.wave({
     Key? key,
     List<Color> colors,

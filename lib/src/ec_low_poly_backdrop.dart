@@ -80,7 +80,7 @@ class const EcLowPolyBackdrop({
 }
 
 class _EcLowPolyBackdropState extends State<EcLowPolyBackdrop>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _LowPolyMesh _mesh;
   Ticker? _ticker;
   Duration _lastElapsed = Duration.zero;
@@ -148,7 +148,7 @@ class _EcLowPolyBackdropState extends State<EcLowPolyBackdrop>
 }
 
 class _LowPolyMesh extends ChangeNotifier {
-  _LowPolyMesh({required int seed}) : _seed = seed;
+  _LowPolyMesh({required this._seed});
 
   int _seed;
   double time = 0.0;
@@ -360,7 +360,7 @@ class _EcLowPolyPainter extends CustomPainter {
       pos,
       colors: colBuf,
     );
-    canvas.drawVertices(vertices, ui.BlendMode.srcOver, _paint);
+    canvas.drawVertices(vertices, ui.BlendMode.dst, _paint);
   }
 
   @override
