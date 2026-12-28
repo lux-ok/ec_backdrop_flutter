@@ -11,8 +11,8 @@
 
 ## 2. 靜止省電（Idle Mode）
 
-- 當所有速率參數為 `0.0` 時，必須停用並釋放 `Ticker`（`_ticker?.dispose(); _ticker = null;`）。
-- 靜止狀態須正常繪製第 0 幀，且 Widget test 中 `tester.pumpAndSettle()` 必須立即結束。
+- 當所有速率參數為 `0.0`、`autoStart` 為 `false`，或透過 `EcBackdropController` 呼叫 `pause()` / `stop()` 時，必須停用並釋放 `Ticker`（`_ticker?.dispose(); _ticker = null;`）。
+- 靜止狀態須正常繪製第 0 幀（`pause()` 則保留當前幀），且 Widget test 中 `tester.pumpAndSettle()` 必須立即結束。
 
 ## 3. 記憶體與熱迴圈零配置
 
@@ -38,7 +38,8 @@
 ## 6. API、文件與測試
 
 - **建構子**：使用 Dart 3 primary constructor `class const EcXxxBackdrop(...) extends StatefulWidget implements EcBackdrop`，並在 `EcBackdrop` 依字母順序補上 `const factory EcBackdrop.xxx(...) = EcXxxBackdrop;`。
+- **播放控制**：所有動態特效須接受可選的 `EcBackdropController? controller` 與 `bool autoStart = true`，並混入 `TickerProviderStateMixin, EcBackdropTickerMixin` 統一管理 `Ticker` 生命週期與重置（不進每幀熱迴圈）。
 - **預設透明**：除全覆蓋網格（如 `lowPoly`）外，預設背景為透明，方便疊加於任意背景之上。
 - **安全 `const` 斷言**：禁止在 `const` 建構子 `assert` 呼叫非 const 屬性（如 `colors.isNotEmpty`）；空色盤於執行期安全略過。
 - **Dartdoc**：類別、enum、typedef 與所有參數須撰寫 `///` 文件（含預設值、範圍與範例）。
-- **必備測試**：每個特效至少包含「多幀渲染 + 參數/尺寸動態更新」與「`speed: 0.0` 下 `pumpAndSettle()` 立即完成」兩項測試。
+- **必備測試**：每個特效至少包含「多幀渲染 + 參數/尺寸動態更新」、「`speed: 0.0` 下 `pumpAndSettle()` 立即完成」，以及 `autoStart: false` 與 `EcBackdropController` 生命週期測試。

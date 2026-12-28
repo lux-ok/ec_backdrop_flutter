@@ -3,10 +3,10 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
+import 'ec_backdrop_controller.dart';
 
 /// Flowing silk-ribbon particle backdrop driven by a 2D smooth-noise vector
 /// field.
@@ -67,6 +67,15 @@ class const EcFlowFieldBackdrop({
   /// Deterministic random seed for initial particle placement and noise field
   /// offset. Defaults to `19`.
   final int seed = 19,
+
+  /// Optional playback controller for imperative [EcBackdropController.start],
+  /// [EcBackdropController.pause], [EcBackdropController.stop], and
+  /// [EcBackdropController.restart] control. Defaults to `null`.
+  final EcBackdropController? controller,
+
+  /// Whether animation starts automatically when mounted. Ignored if
+  /// [controller] already has an explicit playback status. Defaults to `true`.
+  final bool autoStart = true,
 }) extends StatefulWidget implements EcBackdrop {
   this
     : assert(particleCount > 0, 'particleCount must be positive.'),
@@ -80,32 +89,31 @@ class const EcFlowFieldBackdrop({
 }
 
 class _EcFlowFieldBackdropState extends State<EcFlowFieldBackdrop>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, EcBackdropTickerMixin {
   late final _FlowFieldSim _sim;
-  Ticker? _ticker;
-  Duration _lastElapsed = Duration.zero;
 
-  void _syncTicker() {
-    if (widget.speed == 0.0) {
-      _ticker?.dispose();
-      _ticker = null;
-      _lastElapsed = Duration.zero;
-      return;
-    }
-    if (_ticker != null) return;
-    _lastElapsed = Duration.zero;
-    _ticker = createTicker((elapsed) {
-      final dt = _lastElapsed == Duration.zero
-          ? (1.0 / 60.0)
-          : (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
-      _lastElapsed = elapsed;
-      if (dt <= 0.0) return;
-      _sim.step(
-        dt: dt > 0.05 ? 0.05 : dt,
-        speed: widget.speed,
-        noiseScale: widget.noiseScale,
-      );
-    })..start();
+  @override
+  EcBackdropController? get backdropController => widget.controller;
+
+  @override
+  bool get backdropAutoStart => widget.autoStart;
+
+  @override
+  bool get backdropHasActiveRate => widget.speed > 0.0;
+
+  @override
+  void onBackdropTick(double dt) {
+    _sim.step(dt: dt, speed: widget.speed, noiseScale: widget.noiseScale);
+  }
+
+  @override
+  void onBackdropReset() {
+    _sim.reallocate(
+      particleCount: widget.particleCount,
+      trailLength: widget.trailLength,
+      colorCount: widget.colors.length,
+      seed: widget.seed,
+    );
   }
 
   @override
@@ -117,7 +125,7 @@ class _EcFlowFieldBackdropState extends State<EcFlowFieldBackdrop>
       colorCount: widget.colors.length,
       seed: widget.seed,
     );
-    _syncTicker();
+    initBackdropPlayback();
   }
 
   @override
@@ -135,14 +143,16 @@ class _EcFlowFieldBackdropState extends State<EcFlowFieldBackdrop>
     } else if (oldWidget.colors.length != widget.colors.length) {
       _sim.reassignColors(widget.colors.length, widget.seed);
     }
-    if (oldWidget.speed != widget.speed) {
-      _syncTicker();
-    }
+    updateBackdropPlayback(
+      oldController: oldWidget.controller,
+      oldAutoStart: oldWidget.autoStart,
+      rateChanged: oldWidget.speed != widget.speed,
+    );
   }
 
   @override
   void dispose() {
-    _ticker?.dispose();
+    disposeBackdropPlayback();
     _sim.dispose();
     super.dispose();
   }
@@ -194,6 +204,7 @@ class _FlowFieldSim extends ChangeNotifier {
     particleCount = pCount;
     trailLength = tLen;
     _seed = seed;
+    _time = 0.0;
     _rng = math.Random(seed);
 
     trailX = Float64List(pCount * tLen);

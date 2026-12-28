@@ -3,10 +3,10 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
+import 'ec_backdrop_controller.dart';
 
 /// Slanted parallax rainfall backdrop with ground-impact splash ripples.
 ///
@@ -62,6 +62,15 @@ class const EcRainBackdrop({
   /// Deterministic random seed for drop distribution and splash timing.
   /// Defaults to `109`.
   final int seed = 109,
+
+  /// Optional playback controller for imperative [EcBackdropController.start],
+  /// [EcBackdropController.pause], [EcBackdropController.stop], and
+  /// [EcBackdropController.restart] control. Defaults to `null`.
+  final EcBackdropController? controller,
+
+  /// Whether animation starts automatically when mounted. Ignored if
+  /// [controller] already has an explicit playback status. Defaults to `true`.
+  final bool autoStart = true,
 }) extends StatefulWidget implements EcBackdrop {
   this
     : assert(dropCount > 0, 'dropCount must be positive.'),
@@ -73,40 +82,38 @@ class const EcRainBackdrop({
 }
 
 class _EcRainBackdropState extends State<EcRainBackdrop>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, EcBackdropTickerMixin {
   late final _RainSim _sim;
-  Ticker? _ticker;
-  Duration _lastElapsed = Duration.zero;
 
-  void _syncTicker() {
-    if (widget.speed == 0.0) {
-      _ticker?.dispose();
-      _ticker = null;
-      _lastElapsed = Duration.zero;
-      return;
-    }
-    if (_ticker != null) return;
-    _lastElapsed = Duration.zero;
-    _ticker = createTicker((elapsed) {
-      final dt = _lastElapsed == Duration.zero
-          ? (1.0 / 60.0)
-          : (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
-      _lastElapsed = elapsed;
-      if (dt <= 0.0) return;
-      _sim.step(
-        dt: dt > 0.05 ? 0.05 : dt,
-        speed: widget.speed,
-        angle: widget.angle,
-        showSplashes: widget.showSplashes,
-      );
-    })..start();
+  @override
+  EcBackdropController? get backdropController => widget.controller;
+
+  @override
+  bool get backdropAutoStart => widget.autoStart;
+
+  @override
+  bool get backdropHasActiveRate => widget.speed > 0.0;
+
+  @override
+  void onBackdropTick(double dt) {
+    _sim.step(
+      dt: dt,
+      speed: widget.speed,
+      angle: widget.angle,
+      showSplashes: widget.showSplashes,
+    );
+  }
+
+  @override
+  void onBackdropReset() {
+    _sim.reallocate(count: widget.dropCount, seed: widget.seed);
   }
 
   @override
   void initState() {
     super.initState();
     _sim = _RainSim(count: widget.dropCount, seed: widget.seed);
-    _syncTicker();
+    initBackdropPlayback();
   }
 
   @override
@@ -116,14 +123,16 @@ class _EcRainBackdropState extends State<EcRainBackdrop>
         oldWidget.seed != widget.seed) {
       _sim.reallocate(count: widget.dropCount, seed: widget.seed);
     }
-    if (oldWidget.speed != widget.speed) {
-      _syncTicker();
-    }
+    updateBackdropPlayback(
+      oldController: oldWidget.controller,
+      oldAutoStart: oldWidget.autoStart,
+      rateChanged: oldWidget.speed != widget.speed,
+    );
   }
 
   @override
   void dispose() {
-    _ticker?.dispose();
+    disposeBackdropPlayback();
     _sim.dispose();
     super.dispose();
   }
@@ -171,6 +180,7 @@ class _RainSim extends ChangeNotifier {
 
   void _initBuffers(int n, int seed) {
     count = n;
+    _splashCursor = 0;
     _rng = math.Random(seed);
     x = Float64List(n);
     y = Float64List(n);

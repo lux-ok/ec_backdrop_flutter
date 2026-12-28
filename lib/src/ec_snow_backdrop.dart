@@ -4,10 +4,10 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
+import 'ec_backdrop_controller.dart';
 
 /// Gently falling parallax snowflakes backdrop widget.
 ///
@@ -58,6 +58,15 @@ class const EcSnowBackdrop({
   /// Deterministic random seed for flake placement, depth, and sway phases.
   /// Defaults to `13`.
   final int seed = 13,
+
+  /// Optional playback controller for imperative [EcBackdropController.start],
+  /// [EcBackdropController.pause], [EcBackdropController.stop], and
+  /// [EcBackdropController.restart] control. Defaults to `null`.
+  final EcBackdropController? controller,
+
+  /// Whether animation starts automatically when mounted. Ignored if
+  /// [controller] already has an explicit playback status. Defaults to `true`.
+  final bool autoStart = true,
 }) extends StatefulWidget implements EcBackdrop {
   this
     : assert(flakeCount > 0, 'flakeCount must be positive.'),
@@ -124,41 +133,38 @@ class _SnowData {
 }
 
 class _EcSnowBackdropState extends State<EcSnowBackdrop>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, EcBackdropTickerMixin {
   final ValueNotifier<double> _time = ValueNotifier<double>(0.0);
-  Ticker? _ticker;
-  Duration _lastElapsed = Duration.zero;
   late _SnowData _data;
 
   void _generateFlakes() {
     _data = _SnowData(count: widget.flakeCount, seed: widget.seed);
   }
 
-  void _syncTicker() {
-    if (widget.speed == 0.0) {
-      _ticker?.dispose();
-      _ticker = null;
-      _lastElapsed = Duration.zero;
-      return;
-    }
-    if (_ticker != null) return;
-    _lastElapsed = Duration.zero;
-    _ticker = createTicker((elapsed) {
-      final dt = _lastElapsed == Duration.zero
-          ? (1.0 / 60.0)
-          : (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
-      _lastElapsed = elapsed;
-      if (dt <= 0.0) return;
-      final clampedDt = dt > 0.05 ? 0.05 : dt;
-      _time.value += clampedDt * widget.speed;
-    })..start();
+  @override
+  EcBackdropController? get backdropController => widget.controller;
+
+  @override
+  bool get backdropAutoStart => widget.autoStart;
+
+  @override
+  bool get backdropHasActiveRate => widget.speed > 0.0;
+
+  @override
+  void onBackdropTick(double dt) {
+    _time.value += dt * widget.speed;
+  }
+
+  @override
+  void onBackdropReset() {
+    _time.value = 0.0;
   }
 
   @override
   void initState() {
     super.initState();
     _generateFlakes();
-    _syncTicker();
+    initBackdropPlayback();
   }
 
   @override
@@ -168,14 +174,16 @@ class _EcSnowBackdropState extends State<EcSnowBackdrop>
         oldWidget.seed != widget.seed) {
       _generateFlakes();
     }
-    if (oldWidget.speed != widget.speed) {
-      _syncTicker();
-    }
+    updateBackdropPlayback(
+      oldController: oldWidget.controller,
+      oldAutoStart: oldWidget.autoStart,
+      rateChanged: oldWidget.speed != widget.speed,
+    );
   }
 
   @override
   void dispose() {
-    _ticker?.dispose();
+    disposeBackdropPlayback();
     _time.dispose();
     super.dispose();
   }

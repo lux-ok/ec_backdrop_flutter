@@ -3,10 +3,10 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
+import 'ec_backdrop_controller.dart';
 
 /// Bioluminescent fireflies backdrop with smooth Brownian drift and breathing
 /// multi-ring halos.
@@ -66,6 +66,15 @@ class const EcFirefliesBackdrop({
   /// Deterministic random seed for initial positions, drift, pulse phase, and
   /// color assignment. Defaults to `29`.
   final int seed = 29,
+
+  /// Optional playback controller for imperative [EcBackdropController.start],
+  /// [EcBackdropController.pause], [EcBackdropController.stop], and
+  /// [EcBackdropController.restart] control. Defaults to `null`.
+  final EcBackdropController? controller,
+
+  /// Whether animation starts automatically when mounted. Ignored if
+  /// [controller] already has an explicit playback status. Defaults to `true`.
+  final bool autoStart = true,
 }) extends StatefulWidget implements EcBackdrop {
   this
     : assert(count > 0, 'count must be positive.'),
@@ -79,34 +88,31 @@ class const EcFirefliesBackdrop({
 }
 
 class _EcFirefliesBackdropState extends State<EcFirefliesBackdrop>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, EcBackdropTickerMixin {
   late final _FireflySim _sim;
-  Ticker? _ticker;
-  Duration _lastElapsed = Duration.zero;
 
-  bool get _needsTicker => widget.speed > 0.0 || widget.pulseSpeed > 0.0;
+  @override
+  EcBackdropController? get backdropController => widget.controller;
 
-  void _syncTicker() {
-    if (!_needsTicker) {
-      _ticker?.dispose();
-      _ticker = null;
-      _lastElapsed = Duration.zero;
-      return;
-    }
-    if (_ticker != null) return;
-    _lastElapsed = Duration.zero;
-    _ticker = createTicker((elapsed) {
-      final dt = _lastElapsed == Duration.zero
-          ? (1.0 / 60.0)
-          : (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
-      _lastElapsed = elapsed;
-      if (dt <= 0.0) return;
-      _sim.step(
-        dt: dt > 0.05 ? 0.05 : dt,
-        speed: widget.speed,
-        pulseSpeed: widget.pulseSpeed,
-      );
-    })..start();
+  @override
+  bool get backdropAutoStart => widget.autoStart;
+
+  @override
+  bool get backdropHasActiveRate =>
+      widget.speed > 0.0 || widget.pulseSpeed > 0.0;
+
+  @override
+  void onBackdropTick(double dt) {
+    _sim.step(dt: dt, speed: widget.speed, pulseSpeed: widget.pulseSpeed);
+  }
+
+  @override
+  void onBackdropReset() {
+    _sim.reallocate(
+      count: widget.count,
+      colorCount: widget.colors.length,
+      seed: widget.seed,
+    );
   }
 
   @override
@@ -117,7 +123,7 @@ class _EcFirefliesBackdropState extends State<EcFirefliesBackdrop>
       colorCount: widget.colors.length,
       seed: widget.seed,
     );
-    _syncTicker();
+    initBackdropPlayback();
   }
 
   @override
@@ -132,15 +138,18 @@ class _EcFirefliesBackdropState extends State<EcFirefliesBackdrop>
     } else if (oldWidget.colors.length != widget.colors.length) {
       _sim.reassignColors(widget.colors.length, widget.seed);
     }
-    if (oldWidget.speed != widget.speed ||
-        oldWidget.pulseSpeed != widget.pulseSpeed) {
-      _syncTicker();
-    }
+    updateBackdropPlayback(
+      oldController: oldWidget.controller,
+      oldAutoStart: oldWidget.autoStart,
+      rateChanged:
+          oldWidget.speed != widget.speed ||
+          oldWidget.pulseSpeed != widget.pulseSpeed,
+    );
   }
 
   @override
   void dispose() {
-    _ticker?.dispose();
+    disposeBackdropPlayback();
     _sim.dispose();
     super.dispose();
   }

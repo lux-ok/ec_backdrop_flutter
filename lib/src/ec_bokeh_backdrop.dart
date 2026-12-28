@@ -3,10 +3,10 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
+import 'ec_backdrop_controller.dart';
 
 /// Lens aperture shape rendered by [EcBokehBackdrop].
 enum EcBokehShape {
@@ -73,6 +73,15 @@ class const EcBokehBackdrop({
   /// Deterministic random seed for disc placement, radii, drift, and colors.
   /// Defaults to `101`.
   final int seed = 101,
+
+  /// Optional playback controller for imperative [EcBackdropController.start],
+  /// [EcBackdropController.pause], [EcBackdropController.stop], and
+  /// [EcBackdropController.restart] control. Defaults to `null`.
+  final EcBackdropController? controller,
+
+  /// Whether animation starts automatically when mounted. Ignored if
+  /// [controller] already has an explicit playback status. Defaults to `true`.
+  final bool autoStart = true,
 }) extends StatefulWidget implements EcBackdrop {
   this
     : assert(count > 0, 'count must be positive.'),
@@ -85,28 +94,32 @@ class const EcBokehBackdrop({
 }
 
 class _EcBokehBackdropState extends State<EcBokehBackdrop>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, EcBackdropTickerMixin {
   late final _BokehSim _sim;
-  Ticker? _ticker;
-  Duration _lastElapsed = Duration.zero;
 
-  void _syncTicker() {
-    if (widget.speed == 0.0) {
-      _ticker?.dispose();
-      _ticker = null;
-      _lastElapsed = Duration.zero;
-      return;
-    }
-    if (_ticker != null) return;
-    _lastElapsed = Duration.zero;
-    _ticker = createTicker((elapsed) {
-      final dt = _lastElapsed == Duration.zero
-          ? (1.0 / 60.0)
-          : (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
-      _lastElapsed = elapsed;
-      if (dt <= 0.0) return;
-      _sim.step(dt: dt > 0.05 ? 0.05 : dt, speed: widget.speed);
-    })..start();
+  @override
+  EcBackdropController? get backdropController => widget.controller;
+
+  @override
+  bool get backdropAutoStart => widget.autoStart;
+
+  @override
+  bool get backdropHasActiveRate => widget.speed > 0.0;
+
+  @override
+  void onBackdropTick(double dt) {
+    _sim.step(dt: dt, speed: widget.speed);
+  }
+
+  @override
+  void onBackdropReset() {
+    _sim.reallocate(
+      count: widget.count,
+      colorCount: widget.colors.length,
+      minRadius: widget.minRadius,
+      maxRadius: widget.maxRadius,
+      seed: widget.seed,
+    );
   }
 
   @override
@@ -119,7 +132,7 @@ class _EcBokehBackdropState extends State<EcBokehBackdrop>
       maxRadius: widget.maxRadius,
       seed: widget.seed,
     );
-    _syncTicker();
+    initBackdropPlayback();
   }
 
   @override
@@ -139,14 +152,16 @@ class _EcBokehBackdropState extends State<EcBokehBackdrop>
     } else if (oldWidget.colors.length != widget.colors.length) {
       _sim.reassignColors(widget.colors.length, widget.seed);
     }
-    if (oldWidget.speed != widget.speed) {
-      _syncTicker();
-    }
+    updateBackdropPlayback(
+      oldController: oldWidget.controller,
+      oldAutoStart: oldWidget.autoStart,
+      rateChanged: oldWidget.speed != widget.speed,
+    );
   }
 
   @override
   void dispose() {
-    _ticker?.dispose();
+    disposeBackdropPlayback();
     _sim.dispose();
     super.dispose();
   }

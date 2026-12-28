@@ -3,10 +3,10 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
+import 'ec_backdrop_controller.dart';
 
 /// Conway's Game of Life cellular automaton backdrop with smooth fade trails.
 ///
@@ -62,6 +62,15 @@ class const EcGameOfLifeBackdrop({
 
   /// Deterministic random seed for initial board population. Defaults to `61`.
   final int seed = 61,
+
+  /// Optional playback controller for imperative [EcBackdropController.start],
+  /// [EcBackdropController.pause], [EcBackdropController.stop], and
+  /// [EcBackdropController.restart] control. Defaults to `null`.
+  final EcBackdropController? controller,
+
+  /// Whether animation starts automatically when mounted. Ignored if
+  /// [controller] already has an explicit playback status. Defaults to `true`.
+  final bool autoStart = true,
 }) extends StatefulWidget implements EcBackdrop {
   this
     : assert(cellSize >= 4.0, 'cellSize must be at least 4.0.'),
@@ -78,35 +87,33 @@ class const EcGameOfLifeBackdrop({
 }
 
 class _EcGameOfLifeBackdropState extends State<EcGameOfLifeBackdrop>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, EcBackdropTickerMixin {
   late final _LifeSim _sim;
-  Ticker? _ticker;
-  Duration _lastElapsed = Duration.zero;
 
-  void _syncTicker() {
-    if (widget.stepRate == 0.0) {
-      _ticker?.dispose();
-      _ticker = null;
-      _lastElapsed = Duration.zero;
-      return;
-    }
-    if (_ticker != null) return;
-    _lastElapsed = Duration.zero;
-    _ticker = createTicker((elapsed) {
-      final dt = _lastElapsed == Duration.zero
-          ? (1.0 / 60.0)
-          : (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
-      _lastElapsed = elapsed;
-      if (dt <= 0.0) return;
-      _sim.tick(dt: dt > 0.05 ? 0.05 : dt, stepRate: widget.stepRate);
-    })..start();
+  @override
+  EcBackdropController? get backdropController => widget.controller;
+
+  @override
+  bool get backdropAutoStart => widget.autoStart;
+
+  @override
+  bool get backdropHasActiveRate => widget.stepRate > 0.0;
+
+  @override
+  void onBackdropTick(double dt) {
+    _sim.tick(dt: dt, stepRate: widget.stepRate);
+  }
+
+  @override
+  void onBackdropReset() {
+    _sim.reset(density: widget.density, seed: widget.seed);
   }
 
   @override
   void initState() {
     super.initState();
     _sim = _LifeSim(density: widget.density, seed: widget.seed);
-    _syncTicker();
+    initBackdropPlayback();
   }
 
   @override
@@ -117,14 +124,16 @@ class _EcGameOfLifeBackdropState extends State<EcGameOfLifeBackdrop>
         oldWidget.seed != widget.seed) {
       _sim.reset(density: widget.density, seed: widget.seed);
     }
-    if (oldWidget.stepRate != widget.stepRate) {
-      _syncTicker();
-    }
+    updateBackdropPlayback(
+      oldController: oldWidget.controller,
+      oldAutoStart: oldWidget.autoStart,
+      rateChanged: oldWidget.stepRate != widget.stepRate,
+    );
   }
 
   @override
   void dispose() {
-    _ticker?.dispose();
+    disposeBackdropPlayback();
     _sim.dispose();
     super.dispose();
   }

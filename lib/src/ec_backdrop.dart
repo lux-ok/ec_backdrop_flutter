@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 
 import 'ec_aurora_backdrop.dart';
+import 'ec_backdrop_controller.dart';
 import 'ec_birds_backdrop.dart';
 import 'ec_blur_backdrop.dart';
 import 'ec_bokeh_backdrop.dart';
@@ -45,6 +46,8 @@ abstract interface class EcBackdrop implements Widget {
     double opacity,
     double speed,
     double blurSigma,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcAuroraBackdrop;
 
   /// Flocking birds backdrop powered by a zero-allocation Boids simulation.
@@ -69,6 +72,8 @@ abstract interface class EcBackdrop implements Widget {
     double alignmentWeight,
     double cohesionWeight,
     int seed,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcBirdsBackdrop;
 
   /// Frosted glass blur backdrop powered by [BackdropFilter].
@@ -96,6 +101,8 @@ abstract interface class EcBackdrop implements Widget {
     double maxRadius,
     double speed,
     int seed,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcBokehBackdrop;
 
   /// Shimmering underwater Voronoi caustics light-web backdrop.
@@ -110,6 +117,8 @@ abstract interface class EcBackdrop implements Widget {
     double speed,
     double intensity,
     int seed,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcCausticsBackdrop;
 
   /// 3D projected rotating DNA double-helix particle ribbon backdrop.
@@ -126,6 +135,8 @@ abstract interface class EcBackdrop implements Widget {
     double nodeRadius,
     double speed,
     Axis axis,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcDnaHelixBackdrop;
 
   /// Bioluminescent fireflies backdrop with smooth Brownian drift and breathing
@@ -141,6 +152,8 @@ abstract interface class EcBackdrop implements Widget {
     double speed,
     double pulseSpeed,
     int seed,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcFirefliesBackdrop;
 
   /// Flowing silk-ribbon particle backdrop driven by a 2D smooth-noise vector
@@ -156,6 +169,8 @@ abstract interface class EcBackdrop implements Widget {
     double speed,
     double noiseScale,
     int seed,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcFlowFieldBackdrop;
 
   /// Conway's Game of Life cellular automaton backdrop with smooth fade trails.
@@ -171,6 +186,8 @@ abstract interface class EcBackdrop implements Widget {
     double cellPadding,
     double borderRadius,
     int seed,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcGameOfLifeBackdrop;
 
   /// Geometric dot-matrix, hairline grid, or crosshair backdrop.
@@ -199,6 +216,8 @@ abstract interface class EcBackdrop implements Widget {
     Color secondaryColor,
     double speed,
     double frequency,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcHalftoneBackdrop;
 
   /// Fractal lightning / plasma-arc backdrop generated via midpoint
@@ -214,6 +233,8 @@ abstract interface class EcBackdrop implements Widget {
     double strokeWidth,
     double speed,
     int seed,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcLightningBackdrop;
 
   /// Mathematical Lissajous / Harmonograph glowing silk-ribbon backdrop.
@@ -228,6 +249,8 @@ abstract interface class EcBackdrop implements Widget {
     double strokeWidth,
     double speed,
     int samples,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcLissajousBackdrop;
 
   /// Animated low-poly faceted triangular mesh backdrop rendered via
@@ -242,6 +265,8 @@ abstract interface class EcBackdrop implements Widget {
     double speed,
     double lightIntensity,
     int seed,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcLowPolyBackdrop;
 
   /// Cyberpunk glowing digital rain-streaks backdrop.
@@ -255,6 +280,8 @@ abstract interface class EcBackdrop implements Widget {
     double speed,
     double strokeWidth,
     int seed,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcMatrixRainBackdrop;
 
   /// Organic liquid-glass / lava-lamp metaballs backdrop powered by Marching
@@ -273,6 +300,8 @@ abstract interface class EcBackdrop implements Widget {
     double strokeWidth,
     double speed,
     int seed,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcMetaballsBackdrop;
 
   /// 3D tumbling falling petals / leaves backdrop with wind gusts.
@@ -287,6 +316,8 @@ abstract interface class EcBackdrop implements Widget {
     double speed,
     double wind,
     int seed,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcPetalsBackdrop;
 
   /// Drifting constellation / plexus network backdrop with proximity-faded
@@ -303,6 +334,8 @@ abstract interface class EcBackdrop implements Widget {
     double strokeWidth,
     double speed,
     int seed,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcPlexusBackdrop;
 
   /// Rotating radar sweep backdrop with concentric rings and phosphor blips.
@@ -317,6 +350,8 @@ abstract interface class EcBackdrop implements Widget {
     double speed,
     bool showCrosshair,
     int seed,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcRadarBackdrop;
 
   /// Slanted parallax rainfall backdrop with ground-impact splash ripples.
@@ -332,6 +367,8 @@ abstract interface class EcBackdrop implements Widget {
     double strokeWidth,
     bool showSplashes,
     int seed,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcRainBackdrop;
 
   /// Expanding concentric sonar / water-ripple backdrop.
@@ -345,6 +382,8 @@ abstract interface class EcBackdrop implements Widget {
     double strokeWidth,
     double speed,
     bool fill,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcRippleBackdrop;
 
   /// Gently falling parallax snowflakes backdrop.
@@ -358,6 +397,8 @@ abstract interface class EcBackdrop implements Widget {
     double wind,
     double maxRadius,
     int seed,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcSnowBackdrop;
 
   /// Drifting twinkling starfield backdrop with subtle starlight glints.
@@ -372,6 +413,8 @@ abstract interface class EcBackdrop implements Widget {
     double maxRadius,
     bool showGlint,
     int seed,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcStarfieldBackdrop;
 
   /// Animated topographic map contour-lines backdrop powered by Marching
@@ -388,6 +431,8 @@ abstract interface class EcBackdrop implements Widget {
     double strokeWidth,
     double speed,
     int seed,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcTopographicBackdrop;
 
   /// Vintage CRT television static noise and scanline backdrop.
@@ -403,6 +448,8 @@ abstract interface class EcBackdrop implements Widget {
     Color scanlineColor,
     double scanlineSpacing,
     bool showScanlines,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcTvNoiseBackdrop;
 
   /// Radial vignette backdrop that darkens or tints outer edges.
@@ -428,6 +475,8 @@ abstract interface class EcBackdrop implements Widget {
     double streakLength,
     double strokeWidth,
     int seed,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcWarpBackdrop;
 
   /// Layered translucent fluid sine-wave backdrop.
@@ -440,5 +489,7 @@ abstract interface class EcBackdrop implements Widget {
     double amplitude,
     double heightFactor,
     double frequency,
+    EcBackdropController? controller,
+    bool autoStart,
   }) = EcWaveBackdrop;
 }

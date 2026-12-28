@@ -4,10 +4,10 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
+import 'ec_backdrop_controller.dart';
 
 /// Rotating radar sweep backdrop with concentric range rings and phosphor
 /// persistence target blips.
@@ -59,6 +59,15 @@ class const EcRadarBackdrop({
 
   /// Deterministic random seed for blip placement. Defaults to `127`.
   final int seed = 127,
+
+  /// Optional playback controller for imperative [EcBackdropController.start],
+  /// [EcBackdropController.pause], [EcBackdropController.stop], and
+  /// [EcBackdropController.restart] control. Defaults to `null`.
+  final EcBackdropController? controller,
+
+  /// Whether animation starts automatically when mounted. Ignored if
+  /// [controller] already has an explicit playback status. Defaults to `true`.
+  final bool autoStart = true,
 }) extends StatefulWidget implements EcBackdrop {
   this
     : assert(ringCount > 0, 'ringCount must be positive.'),
@@ -74,10 +83,8 @@ class const EcRadarBackdrop({
 }
 
 class _EcRadarBackdropState extends State<EcRadarBackdrop>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, EcBackdropTickerMixin {
   final ValueNotifier<double> _angle = ValueNotifier<double>(0.0);
-  Ticker? _ticker;
-  Duration _lastElapsed = Duration.zero;
   late Float64List _blipUnitX;
   late Float64List _blipUnitY;
   late Float64List _blipAngle;
@@ -97,32 +104,30 @@ class _EcRadarBackdropState extends State<EcRadarBackdrop>
     }
   }
 
-  void _syncTicker() {
-    if (widget.speed == 0.0) {
-      _ticker?.dispose();
-      _ticker = null;
-      _lastElapsed = Duration.zero;
-      return;
-    }
-    if (_ticker != null) return;
-    _lastElapsed = Duration.zero;
-    _ticker = createTicker((elapsed) {
-      final dt = _lastElapsed == Duration.zero
-          ? (1.0 / 60.0)
-          : (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
-      _lastElapsed = elapsed;
-      if (dt <= 0.0) return;
-      final clampedDt = dt > 0.05 ? 0.05 : dt;
-      _angle.value =
-          (_angle.value + clampedDt * widget.speed) % (math.pi * 2.0);
-    })..start();
+  @override
+  EcBackdropController? get backdropController => widget.controller;
+
+  @override
+  bool get backdropAutoStart => widget.autoStart;
+
+  @override
+  bool get backdropHasActiveRate => widget.speed > 0.0;
+
+  @override
+  void onBackdropTick(double dt) {
+    _angle.value = (_angle.value + dt * widget.speed) % (math.pi * 2.0);
+  }
+
+  @override
+  void onBackdropReset() {
+    _angle.value = 0.0;
   }
 
   @override
   void initState() {
     super.initState();
     _generateBlips();
-    _syncTicker();
+    initBackdropPlayback();
   }
 
   @override
@@ -132,14 +137,16 @@ class _EcRadarBackdropState extends State<EcRadarBackdrop>
         oldWidget.seed != widget.seed) {
       _generateBlips();
     }
-    if (oldWidget.speed != widget.speed) {
-      _syncTicker();
-    }
+    updateBackdropPlayback(
+      oldController: oldWidget.controller,
+      oldAutoStart: oldWidget.autoStart,
+      rateChanged: oldWidget.speed != widget.speed,
+    );
   }
 
   @override
   void dispose() {
-    _ticker?.dispose();
+    disposeBackdropPlayback();
     _angle.dispose();
     super.dispose();
   }

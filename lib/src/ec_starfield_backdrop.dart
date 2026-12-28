@@ -3,10 +3,10 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
+import 'ec_backdrop_controller.dart';
 
 /// Drifting twinkling starfield backdrop with subtle starlight cross-glints.
 ///
@@ -62,6 +62,15 @@ class const EcStarfieldBackdrop({
   /// Deterministic random seed for star placement, depth, and twinkle rates.
   /// Defaults to `42`.
   final int seed = 42,
+
+  /// Optional playback controller for imperative [EcBackdropController.start],
+  /// [EcBackdropController.pause], [EcBackdropController.stop], and
+  /// [EcBackdropController.restart] control. Defaults to `null`.
+  final EcBackdropController? controller,
+
+  /// Whether animation starts automatically when mounted. Ignored if
+  /// [controller] already has an explicit playback status. Defaults to `true`.
+  final bool autoStart = true,
 }) extends StatefulWidget implements EcBackdrop {
   this
     : assert(starCount > 0, 'starCount must be positive.'),
@@ -99,44 +108,40 @@ class _StarfieldData {
 }
 
 class _EcStarfieldBackdropState extends State<EcStarfieldBackdrop>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, EcBackdropTickerMixin {
   final ValueNotifier<double> _time = ValueNotifier<double>(0.0);
-  Ticker? _ticker;
-  Duration _lastElapsed = Duration.zero;
   late _StarfieldData _data;
-
-  bool get _needsTicker => widget.speed > 0.0 || widget.twinkleSpeed > 0.0;
 
   void _generateStars() {
     _data = _StarfieldData(count: widget.starCount, seed: widget.seed);
   }
 
-  void _syncTicker() {
-    if (!_needsTicker) {
-      _ticker?.dispose();
-      _ticker = null;
-      _lastElapsed = Duration.zero;
-      return;
-    }
-    if (_ticker != null) return;
-    _lastElapsed = Duration.zero;
-    _ticker = createTicker((elapsed) {
-      final dt = _lastElapsed == Duration.zero
-          ? (1.0 / 60.0)
-          : (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
-      _lastElapsed = elapsed;
-      if (dt <= 0.0) return;
-      final clampedDt = dt > 0.05 ? 0.05 : dt;
-      // Keep _time unscaled so speed and twinkleSpeed act independently.
-      _time.value += clampedDt;
-    })..start();
+  @override
+  EcBackdropController? get backdropController => widget.controller;
+
+  @override
+  bool get backdropAutoStart => widget.autoStart;
+
+  @override
+  bool get backdropHasActiveRate =>
+      widget.speed > 0.0 || widget.twinkleSpeed > 0.0;
+
+  @override
+  void onBackdropTick(double dt) {
+    // Keep _time unscaled so speed and twinkleSpeed act independently.
+    _time.value += dt;
+  }
+
+  @override
+  void onBackdropReset() {
+    _time.value = 0.0;
   }
 
   @override
   void initState() {
     super.initState();
     _generateStars();
-    _syncTicker();
+    initBackdropPlayback();
   }
 
   @override
@@ -146,15 +151,18 @@ class _EcStarfieldBackdropState extends State<EcStarfieldBackdrop>
         oldWidget.seed != widget.seed) {
       _generateStars();
     }
-    if (oldWidget.speed != widget.speed ||
-        oldWidget.twinkleSpeed != widget.twinkleSpeed) {
-      _syncTicker();
-    }
+    updateBackdropPlayback(
+      oldController: oldWidget.controller,
+      oldAutoStart: oldWidget.autoStart,
+      rateChanged:
+          oldWidget.speed != widget.speed ||
+          oldWidget.twinkleSpeed != widget.twinkleSpeed,
+    );
   }
 
   @override
   void dispose() {
-    _ticker?.dispose();
+    disposeBackdropPlayback();
     _time.dispose();
     super.dispose();
   }

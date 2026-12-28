@@ -4,10 +4,10 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
+import 'ec_backdrop_controller.dart';
 
 /// Animated low-poly faceted triangular mesh backdrop rendered in a single GPU
 /// `canvas.drawVertices` call.
@@ -62,6 +62,15 @@ class const EcLowPolyBackdrop({
   /// Deterministic random seed for vertex jitter and animation phases.
   /// Defaults to `53`.
   final int seed = 53,
+
+  /// Optional playback controller for imperative [EcBackdropController.start],
+  /// [EcBackdropController.pause], [EcBackdropController.stop], and
+  /// [EcBackdropController.restart] control. Defaults to `null`.
+  final EcBackdropController? controller,
+
+  /// Whether animation starts automatically when mounted. Ignored if
+  /// [controller] already has an explicit playback status. Defaults to `true`.
+  final bool autoStart = true,
 }) extends StatefulWidget implements EcBackdrop {
   this
     : assert(cellSize > 0.0, 'cellSize must be positive.'),
@@ -80,35 +89,33 @@ class const EcLowPolyBackdrop({
 }
 
 class _EcLowPolyBackdropState extends State<EcLowPolyBackdrop>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, EcBackdropTickerMixin {
   late final _LowPolyMesh _mesh;
-  Ticker? _ticker;
-  Duration _lastElapsed = Duration.zero;
 
-  void _syncTicker() {
-    if (widget.speed == 0.0) {
-      _ticker?.dispose();
-      _ticker = null;
-      _lastElapsed = Duration.zero;
-      return;
-    }
-    if (_ticker != null) return;
-    _lastElapsed = Duration.zero;
-    _ticker = createTicker((elapsed) {
-      final dt = _lastElapsed == Duration.zero
-          ? (1.0 / 60.0)
-          : (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
-      _lastElapsed = elapsed;
-      if (dt <= 0.0) return;
-      _mesh.advance((dt > 0.05 ? 0.05 : dt) * widget.speed);
-    })..start();
+  @override
+  EcBackdropController? get backdropController => widget.controller;
+
+  @override
+  bool get backdropAutoStart => widget.autoStart;
+
+  @override
+  bool get backdropHasActiveRate => widget.speed > 0.0;
+
+  @override
+  void onBackdropTick(double dt) {
+    _mesh.advance(dt * widget.speed);
+  }
+
+  @override
+  void onBackdropReset() {
+    _mesh.reset(seed: widget.seed);
   }
 
   @override
   void initState() {
     super.initState();
     _mesh = _LowPolyMesh(seed: widget.seed);
-    _syncTicker();
+    initBackdropPlayback();
   }
 
   @override
@@ -119,14 +126,16 @@ class _EcLowPolyBackdropState extends State<EcLowPolyBackdrop>
         oldWidget.jitter != widget.jitter) {
       _mesh.invalidate(seed: widget.seed);
     }
-    if (oldWidget.speed != widget.speed) {
-      _syncTicker();
-    }
+    updateBackdropPlayback(
+      oldController: oldWidget.controller,
+      oldAutoStart: oldWidget.autoStart,
+      rateChanged: oldWidget.speed != widget.speed,
+    );
   }
 
   @override
   void dispose() {
-    _ticker?.dispose();
+    disposeBackdropPlayback();
     _mesh.dispose();
     super.dispose();
   }
@@ -175,6 +184,14 @@ class _LowPolyMesh extends ChangeNotifier {
   Int32List triColors = Int32List(0);
 
   void invalidate({required int seed}) {
+    _seed = seed;
+    _width = 0.0;
+    _height = 0.0;
+    notifyListeners();
+  }
+
+  void reset({required int seed}) {
+    time = 0.0;
     _seed = seed;
     _width = 0.0;
     _height = 0.0;

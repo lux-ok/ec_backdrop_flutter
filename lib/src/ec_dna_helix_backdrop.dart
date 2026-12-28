@@ -2,10 +2,10 @@
 
 import 'dart:math' as math;
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
+import 'ec_backdrop_controller.dart';
 
 /// 3D projected rotating DNA double-helix particle ribbon backdrop.
 ///
@@ -65,6 +65,15 @@ class const EcDnaHelixBackdrop({
   /// Primary axis along which the helix spans (`Axis.vertical` or
   /// `Axis.horizontal`). Defaults to `Axis.vertical`.
   final Axis axis = .vertical,
+
+  /// Optional playback controller for imperative [EcBackdropController.start],
+  /// [EcBackdropController.pause], [EcBackdropController.stop], and
+  /// [EcBackdropController.restart] control. Defaults to `null`.
+  final EcBackdropController? controller,
+
+  /// Whether animation starts automatically when mounted. Ignored if
+  /// [controller] already has an explicit playback status. Defaults to `true`.
+  final bool autoStart = true,
 }) extends StatefulWidget implements EcBackdrop {
   this
     : assert(pairCount >= 4, 'pairCount must be at least 4.'),
@@ -81,48 +90,47 @@ class const EcDnaHelixBackdrop({
 }
 
 class _EcDnaHelixBackdropState extends State<EcDnaHelixBackdrop>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, EcBackdropTickerMixin {
   final ValueNotifier<double> _phase = ValueNotifier<double>(0.0);
-  Ticker? _ticker;
-  Duration _lastElapsed = Duration.zero;
 
-  void _syncTicker() {
-    if (widget.speed == 0.0) {
-      _ticker?.dispose();
-      _ticker = null;
-      _lastElapsed = Duration.zero;
-      return;
-    }
-    if (_ticker != null) return;
-    _lastElapsed = Duration.zero;
-    _ticker = createTicker((elapsed) {
-      final dt = _lastElapsed == Duration.zero
-          ? (1.0 / 60.0)
-          : (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
-      _lastElapsed = elapsed;
-      if (dt <= 0.0) return;
-      final clampedDt = dt > 0.05 ? 0.05 : dt;
-      _phase.value += clampedDt * widget.speed;
-    })..start();
+  @override
+  EcBackdropController? get backdropController => widget.controller;
+
+  @override
+  bool get backdropAutoStart => widget.autoStart;
+
+  @override
+  bool get backdropHasActiveRate => widget.speed > 0.0;
+
+  @override
+  void onBackdropTick(double dt) {
+    _phase.value += dt * widget.speed;
+  }
+
+  @override
+  void onBackdropReset() {
+    _phase.value = 0.0;
   }
 
   @override
   void initState() {
     super.initState();
-    _syncTicker();
+    initBackdropPlayback();
   }
 
   @override
   void didUpdateWidget(covariant EcDnaHelixBackdrop oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.speed != widget.speed) {
-      _syncTicker();
-    }
+    updateBackdropPlayback(
+      oldController: oldWidget.controller,
+      oldAutoStart: oldWidget.autoStart,
+      rateChanged: oldWidget.speed != widget.speed,
+    );
   }
 
   @override
   void dispose() {
-    _ticker?.dispose();
+    disposeBackdropPlayback();
     _phase.dispose();
     super.dispose();
   }

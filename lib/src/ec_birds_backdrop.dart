@@ -3,10 +3,10 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
+import 'ec_backdrop_controller.dart';
 
 /// Built-in bird shapes rendered by [EcBirdsBackdrop].
 enum EcBirdShape {
@@ -168,6 +168,15 @@ class const EcBirdsBackdrop({
   /// Deterministic random seed for initial positions, velocities, scale,
   /// flapping phase, and color assignment. Defaults to `7`.
   final int seed = 7,
+
+  /// Optional playback controller for imperative [EcBackdropController.start],
+  /// [EcBackdropController.pause], [EcBackdropController.stop], and
+  /// [EcBackdropController.restart] control. Defaults to `null`.
+  final EcBackdropController? controller,
+
+  /// Whether animation starts automatically when mounted. Ignored if
+  /// [controller] already has an explicit playback status. Defaults to `true`.
+  final bool autoStart = true,
 }) extends StatefulWidget implements EcBackdrop {
   this
     : assert(birdCount > 0, 'birdCount must be positive.'),
@@ -184,40 +193,41 @@ class const EcBirdsBackdrop({
 }
 
 class _EcBirdsBackdropState extends State<EcBirdsBackdrop>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, EcBackdropTickerMixin {
   late final _BoidFlock _flock;
-  Ticker? _ticker;
-  Duration _lastElapsed = Duration.zero;
 
-  bool get _needsTicker => widget.speed > 0.0 || widget.flapSpeed > 0.0;
+  @override
+  EcBackdropController? get backdropController => widget.controller;
 
-  void _syncTicker() {
-    if (!_needsTicker) {
-      _ticker?.dispose();
-      _ticker = null;
-      _lastElapsed = Duration.zero;
-      return;
-    }
-    if (_ticker != null) return;
-    _lastElapsed = Duration.zero;
-    _ticker = createTicker((elapsed) {
-      final dt = _lastElapsed == Duration.zero
-          ? (1.0 / 60.0)
-          : (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
-      _lastElapsed = elapsed;
-      if (dt <= 0.0) return;
-      _flock.step(
-        dt: dt > 0.05 ? 0.05 : dt,
-        boundary: widget.boundary,
-        birdSize: widget.birdSize,
-        speed: widget.speed,
-        flapSpeed: widget.flapSpeed,
-        perceptionRadius: widget.perceptionRadius,
-        separationWeight: widget.separationWeight,
-        alignmentWeight: widget.alignmentWeight,
-        cohesionWeight: widget.cohesionWeight,
-      );
-    })..start();
+  @override
+  bool get backdropAutoStart => widget.autoStart;
+
+  @override
+  bool get backdropHasActiveRate =>
+      widget.speed > 0.0 || widget.flapSpeed > 0.0;
+
+  @override
+  void onBackdropTick(double dt) {
+    _flock.step(
+      dt: dt,
+      boundary: widget.boundary,
+      birdSize: widget.birdSize,
+      speed: widget.speed,
+      flapSpeed: widget.flapSpeed,
+      perceptionRadius: widget.perceptionRadius,
+      separationWeight: widget.separationWeight,
+      alignmentWeight: widget.alignmentWeight,
+      cohesionWeight: widget.cohesionWeight,
+    );
+  }
+
+  @override
+  void onBackdropReset() {
+    _flock.reallocate(
+      count: widget.birdCount,
+      colorCount: widget.colors.length,
+      seed: widget.seed,
+    );
   }
 
   @override
@@ -228,7 +238,7 @@ class _EcBirdsBackdropState extends State<EcBirdsBackdrop>
       colorCount: widget.colors.length,
       seed: widget.seed,
     );
-    _syncTicker();
+    initBackdropPlayback();
   }
 
   @override
@@ -244,15 +254,18 @@ class _EcBirdsBackdropState extends State<EcBirdsBackdrop>
     } else if (oldWidget.colors.length != widget.colors.length) {
       _flock.reassignColors(widget.colors.length, widget.seed);
     }
-    if (oldWidget.speed != widget.speed ||
-        oldWidget.flapSpeed != widget.flapSpeed) {
-      _syncTicker();
-    }
+    updateBackdropPlayback(
+      oldController: oldWidget.controller,
+      oldAutoStart: oldWidget.autoStart,
+      rateChanged:
+          oldWidget.speed != widget.speed ||
+          oldWidget.flapSpeed != widget.flapSpeed,
+    );
   }
 
   @override
   void dispose() {
-    _ticker?.dispose();
+    disposeBackdropPlayback();
     _flock.dispose();
     super.dispose();
   }

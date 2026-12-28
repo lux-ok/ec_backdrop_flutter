@@ -3,10 +3,10 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
+import 'ec_backdrop_controller.dart';
 
 /// Fractal lightning / plasma-arc backdrop generated via midpoint displacement.
 ///
@@ -56,6 +56,15 @@ class const EcLightningBackdrop({
   /// Deterministic random seed for bolt geometry and strike timing.
   /// Defaults to `113`.
   final int seed = 113,
+
+  /// Optional playback controller for imperative [EcBackdropController.start],
+  /// [EcBackdropController.pause], [EcBackdropController.stop], and
+  /// [EcBackdropController.restart] control. Defaults to `null`.
+  final EcBackdropController? controller,
+
+  /// Whether animation starts automatically when mounted. Ignored if
+  /// [controller] already has an explicit playback status. Defaults to `true`.
+  final bool autoStart = true,
 }) extends StatefulWidget implements EcBackdrop {
   this
     : assert(boltCount > 0, 'boltCount must be positive.'),
@@ -68,39 +77,33 @@ class const EcLightningBackdrop({
 }
 
 class _EcLightningBackdropState extends State<EcLightningBackdrop>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, EcBackdropTickerMixin {
   late final _LightningSim _sim;
-  Ticker? _ticker;
-  Duration _lastElapsed = Duration.zero;
 
-  void _syncTicker() {
-    if (widget.speed == 0.0) {
-      _ticker?.dispose();
-      _ticker = null;
-      _lastElapsed = Duration.zero;
-      return;
-    }
-    if (_ticker != null) return;
-    _lastElapsed = Duration.zero;
-    _ticker = createTicker((elapsed) {
-      final dt = _lastElapsed == Duration.zero
-          ? (1.0 / 60.0)
-          : (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
-      _lastElapsed = elapsed;
-      if (dt <= 0.0) return;
-      _sim.step(
-        dt: dt > 0.05 ? 0.05 : dt,
-        speed: widget.speed,
-        frequency: widget.frequency,
-      );
-    })..start();
+  @override
+  EcBackdropController? get backdropController => widget.controller;
+
+  @override
+  bool get backdropAutoStart => widget.autoStart;
+
+  @override
+  bool get backdropHasActiveRate => widget.speed > 0.0;
+
+  @override
+  void onBackdropTick(double dt) {
+    _sim.step(dt: dt, speed: widget.speed, frequency: widget.frequency);
+  }
+
+  @override
+  void onBackdropReset() {
+    _sim.reallocate(boltCount: widget.boltCount, seed: widget.seed);
   }
 
   @override
   void initState() {
     super.initState();
     _sim = _LightningSim(boltCount: widget.boltCount, seed: widget.seed);
-    _syncTicker();
+    initBackdropPlayback();
   }
 
   @override
@@ -110,14 +113,16 @@ class _EcLightningBackdropState extends State<EcLightningBackdrop>
         oldWidget.seed != widget.seed) {
       _sim.reallocate(boltCount: widget.boltCount, seed: widget.seed);
     }
-    if (oldWidget.speed != widget.speed) {
-      _syncTicker();
-    }
+    updateBackdropPlayback(
+      oldController: oldWidget.controller,
+      oldAutoStart: oldWidget.autoStart,
+      rateChanged: oldWidget.speed != widget.speed,
+    );
   }
 
   @override
   void dispose() {
-    _ticker?.dispose();
+    disposeBackdropPlayback();
     _sim.dispose();
     super.dispose();
   }

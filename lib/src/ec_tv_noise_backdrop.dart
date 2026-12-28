@@ -3,10 +3,10 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
+import 'ec_backdrop_controller.dart';
 
 /// Vintage CRT television static noise and scanline backdrop widget.
 ///
@@ -64,6 +64,15 @@ class const EcTvNoiseBackdrop({
   /// Whether to draw horizontal CRT scanlines over the noise.
   /// Defaults to `true`.
   final bool showScanlines = true,
+
+  /// Optional playback controller for imperative [EcBackdropController.start],
+  /// [EcBackdropController.pause], [EcBackdropController.stop], and
+  /// [EcBackdropController.restart] control. Defaults to `null`.
+  final EcBackdropController? controller,
+
+  /// Whether animation starts automatically when mounted. Ignored if
+  /// [controller] already has an explicit playback status. Defaults to `true`.
+  final bool autoStart = true,
 }) extends StatefulWidget implements EcBackdrop {
   this
     : assert(fps >= 0.0, 'fps must be non-negative.'),
@@ -87,47 +96,54 @@ class _TvNoiseBuffers {
 }
 
 class _EcTvNoiseBackdropState extends State<EcTvNoiseBackdrop>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, EcBackdropTickerMixin {
+  double _accum = 0.0;
   final ValueNotifier<int> _seed = ValueNotifier<int>(0);
   final _TvNoiseBuffers _buffers = _TvNoiseBuffers();
-  Ticker? _ticker;
-  Duration _lastUpdate = Duration.zero;
-  Duration _frameInterval = Duration.zero;
 
-  void _syncTicker() {
-    if (widget.fps == 0.0) {
-      _ticker?.dispose();
-      _ticker = null;
-      _lastUpdate = Duration.zero;
-      return;
-    }
-    _frameInterval = Duration(microseconds: (1000000 / widget.fps).round());
-    if (_ticker != null) return;
-    _lastUpdate = Duration.zero;
-    _ticker = createTicker((elapsed) {
-      if (elapsed - _lastUpdate < _frameInterval) return;
-      _lastUpdate = elapsed;
-      _seed.value++;
-    })..start();
+  @override
+  EcBackdropController? get backdropController => widget.controller;
+
+  @override
+  bool get backdropAutoStart => widget.autoStart;
+
+  @override
+  bool get backdropHasActiveRate => widget.fps > 0.0;
+
+  @override
+  void onBackdropTick(double dt) {
+    final interval = 1.0 / widget.fps;
+    _accum += dt;
+    if (_accum < interval) return;
+    _accum %= interval;
+    _seed.value++;
+  }
+
+  @override
+  void onBackdropReset() {
+    _accum = 0.0;
+    _seed.value = 0;
   }
 
   @override
   void initState() {
     super.initState();
-    _syncTicker();
+    initBackdropPlayback();
   }
 
   @override
   void didUpdateWidget(covariant EcTvNoiseBackdrop oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.fps != widget.fps) {
-      _syncTicker();
-    }
+    updateBackdropPlayback(
+      oldController: oldWidget.controller,
+      oldAutoStart: oldWidget.autoStart,
+      rateChanged: oldWidget.fps != widget.fps,
+    );
   }
 
   @override
   void dispose() {
-    _ticker?.dispose();
+    disposeBackdropPlayback();
     _seed.dispose();
     super.dispose();
   }

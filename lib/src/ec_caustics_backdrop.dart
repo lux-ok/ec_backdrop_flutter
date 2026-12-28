@@ -4,10 +4,10 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
+import 'ec_backdrop_controller.dart';
 
 /// Shimmering underwater Voronoi caustics light-web backdrop rendered in a
 /// single GPU `canvas.drawVertices` call.
@@ -62,6 +62,15 @@ class const EcCausticsBackdrop({
   /// Deterministic random seed for cell anchor positions and orbit phases.
   /// Defaults to `83`.
   final int seed = 83,
+
+  /// Optional playback controller for imperative [EcBackdropController.start],
+  /// [EcBackdropController.pause], [EcBackdropController.stop], and
+  /// [EcBackdropController.restart] control. Defaults to `null`.
+  final EcBackdropController? controller,
+
+  /// Whether animation starts automatically when mounted. Ignored if
+  /// [controller] already has an explicit playback status. Defaults to `true`.
+  final bool autoStart = true,
 }) extends StatefulWidget implements EcBackdrop {
   this
     : assert(cellCount >= 3, 'cellCount must be at least 3.'),
@@ -74,35 +83,33 @@ class const EcCausticsBackdrop({
 }
 
 class _EcCausticsBackdropState extends State<EcCausticsBackdrop>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, EcBackdropTickerMixin {
   late final _CausticsSim _sim;
-  Ticker? _ticker;
-  Duration _lastElapsed = Duration.zero;
 
-  void _syncTicker() {
-    if (widget.speed == 0.0) {
-      _ticker?.dispose();
-      _ticker = null;
-      _lastElapsed = Duration.zero;
-      return;
-    }
-    if (_ticker != null) return;
-    _lastElapsed = Duration.zero;
-    _ticker = createTicker((elapsed) {
-      final dt = _lastElapsed == Duration.zero
-          ? (1.0 / 60.0)
-          : (elapsed - _lastElapsed).inMicroseconds / 1000000.0;
-      _lastElapsed = elapsed;
-      if (dt <= 0.0) return;
-      _sim.advance((dt > 0.05 ? 0.05 : dt) * widget.speed);
-    })..start();
+  @override
+  EcBackdropController? get backdropController => widget.controller;
+
+  @override
+  bool get backdropAutoStart => widget.autoStart;
+
+  @override
+  bool get backdropHasActiveRate => widget.speed > 0.0;
+
+  @override
+  void onBackdropTick(double dt) {
+    _sim.advance(dt * widget.speed);
+  }
+
+  @override
+  void onBackdropReset() {
+    _sim.reset(cellCount: widget.cellCount, seed: widget.seed);
   }
 
   @override
   void initState() {
     super.initState();
     _sim = _CausticsSim(cellCount: widget.cellCount, seed: widget.seed);
-    _syncTicker();
+    initBackdropPlayback();
   }
 
   @override
@@ -112,14 +119,16 @@ class _EcCausticsBackdropState extends State<EcCausticsBackdrop>
         oldWidget.seed != widget.seed) {
       _sim.reallocate(cellCount: widget.cellCount, seed: widget.seed);
     }
-    if (oldWidget.speed != widget.speed) {
-      _syncTicker();
-    }
+    updateBackdropPlayback(
+      oldController: oldWidget.controller,
+      oldAutoStart: oldWidget.autoStart,
+      rateChanged: oldWidget.speed != widget.speed,
+    );
   }
 
   @override
   void dispose() {
-    _ticker?.dispose();
+    disposeBackdropPlayback();
     _sim.dispose();
     super.dispose();
   }
@@ -190,6 +199,12 @@ class _CausticsSim extends ChangeNotifier {
   }
 
   void reallocate({required int cellCount, required int seed}) {
+    _initSeeds(cellCount, seed);
+    notifyListeners();
+  }
+
+  void reset({required int cellCount, required int seed}) {
+    time = 0.0;
     _initSeeds(cellCount, seed);
     notifyListeners();
   }

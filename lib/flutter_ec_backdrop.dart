@@ -10,6 +10,8 @@ library;
 
 export 'src/ec_aurora_backdrop.dart';
 export 'src/ec_backdrop.dart';
+export 'src/ec_backdrop_controller.dart'
+    show EcBackdropController, EcBackdropStatus;
 export 'src/ec_birds_backdrop.dart';
 export 'src/ec_blur_backdrop.dart';
 export 'src/ec_bokeh_backdrop.dart';
