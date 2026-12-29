@@ -46,6 +46,10 @@ class const EcGameOfLifeBackdrop({
   final Color trailColor = const Color(0x40059669),
 
   /// Initial fraction of living cells in `(0.0, 1.0)`. Defaults to `0.22`.
+  ///
+  /// Under `B3/S23` rules, values around `0.20`–`0.45` sustain the liveliest
+  /// evolution, while values above `0.55` rapidly die off on the first
+  /// generation due to overpopulation (`>= 4` live neighbors).
   final double density = 0.22,
 
   /// Number of cellular automaton generations per second. Set to `0.0` to

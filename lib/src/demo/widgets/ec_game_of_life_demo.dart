@@ -85,8 +85,9 @@ class const EcGameOfLifeSettings({
             label: 'density',
             value: density,
             min: 0.05,
-            max: 0.9,
+            max: 0.55,
             decimals: 2,
+            debounce: kEcDemoMeshDebounce,
             onChanged: onDensityChanged,
           ),
           EcDemoSlider(
