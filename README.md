@@ -167,10 +167,12 @@ Stack(
 
 ## Running the Example Locally
 
+The example gallery is configured for all 6 Flutter platforms (Android, iOS, macOS, Windows, Linux, and Web):
+
 ```bash
 cd example
 flutter pub get
-flutter run -d chrome
+flutter run          # or specify a target: -d chrome, -d linux, -d macos, -d windows
 ```
 
 ---
