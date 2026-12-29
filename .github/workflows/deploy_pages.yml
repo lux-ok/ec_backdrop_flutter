@@ -31,16 +31,16 @@ jobs:
       - name: Install dependencies
         run: |
           flutter pub get
-          flutter pub get --directory example
+          flutter pub get --directory demo
 
       - name: Build web demo
-        working-directory: example
+        working-directory: demo
         run: flutter build web --release --pwa-strategy=none --base-href "/flutter_ec_backdrop/"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: example/build/web
+          path: demo/build/web
 
   deploy:
     needs: build

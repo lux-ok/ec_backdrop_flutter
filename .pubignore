@@ -1,7 +1,9 @@
-# Internal planning notes excluded from pub.dev archive
+# Internal planning notes & standalone demo app excluded from pub.dev archive
 doc/todo.md
+/demo/
 
 # Local build & generated doc outputs
 build/
 example/build/
+example/pubspec.lock
 doc/api/

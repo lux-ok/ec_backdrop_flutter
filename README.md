@@ -165,15 +165,17 @@ Stack(
 
 ---
 
-## Running the Example Locally
+## Running the Interactive Demo Locally
 
-The example gallery is configured for all 6 Flutter platforms (Android, iOS, macOS, Windows, Linux, and Web):
+The full 28-backdrop interactive gallery lives in `demo/` and is configured for all 6 Flutter platforms (Android, iOS, macOS, Windows, Linux, and Web):
 
 ```bash
-cd example
+cd demo
 flutter pub get
 flutter run          # or specify a target: -d chrome, -d linux, -d macos, -d windows
 ```
+
+For a minimal pure-Dart `pub.dev` snippet (`EcBackdrop.birds` + optional `EcBackdropController` lifecycle management), see [`example/lib/main.dart`](example/lib/main.dart).
 
 ---
 

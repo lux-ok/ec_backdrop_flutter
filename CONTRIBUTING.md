@@ -35,9 +35,10 @@ Key non-negotiables:
 Run these locally before opening a PR (matches `.github/workflows/ci.yml`):
 
 ```bash
-dart format --output=none --set-exit-if-changed lib/ test/ example/lib/ example/test/
+dart format --output=none --set-exit-if-changed lib/ test/ example/lib/ example/test/ demo/lib/ demo/test/
 flutter analyze
 flutter test
 (cd example && flutter analyze && flutter test)
+(cd demo && flutter analyze && flutter test)
 dart doc
 ```

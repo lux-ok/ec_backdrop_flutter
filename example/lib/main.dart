@@ -1,181 +1,105 @@
-import 'package:flutter_ec_backdrop/demo.dart';
 import 'package:flutter_ec_backdrop/flutter_ec_backdrop.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  runApp(const EcBackdropExampleApp());
+  runApp(const BirdsBackdropExampleApp());
 }
 
-/// Interactive gallery showcasing all 28 backdrops in `flutter_ec_backdrop`.
-class EcBackdropExampleApp extends StatelessWidget {
-  /// Creates the example application.
-  const EcBackdropExampleApp({super.key});
+/// Minimal `pub.dev` example showcasing [EcBackdrop.birds] with optional
+/// [EcBackdropController] playback control.
+///
+/// The `controller` parameter is **optional**. Omit it (`const EcBackdrop.birds()`)
+/// for a zero-boilerplate backdrop that starts animating automatically.
+///
+/// When you do pass a controller, manage its lifecycle in a [StatefulWidget]
+/// (`initState` / `dispose`, as shown below) or with a hook-based lifecycle
+/// package such as `flutter_hooks` (`HookWidget`).
+class BirdsBackdropExampleApp extends StatelessWidget {
+  /// Creates the example app.
+  const BirdsBackdropExampleApp({super.key});
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'flutter_ec_backdrop Demo',
+    title: 'flutter_ec_backdrop Example',
     debugShowCheckedModeBanner: false,
     theme: ThemeData.dark(useMaterial3: true),
-    home: const _BackdropGalleryPage(),
+    home: const _BirdsExamplePage(),
   );
 }
 
-class _BackdropGalleryPage extends StatefulWidget {
-  const _BackdropGalleryPage();
+class _BirdsExamplePage extends StatefulWidget {
+  const _BirdsExamplePage();
 
   @override
-  State<_BackdropGalleryPage> createState() => _BackdropGalleryPageState();
+  State<_BirdsExamplePage> createState() => _BirdsExamplePageState();
 }
 
-class _BackdropGalleryPageState extends State<_BackdropGalleryPage> {
-  final EcBackdropController _controller = EcBackdropController(
-    initialStatus: .running,
-  );
-  final Map<int, EcBackdropDemoModel> _models = {};
-  late final ValueNotifier<EcBackdropDemoModel> _activeDemo;
-  final ValueNotifier<EcDemoSurface> _surface = ValueNotifier(.dark);
-  final ValueNotifier<Color> _customColor = ValueNotifier(
-    const Color(0xFF0F172A),
-  );
-  final ValueNotifier<bool> _expanded = ValueNotifier(false);
-
-  EcBackdropDemoModel _modelFor(int index) => _models.putIfAbsent(
-    index,
-    () => kEcBackdropDemos[index].createModel(controller: _controller),
-  );
+class _BirdsExamplePageState extends State<_BirdsExamplePage> {
+  // Optional: omit `controller` if you do not need imperative playback control.
+  // In best practice, create and dispose it inside a StatefulWidget (or a
+  // HookWidget when using `flutter_hooks`).
+  late final EcBackdropController _controller;
 
   @override
   void initState() {
     super.initState();
-    _activeDemo = ValueNotifier(_modelFor(0));
+    _controller = EcBackdropController();
   }
 
   @override
   void dispose() {
-    _activeDemo.dispose();
-    _surface.dispose();
-    _customColor.dispose();
-    _expanded.dispose();
-    for (final model in _models.values) {
-      model.dispose();
-    }
     _controller.dispose();
     super.dispose();
   }
 
-  void _select(int index, {bool closeDrawer = false}) {
-    if (!kEcBackdropDemos[index].isStatic && !_controller.isRunning) {
-      _controller.start();
-    }
-    _activeDemo.value = _modelFor(index);
-    if (closeDrawer) {
-      Navigator.of(context).pop();
-    }
-  }
-
-  Widget _buildList({required bool closeDrawer}) {
-    final animatedCount = kEcBackdropDemos.where((d) => !d.isStatic).length;
-    final staticCount = kEcBackdropDemos.length - animatedCount;
-    return ValueListenableBuilder<EcBackdropDemoModel>(
-      valueListenable: _activeDemo,
-      builder: (context, activeModel, _) => ListView.builder(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        itemCount: kEcBackdropDemos.length + 2,
-        itemBuilder: (context, index) {
-          if (index == 0) {
-            return _SectionHeader(title: 'Animated ($animatedCount)');
-          }
-          if (index == animatedCount + 1) {
-            return _SectionHeader(title: 'Static ($staticCount)');
-          }
-          final demoIndex = index <= animatedCount ? index - 1 : index - 2;
-          final demo = kEcBackdropDemos[demoIndex];
-          final selected = demo.factoryName == activeModel.factoryName;
-          return ListTile(
-            dense: !closeDrawer,
-            selected: selected,
-            title: Text(demo.name),
-            onTap: () => _select(demoIndex, closeDrawer: closeDrawer),
-          );
-        },
-      ),
-    );
-  }
-
   @override
-  Widget build(BuildContext context) {
-    final frame = EcBackdropDemoFrame(
-      demo: _activeDemo,
-      surface: _surface,
-      customColor: _customColor,
-      expanded: _expanded,
-    );
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 720;
-        if (isWide) {
-          return Scaffold(
-            body: Row(
-              children: [
-                SizedBox(
-                  width: 220,
-                  child: Column(
-                    crossAxisAlignment: .stretch,
-                    children: [
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-                        child: Text(
-                          'flutter_ec_backdrop',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const Divider(height: 1),
-                      Expanded(child: _buildList(closeDrawer: false)),
-                    ],
-                  ),
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFF0B1120),
+    body: Stack(
+      fit: .expand,
+      children: [
+        EcBackdrop.birds(controller: _controller, birdCount: 28, speed: 1.0),
+        SafeArea(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: ListenableBuilder(
+                listenable: _controller,
+                builder: (context, _) => Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    FilledButton.tonal(
+                      onPressed: _controller.isRunning
+                          ? null
+                          : _controller.start,
+                      child: const Text('Start'),
+                    ),
+                    FilledButton.tonal(
+                      onPressed: _controller.isPaused
+                          ? null
+                          : _controller.pause,
+                      child: const Text('Pause'),
+                    ),
+                    FilledButton.tonal(
+                      onPressed: _controller.isStopped
+                          ? null
+                          : _controller.stop,
+                      child: const Text('Stop'),
+                    ),
+                    OutlinedButton(
+                      onPressed: _controller.restart,
+                      child: const Text('Restart'),
+                    ),
+                  ],
                 ),
-                const VerticalDivider(width: 1),
-                Expanded(child: frame),
-              ],
-            ),
-          );
-        }
-
-        return Scaffold(
-          appBar: AppBar(
-            title: ValueListenableBuilder<EcBackdropDemoModel>(
-              valueListenable: _activeDemo,
-              builder: (context, model, _) => Text(model.name),
+              ),
             ),
           ),
-          drawer: Drawer(child: SafeArea(child: _buildList(closeDrawer: true))),
-          body: frame,
-        );
-      },
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-    child: Text(
-      title,
-      style: const TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.6,
-        color: Color(0x99FFFFFF),
-      ),
+        ),
+      ],
     ),
   );
 }

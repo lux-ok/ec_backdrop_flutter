@@ -1,14 +1,9 @@
 # flutter_ec_backdrop Example
 
-Interactive gallery app showcasing all 28 procedural backdrops (25 animated + 3 static) from `flutter_ec_backdrop` across all 6 Flutter platforms (Android, iOS, macOS, Windows, Linux, and Web).
+Minimal example demonstrating `EcBackdrop.birds` with an optional
+`EcBackdropController` managed in a `StatefulWidget`.
 
-## Run Locally
-
-```bash
-flutter pub get
-flutter run          # or specify a target: -d chrome, -d linux, -d macos, -d windows
-```
-
-## Live Web Demo
+For the full 6-platform interactive gallery covering all 28 backdrops, see
+[`../demo`](../demo) or visit the live Web demo:
 
 https://lux-ok.github.io/flutter_ec_backdrop/
