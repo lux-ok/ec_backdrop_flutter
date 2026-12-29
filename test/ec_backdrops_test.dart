@@ -1,3 +1,6 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_ec_backdrop/flutter_ec_backdrop.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -193,6 +196,88 @@ void main() {
       );
       await tester.pumpAndSettle();
     });
+
+    testWidgets(
+      'autoReseed false stays dead while autoReseed true revives board with gliders',
+      (tester) async {
+        Future<int> countVisiblePixels(WidgetTester t) async {
+          final renderPaint = t.renderObject<RenderCustomPaint>(
+            find.byType(CustomPaint),
+          );
+          final size = renderPaint.size;
+          final recorder = ui.PictureRecorder();
+          final canvas = Canvas(recorder);
+          renderPaint.painter!.paint(canvas, size);
+          final picture = recorder.endRecording();
+          final image = picture.toImageSync(
+            size.width.toInt(),
+            size.height.toInt(),
+          );
+          picture.dispose();
+          final data = await t.runAsync(
+            () => image.toByteData(format: ui.ImageByteFormat.rawRgba),
+          );
+          image.dispose();
+          final bytes = data!.buffer.asUint8List();
+          var visible = 0;
+          for (var i = 3; i < bytes.length; i += 4) {
+            if (bytes[i] > 0) visible++;
+          }
+          return visible;
+        }
+
+        // Pure B3/S23 at high density dies off quickly and stays empty.
+        await tester.pumpWidget(
+          _wrap(
+            const EcBackdrop.gameOfLife(
+              key: ValueKey('pure'),
+              cellSize: 16.0,
+              density: 0.92,
+              stepRate: 10.0,
+              autoReseed: false,
+            ),
+          ),
+        );
+        for (var i = 0; i < 50; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(await countVisiblePixels(tester), 0);
+
+        // Toggle autoReseed dynamically via didUpdateWidget.
+        await tester.pumpWidget(
+          _wrap(
+            const EcBackdrop.gameOfLife(
+              key: ValueKey('pure'),
+              cellSize: 16.0,
+              density: 0.92,
+              stepRate: 10.0,
+              autoReseed: true,
+            ),
+          ),
+        );
+        for (var i = 0; i < 30; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(await countVisiblePixels(tester), greaterThan(0));
+
+        // Fresh mount with autoReseed true revives after overpopulation die-off.
+        await tester.pumpWidget(
+          _wrap(
+            const EcBackdrop.gameOfLife(
+              key: ValueKey('reseed'),
+              cellSize: 16.0,
+              density: 0.92,
+              stepRate: 10.0,
+              autoReseed: true,
+            ),
+          ),
+        );
+        for (var i = 0; i < 50; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(await countVisiblePixels(tester), greaterThan(0));
+      },
+    );
   });
 
   group('EcMetaballsBackdrop', () {

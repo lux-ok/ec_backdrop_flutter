@@ -120,7 +120,11 @@ class const EcLowPolySettings({
 /// Reactive demo model for [EcLowPolyBackdrop].
 class EcLowPolyDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcLowPolyDemoModel() : super(controller: EcBackdropController());
+  EcLowPolyDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   List<Color> _colors = _kDefColors;
   double _cellSize = 72.0;
@@ -143,6 +147,7 @@ class EcLowPolyDemoModel extends EcBackdropDemoModel {
     _speed = 0.6;
     _lightIntensity = 0.18;
     _seed = 53;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -167,6 +172,7 @@ class EcLowPolyDemoModel extends EcBackdropDemoModel {
     if (_seed != 53) {
       args['seed'] = '$_seed';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('lowPoly', args);
   }
 
@@ -179,6 +185,8 @@ class EcLowPolyDemoModel extends EcBackdropDemoModel {
     lightIntensity: _lightIntensity,
     seed: _seed,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

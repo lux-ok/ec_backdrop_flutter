@@ -134,7 +134,11 @@ class const EcLissajousSettings({
 /// Reactive demo model for [EcLissajousBackdrop].
 class EcLissajousDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcLissajousDemoModel() : super(controller: EcBackdropController());
+  EcLissajousDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   List<Color> _colors = _kDefColors;
   int _ribbonCount = 4;
@@ -159,6 +163,7 @@ class EcLissajousDemoModel extends EcBackdropDemoModel {
     _strokeWidth = 1.6;
     _speed = 0.45;
     _samples = 180;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -186,6 +191,7 @@ class EcLissajousDemoModel extends EcBackdropDemoModel {
     if (_samples != 180) {
       args['samples'] = '$_samples';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('lissajous', args);
   }
 
@@ -199,6 +205,8 @@ class EcLissajousDemoModel extends EcBackdropDemoModel {
     speed: _speed,
     samples: _samples,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

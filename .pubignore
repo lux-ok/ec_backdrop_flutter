@@ -1,7 +1,9 @@
-# Internal planning / marketing notes excluded from pub.dev archive
+# Internal planning notes & standalone demo app excluded from pub.dev archive
 doc/todo.md
-doc/ec_backdrop_selling_points.md
+/demo/
 
-# Local build outputs
+# Local build & generated doc outputs
 build/
 example/build/
+example/pubspec.lock
+doc/api/

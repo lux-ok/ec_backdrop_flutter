@@ -116,7 +116,11 @@ class const EcSnowSettings({
 /// Reactive demo model for [EcSnowBackdrop].
 class EcSnowDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcSnowDemoModel() : super(controller: EcBackdropController());
+  EcSnowDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   int _flakeCount = 80;
   Color _color = _kDefColor;
@@ -139,6 +143,7 @@ class EcSnowDemoModel extends EcBackdropDemoModel {
     _wind = 0.25;
     _maxRadius = 3.2;
     _seed = 13;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -163,6 +168,7 @@ class EcSnowDemoModel extends EcBackdropDemoModel {
     if (_seed != 13) {
       args['seed'] = '$_seed';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('snow', args);
   }
 
@@ -175,6 +181,8 @@ class EcSnowDemoModel extends EcBackdropDemoModel {
     maxRadius: _maxRadius,
     seed: _seed,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

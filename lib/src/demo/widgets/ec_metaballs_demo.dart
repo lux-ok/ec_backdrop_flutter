@@ -174,13 +174,17 @@ class const EcMetaballsSettings({
 /// Reactive demo model for [EcMetaballsBackdrop].
 class EcMetaballsDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcMetaballsDemoModel() : super(controller: EcBackdropController());
+  EcMetaballsDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   int _ballCount = 7;
   List<Color> _colors = _kDefColors;
   double _minRadius = 34.0;
   double _maxRadius = 66.0;
-  double _resolution = 18.0;
+  double _resolution = 10.0;
   double _threshold = 1.0;
   bool _filled = true;
   double _strokeWidth = 2.0;
@@ -199,12 +203,13 @@ class EcMetaballsDemoModel extends EcBackdropDemoModel {
     _colors = _kDefColors;
     _minRadius = 34.0;
     _maxRadius = 66.0;
-    _resolution = 18.0;
+    _resolution = 10.0;
     _threshold = 1.0;
     _filled = true;
     _strokeWidth = 2.0;
     _speed = 1.0;
     _seed = 71;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -223,7 +228,7 @@ class EcMetaballsDemoModel extends EcBackdropDemoModel {
     if (ecDoubleChanged(_maxRadius, 66.0)) {
       args['maxRadius'] = ecFmtDouble(_maxRadius, 2);
     }
-    if (ecDoubleChanged(_resolution, 18.0)) {
+    if (ecDoubleChanged(_resolution, 10.0)) {
       args['resolution'] = ecFmtDouble(_resolution, 2);
     }
     if (ecDoubleChanged(_threshold, 1.0)) {
@@ -241,6 +246,7 @@ class EcMetaballsDemoModel extends EcBackdropDemoModel {
     if (_seed != 71) {
       args['seed'] = '$_seed';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('metaballs', args);
   }
 
@@ -257,6 +263,8 @@ class EcMetaballsDemoModel extends EcBackdropDemoModel {
     speed: _speed,
     seed: _seed,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

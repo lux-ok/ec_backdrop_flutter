@@ -1,154 +1,66 @@
-import 'package:flutter_ec_backdrop/demo.dart';
+import 'package:flutter_ec_backdrop/flutter_ec_backdrop.dart';
 import 'package:flutter_ec_backdrop_example/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets(
-    'Desktop gallery preserves surface and expanded state when switching demos',
+    'BirdsBackdropExampleApp supports start, pause, stop, and restart',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1024, 720));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      await tester.pumpWidget(const EcBackdropExampleApp());
+      await tester.pumpWidget(const BirdsBackdropExampleApp());
       await tester.pump(const Duration(milliseconds: 50));
 
-      await tester.tap(find.byTooltip('Open settings'));
-      await tester.pump(const Duration(milliseconds: 32));
-      expect(find.text('const EcBackdrop.aurora()'), findsOneWidget);
-      expect(find.byType(EcBackdropControllerBar), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Surface: light'));
-      await tester.pump(const Duration(milliseconds: 32));
-
-      await tester.scrollUntilVisible(
-        find.text('Grid'),
-        300,
-        scrollable: find.byType(Scrollable).first,
+      expect(find.byType(EcBirdsBackdrop), findsOneWidget);
+      expect(find.byType(CustomPaint), findsWidgets);
+      final birdsPaint = find.descendant(
+        of: find.byType(EcBirdsBackdrop),
+        matching: find.byType(CustomPaint),
       );
-      await tester.tap(find.text('Grid'));
-      await tester.pump(const Duration(milliseconds: 32));
+      expect(birdsPaint, findsOneWidget);
 
-      expect(find.byTooltip('Close settings'), findsOneWidget);
-      expect(find.text('const EcBackdrop.grid()'), findsOneWidget);
-      expect(find.byType(EcBackdropControllerBar), findsNothing);
+      await tester.tap(find.text('Pause'));
+      await tester.pumpAndSettle();
+      expect(birdsPaint, findsOneWidget);
+
+      await tester.tap(find.text('Stop'));
+      await tester.pumpAndSettle();
+      expect(birdsPaint, findsNothing);
       expect(
-        find.byWidgetPredicate(
-          (w) => w is ColoredBox && w.color == const Color(0xFFF8FAFC),
-        ),
-        findsOneWidget,
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Stop'))
+            .onPressed,
+        isNull,
       );
-    },
-  );
-
-  testWidgets(
-    'Mobile gallery supports custom surface picker and preserves state across drawer switches',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      await tester.pumpWidget(const EcBackdropExampleApp());
-      await tester.pump(const Duration(milliseconds: 50));
-
-      await tester.tap(find.byTooltip('Open settings'));
-      await tester.pump(const Duration(milliseconds: 32));
-      expect(find.text('const EcBackdrop.aurora()'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Surface: custom'));
-      await tester.pump(const Duration(milliseconds: 32));
-      expect(find.byTooltip('Close color picker'), findsOneWidget);
-
-      tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-
-      final snowItem = find.descendant(
-        of: find.byType(Drawer),
-        matching: find.text('Snow'),
-      );
-      await tester.scrollUntilVisible(
-        snowItem,
-        300,
-        scrollable: find
-            .descendant(
-              of: find.byType(Drawer),
-              matching: find.byType(Scrollable),
+      expect(
+        tester
+            .widget<OutlinedButton>(
+              find.widgetWithText(OutlinedButton, 'Restart'),
             )
-            .first,
+            .onPressed,
+        isNull,
       );
-      await tester.ensureVisible(snowItem);
-      await tester.pump();
-      await tester.tap(snowItem);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
 
-      expect(
-        find.descendant(of: find.byType(AppBar), matching: find.text('Snow')),
-        findsOneWidget,
-      );
-      expect(find.byTooltip('Close settings'), findsOneWidget);
-      expect(find.text('const EcBackdrop.snow()'), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    'iPad rotation resizes EcBackdropDemoFrame and preserves open settings and surface',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(768, 1024));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
-      await tester.pumpWidget(const EcBackdropExampleApp());
+      await tester.tap(find.text('Start'));
       await tester.pump(const Duration(milliseconds: 50));
-
-      await tester.tap(find.byTooltip('Open settings'));
-      await tester.pump(const Duration(milliseconds: 32));
-      await tester.tap(find.byTooltip('Surface: light'));
-      await tester.pump(const Duration(milliseconds: 32));
-
+      expect(birdsPaint, findsOneWidget);
       expect(
-        tester.getSize(find.byType(EcBackdropDemoFrame)),
-        const Size(547, 1024),
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Stop'))
+            .onPressed,
+        isNotNull,
       );
-      expect(find.byTooltip('Close settings'), findsOneWidget);
-      expect(find.text('const EcBackdrop.aurora()'), findsOneWidget);
       expect(
-        find.byWidgetPredicate(
-          (w) => w is ColoredBox && w.color == const Color(0xFFF8FAFC),
-        ),
-        findsOneWidget,
+        tester
+            .widget<OutlinedButton>(
+              find.widgetWithText(OutlinedButton, 'Restart'),
+            )
+            .onPressed,
+        isNotNull,
       );
 
-      // Rotate to landscape (1024x768).
-      await tester.binding.setSurfaceSize(const Size(1024, 768));
+      await tester.tap(find.text('Restart'));
       await tester.pump(const Duration(milliseconds: 50));
-      expect(
-        tester.getSize(find.byType(EcBackdropDemoFrame)),
-        const Size(803, 768),
-      );
-      expect(find.byTooltip('Close settings'), findsOneWidget);
-      expect(find.text('const EcBackdrop.aurora()'), findsOneWidget);
-      expect(
-        find.byWidgetPredicate(
-          (w) => w is ColoredBox && w.color == const Color(0xFFF8FAFC),
-        ),
-        findsOneWidget,
-      );
-
-      // Rotate back to portrait (768x1024).
-      await tester.binding.setSurfaceSize(const Size(768, 1024));
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(
-        tester.getSize(find.byType(EcBackdropDemoFrame)),
-        const Size(547, 1024),
-      );
-      expect(find.byTooltip('Close settings'), findsOneWidget);
-      expect(find.text('const EcBackdrop.aurora()'), findsOneWidget);
-      expect(
-        find.byWidgetPredicate(
-          (w) => w is ColoredBox && w.color == const Color(0xFFF8FAFC),
-        ),
-        findsOneWidget,
-      );
+      expect(birdsPaint, findsOneWidget);
     },
   );
 }

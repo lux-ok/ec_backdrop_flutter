@@ -116,7 +116,11 @@ class const EcMatrixRainSettings({
 /// Reactive demo model for [EcMatrixRainBackdrop].
 class EcMatrixRainDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcMatrixRainDemoModel() : super(controller: EcBackdropController());
+  EcMatrixRainDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   Color _color = _kDefColor;
   double _opacity = 0.65;
@@ -139,6 +143,7 @@ class EcMatrixRainDemoModel extends EcBackdropDemoModel {
     _speed = 1.0;
     _strokeWidth = 2.0;
     _seed = 7;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -163,6 +168,7 @@ class EcMatrixRainDemoModel extends EcBackdropDemoModel {
     if (_seed != 7) {
       args['seed'] = '$_seed';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('matrixRain', args);
   }
 
@@ -175,6 +181,8 @@ class EcMatrixRainDemoModel extends EcBackdropDemoModel {
     strokeWidth: _strokeWidth,
     seed: _seed,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

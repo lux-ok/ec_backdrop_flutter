@@ -143,7 +143,11 @@ class const EcPlexusSettings({
 /// Reactive demo model for [EcPlexusBackdrop].
 class EcPlexusDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcPlexusDemoModel() : super(controller: EcBackdropController());
+  EcPlexusDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   int _nodeCount = 55;
   double _maxDistance = 110.0;
@@ -170,6 +174,7 @@ class EcPlexusDemoModel extends EcBackdropDemoModel {
     _strokeWidth = 1.0;
     _speed = 1.0;
     _seed = 41;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -200,6 +205,7 @@ class EcPlexusDemoModel extends EcBackdropDemoModel {
     if (_seed != 41) {
       args['seed'] = '$_seed';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('plexus', args);
   }
 
@@ -214,6 +220,8 @@ class EcPlexusDemoModel extends EcBackdropDemoModel {
     speed: _speed,
     seed: _seed,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

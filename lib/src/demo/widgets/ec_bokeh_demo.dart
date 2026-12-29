@@ -133,7 +133,11 @@ class const EcBokehSettings({
 /// Reactive demo model for [EcBokehBackdrop].
 class EcBokehDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcBokehDemoModel() : super(controller: EcBackdropController());
+  EcBokehDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   int _count = 24;
   List<Color> _colors = _kDefColors;
@@ -158,6 +162,7 @@ class EcBokehDemoModel extends EcBackdropDemoModel {
     _maxRadius = 56.0;
     _speed = 0.6;
     _seed = 101;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -185,6 +190,7 @@ class EcBokehDemoModel extends EcBackdropDemoModel {
     if (_seed != 101) {
       args['seed'] = '$_seed';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('bokeh', args);
   }
 
@@ -198,6 +204,8 @@ class EcBokehDemoModel extends EcBackdropDemoModel {
     speed: _speed,
     seed: _seed,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

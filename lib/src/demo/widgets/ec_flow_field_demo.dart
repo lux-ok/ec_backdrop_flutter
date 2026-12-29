@@ -135,7 +135,11 @@ class const EcFlowFieldSettings({
 /// Reactive demo model for [EcFlowFieldBackdrop].
 class EcFlowFieldDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcFlowFieldDemoModel() : super(controller: EcBackdropController());
+  EcFlowFieldDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   int _particleCount = 90;
   int _trailLength = 12;
@@ -160,6 +164,7 @@ class EcFlowFieldDemoModel extends EcBackdropDemoModel {
     _speed = 1.0;
     _noiseScale = 0.0035;
     _seed = 19;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -187,6 +192,7 @@ class EcFlowFieldDemoModel extends EcBackdropDemoModel {
     if (_seed != 19) {
       args['seed'] = '$_seed';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('flowField', args);
   }
 
@@ -200,6 +206,8 @@ class EcFlowFieldDemoModel extends EcBackdropDemoModel {
     noiseScale: _noiseScale,
     seed: _seed,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

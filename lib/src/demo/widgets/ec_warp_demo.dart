@@ -120,7 +120,11 @@ class const EcWarpSettings({
 /// Reactive demo model for [EcWarpBackdrop].
 class EcWarpDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcWarpDemoModel() : super(controller: EcBackdropController());
+  EcWarpDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   int _starCount = 110;
   List<Color> _colors = _kDefColors;
@@ -143,6 +147,7 @@ class EcWarpDemoModel extends EcBackdropDemoModel {
     _streakLength = 1.0;
     _strokeWidth = 1.5;
     _seed = 131;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -167,6 +172,7 @@ class EcWarpDemoModel extends EcBackdropDemoModel {
     if (_seed != 131) {
       args['seed'] = '$_seed';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('warp', args);
   }
 
@@ -179,6 +185,8 @@ class EcWarpDemoModel extends EcBackdropDemoModel {
     strokeWidth: _strokeWidth,
     seed: _seed,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

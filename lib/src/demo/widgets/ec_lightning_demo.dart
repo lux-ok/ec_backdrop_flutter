@@ -129,7 +129,11 @@ class const EcLightningSettings({
 /// Reactive demo model for [EcLightningBackdrop].
 class EcLightningDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcLightningDemoModel() : super(controller: EcBackdropController());
+  EcLightningDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   Color _color = _kDefColor;
   Color _coreColor = _kDefCoreColor;
@@ -154,6 +158,7 @@ class EcLightningDemoModel extends EcBackdropDemoModel {
     _strokeWidth = 2.0;
     _speed = 1.0;
     _seed = 113;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -181,6 +186,7 @@ class EcLightningDemoModel extends EcBackdropDemoModel {
     if (_seed != 113) {
       args['seed'] = '$_seed';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('lightning', args);
   }
 
@@ -194,6 +200,8 @@ class EcLightningDemoModel extends EcBackdropDemoModel {
     speed: _speed,
     seed: _seed,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

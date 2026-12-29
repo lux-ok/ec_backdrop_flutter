@@ -90,7 +90,11 @@ class const EcAuroraSettings({
 /// Reactive demo model for [EcAuroraBackdrop].
 class EcAuroraDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcAuroraDemoModel() : super(controller: EcBackdropController());
+  EcAuroraDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   List<Color> _colors = _kDefColors;
   double _opacity = 0.35;
@@ -109,6 +113,7 @@ class EcAuroraDemoModel extends EcBackdropDemoModel {
     _opacity = 0.35;
     _speed = 0.6;
     _blurSigma = 56.0;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -127,6 +132,7 @@ class EcAuroraDemoModel extends EcBackdropDemoModel {
     if (ecDoubleChanged(_blurSigma, 56.0)) {
       args['blurSigma'] = ecFmtDouble(_blurSigma, 2);
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('aurora', args);
   }
 
@@ -137,6 +143,8 @@ class EcAuroraDemoModel extends EcBackdropDemoModel {
     speed: _speed,
     blurSigma: _blurSigma,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

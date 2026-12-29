@@ -1,5 +1,5 @@
 name: flutter_ec_backdrop_example
-description: "Interactive gallery demo for flutter_ec_backdrop."
+description: "Minimal usage example for flutter_ec_backdrop."
 publish_to: 'none'
 version: 1.0.0+1
 

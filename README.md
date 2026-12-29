@@ -10,11 +10,11 @@ High-performance, zero-allocation procedural animated and static backdrops for F
 
 | Aurora | Birds |
 | :---: | :---: |
-| ![Aurora](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/aurora.png) | ![Birds](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/birds.png) |
+| ![Aurora](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/aurora.webp) | ![Birds](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/birds.webp) |
 
 | Metaballs | Interactive Demo Frame |
 | :---: | :---: |
-| ![Metaballs](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/metaballs.png) | ![Interactive Demo Frame](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/demo_panel.png) |
+| ![Metaballs](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/metaballs.webp) | ![Interactive Demo Frame](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/demo_panel.webp) |
 
 ---
 
@@ -65,9 +65,9 @@ High-performance, zero-allocation procedural animated and static backdrops for F
 
 | Widget | Factory | Visual Effect |
 | --- | --- | --- |
-| `EcBlurBackdrop` | `EcBackdrop.blur` | Frosted-glass `BackdropFilter` blur + optional tint |
+| `EcBlurBackdrop` | `EcBackdrop.blur` | Frosted-glass `BackdropFilter` blur + optional tint scrim |
 | `EcGridBackdrop` | `EcBackdrop.grid` | Crisp architectural / blueprint coordinate grid |
-| `EcVignetteBackdrop` | `EcBackdrop.vignette` | Soft radial edge darkening vignette |
+| `EcVignetteBackdrop` | `EcBackdrop.vignette` | Soft radial edge-darkening vignette scrim |
 
 ---
 
@@ -83,7 +83,7 @@ Or add it to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  flutter_ec_backdrop: ^0.9.0
+  flutter_ec_backdrop: ^0.9.1
 ```
 
 ### From Git (Fallback)
@@ -93,7 +93,7 @@ dependencies:
   flutter_ec_backdrop:
     git:
       url: https://github.com/lux-ok/flutter_ec_backdrop.git
-      ref: v0.9.0
+      ref: v0.9.1
 ```
 
 Then import the core library:
@@ -127,23 +127,33 @@ EcBackdrop.starfield(
 )
 ```
 
-### 2. Playback control (`EcBackdropController` & `autoStart`)
+### 2. Playback control (`EcBackdropController`, `autoStart`, & fades)
 
 ```dart
 final controller = EcBackdropController();
 
-// Start paused until needed:
+// Start hidden until needed (300ms fade-in/fade-out by default):
 EcSnowBackdrop(
   controller: controller,
   autoStart: false,
+  fadeInDuration: const Duration(milliseconds: 400),
+  fadeOutDuration: const Duration(milliseconds: 200),
 );
 
 // Control playback anytime:
-controller.start();
-controller.pause();
-controller.stop();    // pauses and resets simulation state
-controller.restart(); // resets and starts playing
+controller.start();   // Mounts (fading in if stopped) and plays
+controller.pause();   // Freezes at the current frame
+controller.stop();    // Fades out to transparent, unmounts, and resets
+controller.restart(); // Resets to frame 0 and starts playing
+
+// Observe status with fine-grained ValueListenableBuilder:
+ValueListenableBuilder<EcBackdropStatus>(
+  valueListenable: controller.statusListenable,
+  builder: (context, status, _) => Text(status.name),
+);
 ```
+
+To synchronize opacity with sibling widgets via an outer `AnimatedOpacity` or `FadeTransition`, pass `fadeInDuration: Duration.zero, fadeOutDuration: Duration.zero` so no internal `AnimationController` or `FadeTransition` is created. Call `controller.start()` when starting the outer fade-in, and call `controller.stop()` inside `onEnd` after the outer fade-out completes (optionally calling `controller.pause()` at fade-out start).
 
 Remember to call `controller.dispose()` in your `State.dispose()`.
 
@@ -161,13 +171,17 @@ Stack(
 
 ---
 
-## Running the Example Locally
+## Running the Interactive Demo Locally
+
+The full 28-backdrop interactive gallery lives in `demo/` and is configured for all 6 Flutter platforms (Android, iOS, macOS, Windows, Linux, and Web):
 
 ```bash
-cd example
+cd demo
 flutter pub get
-flutter run -d chrome
+flutter run          # or specify a target: -d chrome, -d linux, -d macos, -d windows
 ```
+
+For a minimal pure-Dart `pub.dev` snippet (`EcBackdrop.birds` + optional `EcBackdropController` lifecycle management), see [`example/lib/main.dart`](example/lib/main.dart).
 
 ---
 
@@ -183,6 +197,13 @@ const EcAuroraDemo()
 
 // Or host a single frame and swap models via kEcBackdropDemos / ValueNotifier:
 // EcBackdropDemoFrame(demo: activeDemoNotifier)
+
+// Or pick individual Material playback controls wired to your controller:
+// EcBackdropControllerBar(controller: controller)
+// EcBackdropPlayPauseButton(controller: controller)
+// EcBackdropStopButton(controller: controller)
+// EcBackdropRestartButton(controller: controller)
+// EcBackdropStatusIndicator(controller: controller)
 ```
 
 > **Note**: Importing `package:flutter_ec_backdrop/demo.dart` brings in `package:material_ui/material_ui.dart` for the interactive controls and settings panel. If you only import `package:flutter_ec_backdrop/flutter_ec_backdrop.dart`, your app stays completely free of Material UI.
@@ -193,6 +214,8 @@ const EcAuroraDemo()
 
 - **Direct commits to `main` are prohibited** (enforced by branch protection).
 - Please base all feature branches and Pull Requests on **`dev`**.
+- All new or refactored backdrops **must strictly follow the [EcBackdrop Design Guide](doc/ec_backdrop_design_guide.md)** (zero-allocation hot paths, `RepaintBoundary` isolation, idle `Ticker` disposal, zero Material or third-party dependencies in core, unified playback control, Dartdoc, demo widget, and tests).
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for the full contribution workflow, new-backdrop checklist, and pre-PR verification commands.
 - Before opening a PR, make sure `dart format`, `flutter analyze`, and `flutter test` pass with zero issues.
 
 ---

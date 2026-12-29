@@ -127,7 +127,11 @@ class const EcStarfieldSettings({
 /// Reactive demo model for [EcStarfieldBackdrop].
 class EcStarfieldDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcStarfieldDemoModel() : super(controller: EcBackdropController());
+  EcStarfieldDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   int _starCount = 90;
   Color _color = _kDefColor;
@@ -152,6 +156,7 @@ class EcStarfieldDemoModel extends EcBackdropDemoModel {
     _maxRadius = 2.0;
     _showGlint = true;
     _seed = 42;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -179,6 +184,7 @@ class EcStarfieldDemoModel extends EcBackdropDemoModel {
     if (_seed != 42) {
       args['seed'] = '$_seed';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('starfield', args);
   }
 
@@ -192,6 +198,8 @@ class EcStarfieldDemoModel extends EcBackdropDemoModel {
     showGlint: _showGlint,
     seed: _seed,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

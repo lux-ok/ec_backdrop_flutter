@@ -144,7 +144,11 @@ class const EcTopographicSettings({
 /// Reactive demo model for [EcTopographicBackdrop].
 class EcTopographicDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcTopographicDemoModel() : super(controller: EcBackdropController());
+  EcTopographicDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   Color _color = _kDefColor;
   Color _indexColor = _kDefIndexColor;
@@ -171,6 +175,7 @@ class EcTopographicDemoModel extends EcBackdropDemoModel {
     _strokeWidth = 1.0;
     _speed = 0.35;
     _seed = 97;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -201,6 +206,7 @@ class EcTopographicDemoModel extends EcBackdropDemoModel {
     if (_seed != 97) {
       args['seed'] = '$_seed';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('topographic', args);
   }
 
@@ -215,6 +221,8 @@ class EcTopographicDemoModel extends EcBackdropDemoModel {
     speed: _speed,
     seed: _seed,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override
