@@ -184,7 +184,7 @@ class EcMetaballsDemoModel extends EcBackdropDemoModel {
   List<Color> _colors = _kDefColors;
   double _minRadius = 34.0;
   double _maxRadius = 66.0;
-  double _resolution = 18.0;
+  double _resolution = 10.0;
   double _threshold = 1.0;
   bool _filled = true;
   double _strokeWidth = 2.0;
@@ -203,7 +203,7 @@ class EcMetaballsDemoModel extends EcBackdropDemoModel {
     _colors = _kDefColors;
     _minRadius = 34.0;
     _maxRadius = 66.0;
-    _resolution = 18.0;
+    _resolution = 10.0;
     _threshold = 1.0;
     _filled = true;
     _strokeWidth = 2.0;
@@ -228,7 +228,7 @@ class EcMetaballsDemoModel extends EcBackdropDemoModel {
     if (ecDoubleChanged(_maxRadius, 66.0)) {
       args['maxRadius'] = ecFmtDouble(_maxRadius, 2);
     }
-    if (ecDoubleChanged(_resolution, 18.0)) {
+    if (ecDoubleChanged(_resolution, 10.0)) {
       args['resolution'] = ecFmtDouble(_resolution, 2);
     }
     if (ecDoubleChanged(_threshold, 1.0)) {

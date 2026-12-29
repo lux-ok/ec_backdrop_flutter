@@ -57,8 +57,8 @@ class const EcMetaballsBackdrop({
 
   /// Marching Squares sampling cell size in logical pixels. Smaller values
   /// yield smoother silhouettes at slightly higher CPU cost. Must be `>= 6.0`.
-  /// Defaults to `18.0`.
-  final double resolution = 18.0,
+  /// Defaults to `10.0`.
+  final double resolution = 10.0,
 
   /// Iso-surface potential threshold. Higher values shrink blobs and tighten
   /// necks; lower values expand and merge them earlier. Defaults to `1.0`.
