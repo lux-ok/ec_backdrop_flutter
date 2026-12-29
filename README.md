@@ -83,7 +83,7 @@ Or add it to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  flutter_ec_backdrop: ^0.9.0
+  flutter_ec_backdrop: ^0.9.1
 ```
 
 ### From Git (Fallback)
@@ -93,7 +93,7 @@ dependencies:
   flutter_ec_backdrop:
     git:
       url: https://github.com/lux-ok/flutter_ec_backdrop.git
-      ref: v0.9.0
+      ref: v0.9.1
 ```
 
 Then import the core library:
