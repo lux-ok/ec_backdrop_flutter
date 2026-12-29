@@ -293,6 +293,49 @@ void main() {
         expect(find.textContaining('resolution:'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'animated demos expose fadeInDuration/fadeOutDuration sliders and static demos omit them',
+      (tester) async {
+        await tester.pumpWidget(_host(const EcSnowDemo(initialExpanded: true)));
+        await tester.pump(const Duration(milliseconds: 16));
+
+        expect(find.text('fadeInDuration'), findsOneWidget);
+        expect(find.text('fadeOutDuration'), findsOneWidget);
+        expect(find.text('300 ms'), findsNWidgets(2));
+        expect(find.text('const EcBackdrop.snow()'), findsOneWidget);
+
+        final fadeInSlider = find
+            .descendant(
+              of: find.ancestor(
+                of: find.text('fadeInDuration'),
+                matching: find.byType(EcDemoSlider),
+              ),
+              matching: find.byType(Slider),
+            )
+            .first;
+        await tester.ensureVisible(fadeInSlider);
+        await tester.pump();
+        await tester.drag(fadeInSlider, const Offset(-300, 0));
+        await tester.pump(const Duration(milliseconds: 32));
+
+        expect(
+          find.text('const EcBackdrop.snow(fadeInDuration: Duration.zero)'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byTooltip('Reset defaults'));
+        await tester.pump(const Duration(milliseconds: 32));
+        expect(find.text('const EcBackdrop.snow()'), findsOneWidget);
+        expect(find.text('300 ms'), findsNWidgets(2));
+
+        // Static demos omit fade sliders.
+        await tester.pumpWidget(_host(const EcGridDemo(initialExpanded: true)));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.text('fadeInDuration'), findsNothing);
+        expect(find.text('fadeOutDuration'), findsNothing);
+      },
+    );
   });
 
   group('All 28 demo widgets smoke and overflow matrix', () {

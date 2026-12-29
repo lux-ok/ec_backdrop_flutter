@@ -104,7 +104,11 @@ class const EcWaveSettings({
 /// Reactive demo model for [EcWaveBackdrop].
 class EcWaveDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcWaveDemoModel() : super(controller: EcBackdropController());
+  EcWaveDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   List<Color> _colors = _kDefColors;
   double _speed = 0.8;
@@ -125,6 +129,7 @@ class EcWaveDemoModel extends EcBackdropDemoModel {
     _amplitude = 26.0;
     _heightFactor = 0.45;
     _frequency = 1.5;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -146,6 +151,7 @@ class EcWaveDemoModel extends EcBackdropDemoModel {
     if (ecDoubleChanged(_frequency, 1.5)) {
       args['frequency'] = ecFmtDouble(_frequency, 2);
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('wave', args);
   }
 
@@ -157,6 +163,8 @@ class EcWaveDemoModel extends EcBackdropDemoModel {
     heightFactor: _heightFactor,
     frequency: _frequency,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

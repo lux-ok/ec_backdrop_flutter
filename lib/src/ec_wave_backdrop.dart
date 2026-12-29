@@ -66,6 +66,16 @@ class const EcWaveBackdrop({
   /// Whether animation starts automatically when mounted. Ignored if
   /// [controller] already has an explicit playback status. Defaults to `true`.
   final bool autoStart = true,
+
+  /// Duration of the opacity fade-in when transitioning from stopped to
+  /// visible. Non-positive values (including [Duration.zero]) disable fade-in.
+  /// Defaults to `Duration(milliseconds: 300)`.
+  final Duration fadeInDuration = const Duration(milliseconds: 300),
+
+  /// Duration of the opacity fade-out when transitioning from visible to
+  /// stopped. Non-positive values (including [Duration.zero]) disable fade-out.
+  /// Defaults to `Duration(milliseconds: 300)`.
+  final Duration fadeOutDuration = const Duration(milliseconds: 300),
 }) extends StatefulWidget implements EcBackdrop {
   this
     : assert(speed >= 0.0, 'speed must be non-negative.'),
@@ -92,6 +102,12 @@ class _EcWaveBackdropState extends State<EcWaveBackdrop>
 
   @override
   bool get backdropHasActiveRate => widget.speed > 0.0;
+
+  @override
+  Duration get backdropFadeInDuration => widget.fadeInDuration;
+
+  @override
+  Duration get backdropFadeOutDuration => widget.fadeOutDuration;
 
   @override
   void onBackdropTick(double dt) {
@@ -127,15 +143,17 @@ class _EcWaveBackdropState extends State<EcWaveBackdrop>
   }
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: ClipRect(
-      child: CustomPaint(
-        painter: _EcWavePainter(
-          time: _time,
-          colors: widget.colors,
-          amplitude: widget.amplitude,
-          heightFactor: widget.heightFactor,
-          frequency: widget.frequency,
+  Widget build(BuildContext context) => buildBackdropLayer(
+    () => RepaintBoundary(
+      child: ClipRect(
+        child: CustomPaint(
+          painter: _EcWavePainter(
+            time: _time,
+            colors: widget.colors,
+            amplitude: widget.amplitude,
+            heightFactor: widget.heightFactor,
+            frequency: widget.frequency,
+          ),
         ),
       ),
     ),

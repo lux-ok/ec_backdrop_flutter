@@ -151,4 +151,68 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'Shared controller auto-starts when switching to another animated effect after pause or stop',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1024, 720));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(const EcBackdropExampleApp());
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('running'), findsOneWidget);
+
+      // Pause Aurora, switch to Snow -> auto-starts.
+      await tester.tap(find.byTooltip('Pause'));
+      await tester.pumpAndSettle();
+      expect(find.text('paused'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Snow'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Snow'));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('running'), findsOneWidget);
+
+      // Stop Snow, switch back to Aurora -> auto-starts.
+      await tester.tap(find.byTooltip('Stop'));
+      await tester.pumpAndSettle();
+      expect(find.text('stopped'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Aurora'),
+        -300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Aurora'));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('running'), findsOneWidget);
+
+      // Stop Aurora -> switch to static Grid -> switch to Snow -> auto-starts.
+      await tester.tap(find.byTooltip('Stop'));
+      await tester.pumpAndSettle();
+      expect(find.text('stopped'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Grid'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Grid'));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(EcBackdropControllerBar), findsNothing);
+
+      await tester.scrollUntilVisible(
+        find.text('Snow'),
+        -300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Snow'));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(EcBackdropControllerBar), findsOneWidget);
+      expect(find.text('running'), findsOneWidget);
+    },
+  );
 }

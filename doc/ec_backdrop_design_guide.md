@@ -14,7 +14,9 @@ Every new or refactored `EcBackdrop` effect must comply with all rules below. PR
 ## 2. Idle Power Saving (Idle Mode)
 
 - Dispose the `Ticker` (`_ticker?.dispose(); _ticker = null;`) whenever all rate parameters are `0.0`, `autoStart` is `false`, or `pause()` / `stop()` is called via `EcBackdropController`.
-- Idle mode must still paint frame 0 (`pause()` keeps the current frame), and `tester.pumpAndSettle()` in widget tests must settle immediately.
+- `stopped` (`stop()` or `autoStart: false`) hides the backdrop (returns `const SizedBox.expand()`, skipping `RepaintBoundary` and `CustomPaint`), disposes the `Ticker`, and resets to frame 0 once any `fadeOutDuration` completes.
+- `paused` keeps the current frame visible with no active `Ticker`; `speed == 0.0` (while not stopped) renders static frame 0.
+- `tester.pumpAndSettle()` in widget tests must settle immediately when idle (or after fade-out completes).
 
 ## 3. Memory Layout & Zero-Allocation Hot Paths
 
@@ -41,7 +43,7 @@ Every new or refactored `EcBackdrop` effect must comply with all rules below. PR
 
 - **Dependency boundaries**: Core files (`lib/flutter_ec_backdrop.dart`, `lib/src/ec_*.dart`) may only import Dart SDK libraries and Flutter `widgets` / `foundation` / `scheduler` / `rendering` layers — never third-party packages, `package:material_ui/material_ui.dart`, or `package:flutter/material.dart`. Only `lib/demo.dart` and `lib/src/demo/` may import `package:material_ui/material_ui.dart`.
 - **Constructors & exports**: Use Dart 3 primary constructors (`class const EcXxxBackdrop(...) extends StatefulWidget implements EcBackdrop`, or `extends StatelessWidget implements EcBackdrop` for static effects), add an alphabetical `const factory EcBackdrop.xxx(...) = EcXxxBackdrop;` in `lib/src/ec_backdrop.dart`, and export the file alphabetically in `lib/flutter_ec_backdrop.dart`.
-- **Playback control**: Animated effects must accept optional `EcBackdropController? controller` and `bool autoStart = true`, and mix in `TickerProviderStateMixin, EcBackdropTickerMixin` (from `lib/src/ec_backdrop_controller.dart`) to centralize `Ticker` lifecycle, `dt` clamping, and reset handling outside hot loops.
+- **Playback control & optional fades**: Animated effects must accept optional `EcBackdropController? controller` and `bool autoStart = true`, mix in `TickerProviderStateMixin, EcBackdropTickerMixin` (from `lib/src/ec_backdrop_controller.dart`), and wrap their layer in `buildBackdropLayer(() => ...)` so `stopped` skips building `RepaintBoundary` and `CustomPaint`. Compatible `CustomPainter` effects expose `fadeInDuration` and `fadeOutDuration` (default `Duration(milliseconds: 300)`) backed by a lazily created `AnimationController` (zero allocation on mount and when durations are `Duration.zero`). Fade support is **not mandatory** for future effects that use `BackdropFilter` or background-interacting `BlendMode`.
 - **Transparent by default**: Default to a transparent background (except full-cover meshes such as `lowPoly`) so backdrops layer cleanly over any surface.
 - **Const-safe assertions**: Never call non-const getters (such as `colors.isNotEmpty`) inside `const` constructor `assert` clauses; handle empty palettes safely at runtime by skipping painting.
 - **Interactive demo**: Add `lib/src/demo/widgets/ec_<name>_demo.dart` (settings widget, `EcBackdropDemoModel`, and standalone `Ec<Name>Demo`), export it in `lib/demo.dart`, and register it in `kEcBackdropDemos` (`lib/src/demo/ec_backdrop_demo_catalog.dart`).

@@ -156,7 +156,11 @@ class const EcDnaHelixSettings({
 /// Reactive demo model for [EcDnaHelixBackdrop].
 class EcDnaHelixDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcDnaHelixDemoModel() : super(controller: EcBackdropController());
+  EcDnaHelixDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   Color _strandColorA = _kDefStrandColorA;
   Color _strandColorB = _kDefStrandColorB;
@@ -185,6 +189,7 @@ class EcDnaHelixDemoModel extends EcBackdropDemoModel {
     _nodeRadius = 4.2;
     _speed = 1.2;
     _axis = .vertical;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -218,6 +223,7 @@ class EcDnaHelixDemoModel extends EcBackdropDemoModel {
     if (_axis != .vertical) {
       args['axis'] = '.${_axis.name}';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('dnaHelix', args);
   }
 
@@ -233,6 +239,8 @@ class EcDnaHelixDemoModel extends EcBackdropDemoModel {
     speed: _speed,
     axis: _axis,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

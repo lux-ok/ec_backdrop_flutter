@@ -137,7 +137,11 @@ class const EcTvNoiseSettings({
 /// Reactive demo model for [EcTvNoiseBackdrop].
 class EcTvNoiseDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcTvNoiseDemoModel() : super(controller: EcBackdropController());
+  EcTvNoiseDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   double _fps = 20.0;
   double _density = 1.0;
@@ -164,6 +168,7 @@ class EcTvNoiseDemoModel extends EcBackdropDemoModel {
     _scanlineColor = _kDefScanlineColor;
     _scanlineSpacing = 3.0;
     _showScanlines = true;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -194,6 +199,7 @@ class EcTvNoiseDemoModel extends EcBackdropDemoModel {
     if (_showScanlines != true) {
       args['showScanlines'] = '$_showScanlines';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('tvNoise', args);
   }
 
@@ -208,6 +214,8 @@ class EcTvNoiseDemoModel extends EcBackdropDemoModel {
     scanlineSpacing: _scanlineSpacing,
     showScanlines: _showScanlines,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

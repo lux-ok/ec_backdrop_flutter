@@ -143,7 +143,11 @@ class const EcGameOfLifeSettings({
 /// Reactive demo model for [EcGameOfLifeBackdrop].
 class EcGameOfLifeDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcGameOfLifeDemoModel() : super(controller: EcBackdropController());
+  EcGameOfLifeDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   double _cellSize = 14.0;
   Color _aliveColor = _kDefAliveColor;
@@ -170,6 +174,7 @@ class EcGameOfLifeDemoModel extends EcBackdropDemoModel {
     _cellPadding = 1.5;
     _borderRadius = 2.5;
     _seed = 61;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -200,6 +205,7 @@ class EcGameOfLifeDemoModel extends EcBackdropDemoModel {
     if (_seed != 61) {
       args['seed'] = '$_seed';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('gameOfLife', args);
   }
 
@@ -214,6 +220,8 @@ class EcGameOfLifeDemoModel extends EcBackdropDemoModel {
     borderRadius: _borderRadius,
     seed: _seed,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

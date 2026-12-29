@@ -140,7 +140,11 @@ class const EcRainSettings({
 /// Reactive demo model for [EcRainBackdrop].
 class EcRainDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcRainDemoModel() : super(controller: EcBackdropController());
+  EcRainDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   int _dropCount = 95;
   Color _color = _kDefColor;
@@ -167,6 +171,7 @@ class EcRainDemoModel extends EcBackdropDemoModel {
     _strokeWidth = 1.2;
     _showSplashes = true;
     _seed = 109;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -197,6 +202,7 @@ class EcRainDemoModel extends EcBackdropDemoModel {
     if (_seed != 109) {
       args['seed'] = '$_seed';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('rain', args);
   }
 
@@ -211,6 +217,8 @@ class EcRainDemoModel extends EcBackdropDemoModel {
     showSplashes: _showSplashes,
     seed: _seed,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

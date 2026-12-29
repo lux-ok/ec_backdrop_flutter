@@ -1,4 +1,5 @@
 import 'package:flutter_ec_backdrop/demo.dart';
+import 'package:flutter_ec_backdrop/flutter_ec_backdrop.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -27,6 +28,9 @@ class _BackdropGalleryPage extends StatefulWidget {
 }
 
 class _BackdropGalleryPageState extends State<_BackdropGalleryPage> {
+  final EcBackdropController _controller = EcBackdropController(
+    initialStatus: .running,
+  );
   final Map<int, EcBackdropDemoModel> _models = {};
   late final ValueNotifier<EcBackdropDemoModel> _activeDemo;
   final ValueNotifier<EcDemoSurface> _surface = ValueNotifier(.dark);
@@ -35,8 +39,10 @@ class _BackdropGalleryPageState extends State<_BackdropGalleryPage> {
   );
   final ValueNotifier<bool> _expanded = ValueNotifier(false);
 
-  EcBackdropDemoModel _modelFor(int index) =>
-      _models.putIfAbsent(index, kEcBackdropDemos[index].createModel);
+  EcBackdropDemoModel _modelFor(int index) => _models.putIfAbsent(
+    index,
+    () => kEcBackdropDemos[index].createModel(controller: _controller),
+  );
 
   @override
   void initState() {
@@ -53,10 +59,14 @@ class _BackdropGalleryPageState extends State<_BackdropGalleryPage> {
     for (final model in _models.values) {
       model.dispose();
     }
+    _controller.dispose();
     super.dispose();
   }
 
   void _select(int index, {bool closeDrawer = false}) {
+    if (!kEcBackdropDemos[index].isStatic && !_controller.isRunning) {
+      _controller.start();
+    }
     _activeDemo.value = _modelFor(index);
     if (closeDrawer) {
       Navigator.of(context).pop();

@@ -130,7 +130,11 @@ class const EcCausticsSettings({
 /// Reactive demo model for [EcCausticsBackdrop].
 class EcCausticsDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcCausticsDemoModel() : super(controller: EcBackdropController());
+  EcCausticsDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   int _cellCount = 18;
   Color _color = _kDefColor;
@@ -155,6 +159,7 @@ class EcCausticsDemoModel extends EcBackdropDemoModel {
     _speed = 0.7;
     _intensity = 1.0;
     _seed = 83;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -182,6 +187,7 @@ class EcCausticsDemoModel extends EcBackdropDemoModel {
     if (_seed != 83) {
       args['seed'] = '$_seed';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('caustics', args);
   }
 
@@ -195,6 +201,8 @@ class EcCausticsDemoModel extends EcBackdropDemoModel {
     intensity: _intensity,
     seed: _seed,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

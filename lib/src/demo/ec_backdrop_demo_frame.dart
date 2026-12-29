@@ -321,7 +321,60 @@ class _EcBackdropDemoFrameState extends State<EcBackdropDemoFrame> {
                                     Flexible(
                                       child: SingleChildScrollView(
                                         key: ValueKey(model),
-                                        child: model.buildSettings(context),
+                                        child: model.isStatic
+                                            ? model.buildSettings(context)
+                                            : Column(
+                                                mainAxisSize: .min,
+                                                crossAxisAlignment: .start,
+                                                children: [
+                                                  model.buildSettings(context),
+                                                  const SizedBox(height: 10),
+                                                  Wrap(
+                                                    spacing: 12,
+                                                    runSpacing: 10,
+                                                    crossAxisAlignment: .center,
+                                                    children: [
+                                                      EcDemoSlider(
+                                                        label: 'fadeInDuration',
+                                                        value: model
+                                                            .fadeInDuration
+                                                            .inMilliseconds
+                                                            .toDouble(),
+                                                        min: 0,
+                                                        max: 1000,
+                                                        divisions: 20,
+                                                        isInt: true,
+                                                        suffix: ' ms',
+                                                        onChanged: (v) =>
+                                                            model.fadeInDuration =
+                                                                Duration(
+                                                                  milliseconds:
+                                                                      v.round(),
+                                                                ),
+                                                      ),
+                                                      EcDemoSlider(
+                                                        label:
+                                                            'fadeOutDuration',
+                                                        value: model
+                                                            .fadeOutDuration
+                                                            .inMilliseconds
+                                                            .toDouble(),
+                                                        min: 0,
+                                                        max: 1000,
+                                                        divisions: 20,
+                                                        isInt: true,
+                                                        suffix: ' ms',
+                                                        onChanged: (v) =>
+                                                            model.fadeOutDuration =
+                                                                Duration(
+                                                                  milliseconds:
+                                                                      v.round(),
+                                                                ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
                                       ),
                                     ),
                                   ],

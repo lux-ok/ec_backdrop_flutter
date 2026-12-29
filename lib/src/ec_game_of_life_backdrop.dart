@@ -71,6 +71,16 @@ class const EcGameOfLifeBackdrop({
   /// Whether animation starts automatically when mounted. Ignored if
   /// [controller] already has an explicit playback status. Defaults to `true`.
   final bool autoStart = true,
+
+  /// Duration of the opacity fade-in when transitioning from stopped to
+  /// visible. Non-positive values (including [Duration.zero]) disable fade-in.
+  /// Defaults to `Duration(milliseconds: 300)`.
+  final Duration fadeInDuration = const Duration(milliseconds: 300),
+
+  /// Duration of the opacity fade-out when transitioning from visible to
+  /// stopped. Non-positive values (including [Duration.zero]) disable fade-out.
+  /// Defaults to `Duration(milliseconds: 300)`.
+  final Duration fadeOutDuration = const Duration(milliseconds: 300),
 }) extends StatefulWidget implements EcBackdrop {
   this
     : assert(cellSize >= 4.0, 'cellSize must be at least 4.0.'),
@@ -98,6 +108,12 @@ class _EcGameOfLifeBackdropState extends State<EcGameOfLifeBackdrop>
 
   @override
   bool get backdropHasActiveRate => widget.stepRate > 0.0;
+
+  @override
+  Duration get backdropFadeInDuration => widget.fadeInDuration;
+
+  @override
+  Duration get backdropFadeOutDuration => widget.fadeOutDuration;
 
   @override
   void onBackdropTick(double dt) {
@@ -139,16 +155,18 @@ class _EcGameOfLifeBackdropState extends State<EcGameOfLifeBackdrop>
   }
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: ClipRect(
-      child: CustomPaint(
-        painter: _EcGameOfLifePainter(
-          sim: _sim,
-          cellSize: widget.cellSize,
-          aliveColor: widget.aliveColor,
-          trailColor: widget.trailColor,
-          cellPadding: widget.cellPadding,
-          borderRadius: widget.borderRadius,
+  Widget build(BuildContext context) => buildBackdropLayer(
+    () => RepaintBoundary(
+      child: ClipRect(
+        child: CustomPaint(
+          painter: _EcGameOfLifePainter(
+            sim: _sim,
+            cellSize: widget.cellSize,
+            aliveColor: widget.aliveColor,
+            trailColor: widget.trailColor,
+            cellPadding: widget.cellPadding,
+            borderRadius: widget.borderRadius,
+          ),
         ),
       ),
     ),

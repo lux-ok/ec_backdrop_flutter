@@ -128,7 +128,11 @@ class const EcRadarSettings({
 /// Reactive demo model for [EcRadarBackdrop].
 class EcRadarDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcRadarDemoModel() : super(controller: EcBackdropController());
+  EcRadarDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   Color _color = _kDefColor;
   int _ringCount = 4;
@@ -153,6 +157,7 @@ class EcRadarDemoModel extends EcBackdropDemoModel {
     _speed = 1.1;
     _showCrosshair = true;
     _seed = 127;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -180,6 +185,7 @@ class EcRadarDemoModel extends EcBackdropDemoModel {
     if (_seed != 127) {
       args['seed'] = '$_seed';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('radar', args);
   }
 
@@ -193,6 +199,8 @@ class EcRadarDemoModel extends EcBackdropDemoModel {
     showCrosshair: _showCrosshair,
     seed: _seed,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

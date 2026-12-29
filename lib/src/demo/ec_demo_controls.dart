@@ -95,6 +95,10 @@ class const EcDemoSlider({
   /// Optional debounce interval before invoking [onChanged]. Defaults to `null`
   /// (immediate updates).
   final Duration? debounce,
+
+  /// Optional unit suffix appended to the displayed value readout (e.g.
+  /// `' ms'`). Defaults to `''`.
+  final String suffix = '',
 }) extends StatefulWidget {
   @override
   State<EcDemoSlider> createState() => _EcDemoSliderState();
@@ -169,7 +173,7 @@ class _EcDemoSliderState extends State<EcDemoSlider> {
                 ),
               ),
               Text(
-                text,
+                '$text${widget.suffix}',
                 style: TextStyle(
                   fontFamily: 'monospace',
                   fontSize: compact ? 12.5 : 11.5,
@@ -742,6 +746,11 @@ String ecFmtDouble(double v, [int maxDecimals = 4]) {
   }
   return s;
 }
+
+/// Formats a [Duration] literal as `Duration.zero` or `Duration(milliseconds: N)`.
+String ecFmtDuration(Duration d) => d == Duration.zero
+    ? 'Duration.zero'
+    : 'Duration(milliseconds: ${d.inMilliseconds})';
 
 /// Formats a [Color] literal as `Color(0xAARRGGBB)`.
 String ecFmtColor(Color c) {

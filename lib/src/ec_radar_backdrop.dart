@@ -68,6 +68,16 @@ class const EcRadarBackdrop({
   /// Whether animation starts automatically when mounted. Ignored if
   /// [controller] already has an explicit playback status. Defaults to `true`.
   final bool autoStart = true,
+
+  /// Duration of the opacity fade-in when transitioning from stopped to
+  /// visible. Non-positive values (including [Duration.zero]) disable fade-in.
+  /// Defaults to `Duration(milliseconds: 300)`.
+  final Duration fadeInDuration = const Duration(milliseconds: 300),
+
+  /// Duration of the opacity fade-out when transitioning from visible to
+  /// stopped. Non-positive values (including [Duration.zero]) disable fade-out.
+  /// Defaults to `Duration(milliseconds: 300)`.
+  final Duration fadeOutDuration = const Duration(milliseconds: 300),
 }) extends StatefulWidget implements EcBackdrop {
   this
     : assert(ringCount > 0, 'ringCount must be positive.'),
@@ -114,6 +124,12 @@ class _EcRadarBackdropState extends State<EcRadarBackdrop>
   bool get backdropHasActiveRate => widget.speed > 0.0;
 
   @override
+  Duration get backdropFadeInDuration => widget.fadeInDuration;
+
+  @override
+  Duration get backdropFadeOutDuration => widget.fadeOutDuration;
+
+  @override
   void onBackdropTick(double dt) {
     _angle.value = (_angle.value + dt * widget.speed) % (math.pi * 2.0);
   }
@@ -152,18 +168,20 @@ class _EcRadarBackdropState extends State<EcRadarBackdrop>
   }
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: ClipRect(
-      child: CustomPaint(
-        painter: _EcRadarPainter(
-          angle: _angle,
-          color: widget.color,
-          ringCount: widget.ringCount,
-          blipUnitX: _blipUnitX,
-          blipUnitY: _blipUnitY,
-          blipAngle: _blipAngle,
-          sweepAngle: widget.sweepAngle,
-          showCrosshair: widget.showCrosshair,
+  Widget build(BuildContext context) => buildBackdropLayer(
+    () => RepaintBoundary(
+      child: ClipRect(
+        child: CustomPaint(
+          painter: _EcRadarPainter(
+            angle: _angle,
+            color: widget.color,
+            ringCount: widget.ringCount,
+            blipUnitX: _blipUnitX,
+            blipUnitY: _blipUnitY,
+            blipAngle: _blipAngle,
+            sweepAngle: widget.sweepAngle,
+            showCrosshair: widget.showCrosshair,
+          ),
         ),
       ),
     ),

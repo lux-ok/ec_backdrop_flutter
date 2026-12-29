@@ -71,6 +71,16 @@ class const EcHalftoneBackdrop({
   /// Whether animation starts automatically when mounted. Ignored if
   /// [controller] already has an explicit playback status. Defaults to `true`.
   final bool autoStart = true,
+
+  /// Duration of the opacity fade-in when transitioning from stopped to
+  /// visible. Non-positive values (including [Duration.zero]) disable fade-in.
+  /// Defaults to `Duration(milliseconds: 300)`.
+  final Duration fadeInDuration = const Duration(milliseconds: 300),
+
+  /// Duration of the opacity fade-out when transitioning from visible to
+  /// stopped. Non-positive values (including [Duration.zero]) disable fade-out.
+  /// Defaults to `Duration(milliseconds: 300)`.
+  final Duration fadeOutDuration = const Duration(milliseconds: 300),
 }) extends StatefulWidget implements EcBackdrop {
   this
     : assert(spacing >= 6.0, 'spacing must be at least 6.0.'),
@@ -95,6 +105,12 @@ class _EcHalftoneBackdropState extends State<EcHalftoneBackdrop>
 
   @override
   bool get backdropHasActiveRate => widget.speed > 0.0;
+
+  @override
+  Duration get backdropFadeInDuration => widget.fadeInDuration;
+
+  @override
+  Duration get backdropFadeOutDuration => widget.fadeOutDuration;
 
   @override
   void onBackdropTick(double dt) {
@@ -130,17 +146,19 @@ class _EcHalftoneBackdropState extends State<EcHalftoneBackdrop>
   }
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: ClipRect(
-      child: CustomPaint(
-        painter: _EcHalftonePainter(
-          time: _time,
-          spacing: widget.spacing,
-          minRadius: widget.minRadius,
-          maxRadius: widget.maxRadius,
-          color: widget.color,
-          secondaryColor: widget.secondaryColor,
-          frequency: widget.frequency,
+  Widget build(BuildContext context) => buildBackdropLayer(
+    () => RepaintBoundary(
+      child: ClipRect(
+        child: CustomPaint(
+          painter: _EcHalftonePainter(
+            time: _time,
+            spacing: widget.spacing,
+            minRadius: widget.minRadius,
+            maxRadius: widget.maxRadius,
+            color: widget.color,
+            secondaryColor: widget.secondaryColor,
+            frequency: widget.frequency,
+          ),
         ),
       ),
     ),

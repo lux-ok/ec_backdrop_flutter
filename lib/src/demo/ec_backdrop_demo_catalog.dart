@@ -1,5 +1,6 @@
 // ec_backdrop_demo_catalog.dart
 
+import '../../flutter_ec_backdrop.dart';
 import 'ec_backdrop_demo_model.dart';
 import 'widgets/ec_aurora_demo.dart';
 import 'widgets/ec_birds_demo.dart';
@@ -186,18 +187,27 @@ const List<EcBackdropDemoDescriptor> kEcBackdropDemos = [
     name: 'Blur',
     factoryName: 'blur',
     isStatic: true,
-    createModel: EcBlurDemoModel.new,
+    createModel: _createBlurModel,
   ),
   EcBackdropDemoDescriptor(
     name: 'Grid',
     factoryName: 'grid',
     isStatic: true,
-    createModel: EcGridDemoModel.new,
+    createModel: _createGridModel,
   ),
   EcBackdropDemoDescriptor(
     name: 'Vignette',
     factoryName: 'vignette',
     isStatic: true,
-    createModel: EcVignetteDemoModel.new,
+    createModel: _createVignetteModel,
   ),
 ];
+
+EcBackdropDemoModel _createBlurModel({EcBackdropController? controller}) =>
+    EcBlurDemoModel();
+
+EcBackdropDemoModel _createGridModel({EcBackdropController? controller}) =>
+    EcGridDemoModel();
+
+EcBackdropDemoModel _createVignetteModel({EcBackdropController? controller}) =>
+    EcVignetteDemoModel();

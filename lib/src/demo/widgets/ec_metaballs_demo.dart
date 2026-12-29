@@ -174,7 +174,11 @@ class const EcMetaballsSettings({
 /// Reactive demo model for [EcMetaballsBackdrop].
 class EcMetaballsDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcMetaballsDemoModel() : super(controller: EcBackdropController());
+  EcMetaballsDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   int _ballCount = 7;
   List<Color> _colors = _kDefColors;
@@ -205,6 +209,7 @@ class EcMetaballsDemoModel extends EcBackdropDemoModel {
     _strokeWidth = 2.0;
     _speed = 1.0;
     _seed = 71;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -241,6 +246,7 @@ class EcMetaballsDemoModel extends EcBackdropDemoModel {
     if (_seed != 71) {
       args['seed'] = '$_seed';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('metaballs', args);
   }
 
@@ -257,6 +263,8 @@ class EcMetaballsDemoModel extends EcBackdropDemoModel {
     speed: _speed,
     seed: _seed,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

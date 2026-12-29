@@ -106,7 +106,11 @@ class const EcRippleSettings({
 /// Reactive demo model for [EcRippleBackdrop].
 class EcRippleDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcRippleDemoModel() : super(controller: EcBackdropController());
+  EcRippleDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   Color _color = _kDefColor;
   Alignment _center = Alignment.center;
@@ -129,6 +133,7 @@ class EcRippleDemoModel extends EcBackdropDemoModel {
     _strokeWidth = 1.5;
     _speed = 0.35;
     _fill = false;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -153,6 +158,7 @@ class EcRippleDemoModel extends EcBackdropDemoModel {
     if (_fill != false) {
       args['fill'] = '$_fill';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('ripple', args);
   }
 
@@ -165,6 +171,8 @@ class EcRippleDemoModel extends EcBackdropDemoModel {
     speed: _speed,
     fill: _fill,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

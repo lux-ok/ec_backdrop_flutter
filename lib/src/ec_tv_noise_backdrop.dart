@@ -73,6 +73,16 @@ class const EcTvNoiseBackdrop({
   /// Whether animation starts automatically when mounted. Ignored if
   /// [controller] already has an explicit playback status. Defaults to `true`.
   final bool autoStart = true,
+
+  /// Duration of the opacity fade-in when transitioning from stopped to
+  /// visible. Non-positive values (including [Duration.zero]) disable fade-in.
+  /// Defaults to `Duration(milliseconds: 300)`.
+  final Duration fadeInDuration = const Duration(milliseconds: 300),
+
+  /// Duration of the opacity fade-out when transitioning from visible to
+  /// stopped. Non-positive values (including [Duration.zero]) disable fade-out.
+  /// Defaults to `Duration(milliseconds: 300)`.
+  final Duration fadeOutDuration = const Duration(milliseconds: 300),
 }) extends StatefulWidget implements EcBackdrop {
   this
     : assert(fps >= 0.0, 'fps must be non-negative.'),
@@ -109,6 +119,12 @@ class _EcTvNoiseBackdropState extends State<EcTvNoiseBackdrop>
 
   @override
   bool get backdropHasActiveRate => widget.fps > 0.0;
+
+  @override
+  Duration get backdropFadeInDuration => widget.fadeInDuration;
+
+  @override
+  Duration get backdropFadeOutDuration => widget.fadeOutDuration;
 
   @override
   void onBackdropTick(double dt) {
@@ -149,19 +165,21 @@ class _EcTvNoiseBackdropState extends State<EcTvNoiseBackdrop>
   }
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: ClipRect(
-      child: CustomPaint(
-        painter: _EcTvNoisePainter(
-          seed: _seed,
-          buffers: _buffers,
-          density: widget.density,
-          pointSize: widget.pointSize,
-          brightColor: widget.brightColor,
-          dimColor: widget.dimColor,
-          scanlineColor: widget.scanlineColor,
-          scanlineSpacing: widget.scanlineSpacing,
-          showScanlines: widget.showScanlines,
+  Widget build(BuildContext context) => buildBackdropLayer(
+    () => RepaintBoundary(
+      child: ClipRect(
+        child: CustomPaint(
+          painter: _EcTvNoisePainter(
+            seed: _seed,
+            buffers: _buffers,
+            density: widget.density,
+            pointSize: widget.pointSize,
+            brightColor: widget.brightColor,
+            dimColor: widget.dimColor,
+            scanlineColor: widget.scanlineColor,
+            scanlineSpacing: widget.scanlineSpacing,
+            showScanlines: widget.showScanlines,
+          ),
         ),
       ),
     ),

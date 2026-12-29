@@ -6,8 +6,8 @@ import '../../flutter_ec_backdrop.dart';
 
 /// Touch-friendly playback control bar wired to an [EcBackdropController].
 ///
-/// Renders play (`start`), pause, stop (reset to frame 0), and restart buttons
-/// alongside the current [EcBackdropStatus] label.
+/// Renders play (`start`), pause, stop (fade out/hide and reset to frame 0),
+/// and restart buttons alongside the current [EcBackdropStatus] label.
 class const EcBackdropControllerBar({
   super.key,
 

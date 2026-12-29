@@ -136,7 +136,11 @@ class const EcPetalsSettings({
 /// Reactive demo model for [EcPetalsBackdrop].
 class EcPetalsDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcPetalsDemoModel() : super(controller: EcBackdropController());
+  EcPetalsDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   int _petalCount = 42;
   List<Color> _colors = _kDefColors;
@@ -161,6 +165,7 @@ class EcPetalsDemoModel extends EcBackdropDemoModel {
     _speed = 1.0;
     _wind = 0.45;
     _seed = 37;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -188,6 +193,7 @@ class EcPetalsDemoModel extends EcBackdropDemoModel {
     if (_seed != 37) {
       args['seed'] = '$_seed';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('petals', args);
   }
 
@@ -201,6 +207,8 @@ class EcPetalsDemoModel extends EcBackdropDemoModel {
     wind: _wind,
     seed: _seed,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

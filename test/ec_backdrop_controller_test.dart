@@ -245,7 +245,188 @@ void main() {
 
       ctrl.pause();
       await tester.pumpAndSettle();
+      expect(find.byType(CustomPaint), findsOneWidget);
     });
+  });
+
+  group('Transparent stop and lazy opacity fade transitions', () {
+    testWidgets(
+      'autoStart false mounts hidden and autoStart true mounts without FadeTransition',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            const EcBackdrop.snow(key: ValueKey('hidden'), autoStart: false),
+          ),
+        );
+        expect(find.byType(CustomPaint), findsNothing);
+        expect(find.byType(FadeTransition), findsNothing);
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(
+          _wrap(
+            const EcBackdrop.snow(
+              key: ValueKey('visible'),
+              autoStart: true,
+              speed: 0.0,
+            ),
+          ),
+        );
+        expect(find.byType(CustomPaint), findsOneWidget);
+        expect(find.byType(FadeTransition), findsNothing);
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'fades in on start, freezes on pause, fades out and unmounts on stop',
+      (tester) async {
+        final ctrl = EcBackdropController();
+        addTearDown(ctrl.dispose);
+
+        await tester.pumpWidget(
+          _wrap(
+            EcBackdrop.aurora(
+              controller: ctrl,
+              autoStart: false,
+              fadeInDuration: const Duration(milliseconds: 200),
+              fadeOutDuration: const Duration(milliseconds: 400),
+            ),
+          ),
+        );
+        expect(find.byType(CustomPaint), findsNothing);
+        expect(find.byType(FadeTransition), findsNothing);
+
+        ctrl.start();
+        await tester.pump();
+        expect(find.byType(CustomPaint), findsOneWidget);
+        expect(find.byType(FadeTransition), findsOneWidget);
+        final fadeInWidget = tester.widget<FadeTransition>(
+          find.byType(FadeTransition),
+        );
+        expect(fadeInWidget.opacity.value, 0.0);
+
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(fadeInWidget.opacity.value, greaterThan(0.0));
+        expect(fadeInWidget.opacity.value, lessThan(1.0));
+
+        await tester.pump(const Duration(milliseconds: 120));
+        expect(fadeInWidget.opacity.value, 1.0);
+
+        ctrl.pause();
+        await tester.pumpAndSettle();
+        expect(find.byType(CustomPaint), findsOneWidget);
+
+        ctrl.stop();
+        await tester.pump();
+        expect(find.byType(CustomPaint), findsOneWidget);
+        expect(find.byType(FadeTransition), findsOneWidget);
+        final fadeOutWidget = tester.widget<FadeTransition>(
+          find.byType(FadeTransition),
+        );
+
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(fadeOutWidget.opacity.value, greaterThan(0.0));
+        expect(fadeOutWidget.opacity.value, lessThan(1.0));
+        expect(find.byType(CustomPaint), findsOneWidget);
+
+        await tester.pumpAndSettle();
+        expect(find.byType(CustomPaint), findsNothing);
+        expect(find.byType(FadeTransition), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'interrupting fade-out with start reverses smoothly without unmounting',
+      (tester) async {
+        final ctrl = EcBackdropController(initialStatus: .running);
+        addTearDown(ctrl.dispose);
+
+        await tester.pumpWidget(
+          _wrap(
+            EcBackdrop.wave(
+              controller: ctrl,
+              fadeInDuration: const Duration(milliseconds: 200),
+              fadeOutDuration: const Duration(milliseconds: 400),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 32));
+        expect(find.byType(CustomPaint), findsOneWidget);
+        expect(find.byType(FadeTransition), findsNothing);
+
+        ctrl.stop();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+        final fadeWidget = tester.widget<FadeTransition>(
+          find.byType(FadeTransition),
+        );
+        final midOpacity = fadeWidget.opacity.value;
+        expect(midOpacity, greaterThan(0.0));
+        expect(midOpacity, lessThan(1.0));
+        expect(find.byType(CustomPaint), findsOneWidget);
+
+        ctrl.start();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.byType(CustomPaint), findsOneWidget);
+        expect(fadeWidget.opacity.value, greaterThan(midOpacity));
+
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(fadeWidget.opacity.value, 1.0);
+        expect(find.byType(CustomPaint), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Duration.zero disables FadeTransition and negative durations clamp safely',
+      (tester) async {
+        final ctrl = EcBackdropController();
+        addTearDown(ctrl.dispose);
+
+        await tester.pumpWidget(
+          _wrap(
+            EcBackdrop.snow(
+              controller: ctrl,
+              autoStart: false,
+              fadeInDuration: Duration.zero,
+              fadeOutDuration: Duration.zero,
+            ),
+          ),
+        );
+        expect(find.byType(CustomPaint), findsNothing);
+
+        ctrl.start();
+        await tester.pump();
+        expect(find.byType(CustomPaint), findsOneWidget);
+        expect(find.byType(FadeTransition), findsNothing);
+
+        ctrl.stop();
+        await tester.pump();
+        expect(find.byType(CustomPaint), findsNothing);
+        expect(find.byType(FadeTransition), findsNothing);
+
+        // Negative durations clamp to Duration.zero without throwing.
+        await tester.pumpWidget(
+          _wrap(
+            EcBackdrop.snow(
+              controller: ctrl,
+              autoStart: false,
+              fadeInDuration: const Duration(milliseconds: -100),
+              fadeOutDuration: const Duration(milliseconds: -50),
+            ),
+          ),
+        );
+        ctrl.start();
+        await tester.pump();
+        expect(find.byType(CustomPaint), findsOneWidget);
+        expect(find.byType(FadeTransition), findsNothing);
+
+        ctrl.stop();
+        await tester.pump();
+        expect(find.byType(CustomPaint), findsNothing);
+        expect(find.byType(FadeTransition), findsNothing);
+      },
+    );
   });
 
   group('All 25 animated backdrops controller lifecycle matrix', () {
@@ -337,15 +518,30 @@ void main() {
             ),
           );
           expect(ctrl.isStopped, isTrue, reason: '$name should start stopped');
+          expect(
+            find.byType(CustomPaint),
+            findsNothing,
+            reason: '$name should mount hidden when stopped',
+          );
           await tester.pumpAndSettle();
 
           ctrl.start();
           expect(ctrl.isRunning, isTrue, reason: '$name should be running');
           await tester.pump(const Duration(milliseconds: 60));
+          expect(
+            find.byType(CustomPaint),
+            findsOneWidget,
+            reason: '$name should render when running',
+          );
 
           ctrl.pause();
           expect(ctrl.isPaused, isTrue, reason: '$name should be paused');
           await tester.pumpAndSettle();
+          expect(
+            find.byType(CustomPaint),
+            findsOneWidget,
+            reason: '$name should remain visible when paused',
+          );
 
           ctrl.start();
           await tester.pump(const Duration(milliseconds: 32));
@@ -353,13 +549,28 @@ void main() {
           ctrl.stop();
           expect(ctrl.isStopped, isTrue, reason: '$name should be stopped');
           await tester.pumpAndSettle();
+          expect(
+            find.byType(CustomPaint),
+            findsNothing,
+            reason: '$name should unmount after stop fade-out',
+          );
 
           ctrl.restart();
           expect(ctrl.isRunning, isTrue, reason: '$name should be running');
           await tester.pump(const Duration(milliseconds: 32));
+          expect(
+            find.byType(CustomPaint),
+            findsOneWidget,
+            reason: '$name should render after restart',
+          );
 
           ctrl.stop();
           await tester.pumpAndSettle();
+          expect(
+            find.byType(CustomPaint),
+            findsNothing,
+            reason: '$name should unmount after final stop fade-out',
+          );
 
           await tester.pumpWidget(const SizedBox.shrink());
           ctrl.dispose();

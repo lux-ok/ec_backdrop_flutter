@@ -134,7 +134,11 @@ class const EcFirefliesSettings({
 /// Reactive demo model for [EcFirefliesBackdrop].
 class EcFirefliesDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcFirefliesDemoModel() : super(controller: EcBackdropController());
+  EcFirefliesDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   int _count = 36;
   List<Color> _colors = _kDefColors;
@@ -159,6 +163,7 @@ class EcFirefliesDemoModel extends EcBackdropDemoModel {
     _speed = 1.0;
     _pulseSpeed = 1.6;
     _seed = 29;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -186,6 +191,7 @@ class EcFirefliesDemoModel extends EcBackdropDemoModel {
     if (_seed != 29) {
       args['seed'] = '$_seed';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('fireflies', args);
   }
 
@@ -199,6 +205,8 @@ class EcFirefliesDemoModel extends EcBackdropDemoModel {
     pulseSpeed: _pulseSpeed,
     seed: _seed,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

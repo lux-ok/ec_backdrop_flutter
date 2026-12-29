@@ -14,7 +14,9 @@
 ## 2. 靜止省電（Idle Mode）
 
 - 當所有速率參數為 `0.0`、`autoStart` 為 `false`，或透過 `EcBackdropController` 呼叫 `pause()` / `stop()` 時，必須停用並釋放 `Ticker`（`_ticker?.dispose(); _ticker = null;`）。
-- 靜止狀態須正常繪製第 0 幀（`pause()` 則保留當前幀），且 Widget test 中 `tester.pumpAndSettle()` 必須立即結束。
+- `stopped`（`stop()` 或 `autoStart: false`）須隱藏背景（回傳 `const SizedBox.expand()`，跳過 `RepaintBoundary` 與 `CustomPaint`）、釋放 `Ticker`，並在任何 `fadeOutDuration` 完成後重置至第 0 幀。
+- `paused` 保留當前幀並停用 `Ticker`；`speed == 0.0`（非 stopped 狀態）則靜態繪製第 0 幀。
+- Widget test 中 `tester.pumpAndSettle()` 必須立即結束（或於淡出結束後立即結束）。
 
 ## 3. 記憶體與熱迴圈零配置
 
@@ -41,7 +43,7 @@
 
 - **依賴邊界**：核心套件（`lib/flutter_ec_backdrop.dart`、`lib/src/ec_*.dart`）僅能依賴 Dart SDK 與 Flutter `widgets` / `foundation` / `scheduler` / `rendering` 層，嚴禁引入任何第三方套件、`package:material_ui/material_ui.dart` 或 `package:flutter/material.dart`；只有 `lib/demo.dart` 與 `lib/src/demo/` 可引入 `package:material_ui/material_ui.dart`。
 - **建構子與匯出**：使用 Dart 3 primary constructor `class const EcXxxBackdrop(...) extends StatefulWidget implements EcBackdrop`（靜態特效使用 `extends StatelessWidget implements EcBackdrop`），在 `lib/src/ec_backdrop.dart` 依字母順序補上 `const factory EcBackdrop.xxx(...) = EcXxxBackdrop;`，並依字母順序匯出至 `lib/flutter_ec_backdrop.dart`。
-- **播放控制**：所有動態特效須接受可選的 `EcBackdropController? controller` 與 `bool autoStart = true`，並混入 `TickerProviderStateMixin, EcBackdropTickerMixin` 統一管理 `Ticker` 生命週期與重置（不進每幀熱迴圈）。
+- **播放控制與可選淡入淡出**：所有動態特效須接受可選的 `EcBackdropController? controller` 與 `bool autoStart = true`，混入 `TickerProviderStateMixin, EcBackdropTickerMixin`，並以 `buildBackdropLayer(() => ...)` 包覆繪圖層，使 `stopped` 狀態跳過 `RepaintBoundary` 與 `CustomPaint`。相容的 `CustomPainter` 特效可暴露 `fadeInDuration` 與 `fadeOutDuration`（預設 `Duration(milliseconds: 300)`），由延遲建立的 `AnimationController` 驅動（掛載時與設為 `Duration.zero` 時零配置）。未來若新增使用 `BackdropFilter` 或與底圖混色 `BlendMode` 的特效，**不強制**支援 fade。
 - **預設透明**：除全覆蓋網格（如 `lowPoly`）外，預設背景為透明，方便疊加於任意背景之上。
 - **安全 `const` 斷言**：禁止在 `const` 建構子 `assert` 呼叫非 const 屬性（如 `colors.isNotEmpty`）；空色盤於執行期安全略過。
 - **互動 Demo**：新增特效須於 `lib/src/demo/widgets/ec_<name>_demo.dart` 補上互動示範與設定模型，匯出至 `lib/demo.dart`，並註冊至 `kEcBackdropDemos`（`lib/src/demo/ec_backdrop_demo_catalog.dart`）。

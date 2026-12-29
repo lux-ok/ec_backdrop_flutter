@@ -127,7 +127,11 @@ class const EcHalftoneSettings({
 /// Reactive demo model for [EcHalftoneBackdrop].
 class EcHalftoneDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcHalftoneDemoModel() : super(controller: EcBackdropController());
+  EcHalftoneDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   double _spacing = 18.0;
   double _minRadius = 1.0;
@@ -152,6 +156,7 @@ class EcHalftoneDemoModel extends EcBackdropDemoModel {
     _secondaryColor = _kDefSecondaryColor;
     _speed = 1.2;
     _frequency = 0.022;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -179,6 +184,7 @@ class EcHalftoneDemoModel extends EcBackdropDemoModel {
     if (ecDoubleChanged(_frequency, 0.022)) {
       args['frequency'] = ecFmtDouble(_frequency, 3);
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('halftone', args);
   }
 
@@ -192,6 +198,8 @@ class EcHalftoneDemoModel extends EcBackdropDemoModel {
     speed: _speed,
     frequency: _frequency,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

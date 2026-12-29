@@ -205,7 +205,11 @@ class const EcBirdsSettings({
 /// Reactive demo model for [EcBirdsBackdrop].
 class EcBirdsDemoModel extends EcBackdropDemoModel {
   /// Creates a demo model with default parameter values.
-  EcBirdsDemoModel() : super(controller: EcBackdropController());
+  EcBirdsDemoModel({EcBackdropController? controller})
+    : super(
+        controller: controller ?? EcBackdropController(),
+        ownsController: controller == null,
+      );
 
   int _birdCount = 48;
   List<Color> _colors = _kDefColors;
@@ -240,6 +244,7 @@ class EcBirdsDemoModel extends EcBackdropDemoModel {
     _alignmentWeight = 1.0;
     _cohesionWeight = 0.85;
     _seed = 7;
+    resetFadeDurations();
     notifyListeners();
   }
 
@@ -282,6 +287,7 @@ class EcBirdsDemoModel extends EcBackdropDemoModel {
     if (_seed != 7) {
       args['seed'] = '$_seed';
     }
+    appendFadeCodeArgs(args);
     return ecFormatBackdropCode('birds', args);
   }
 
@@ -300,6 +306,8 @@ class EcBirdsDemoModel extends EcBackdropDemoModel {
     cohesionWeight: _cohesionWeight,
     seed: _seed,
     controller: controller,
+    fadeInDuration: fadeInDuration,
+    fadeOutDuration: fadeOutDuration,
   );
 
   @override

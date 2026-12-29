@@ -127,23 +127,27 @@ EcBackdrop.starfield(
 )
 ```
 
-### 2. Playback control (`EcBackdropController` & `autoStart`)
+### 2. Playback control (`EcBackdropController`, `autoStart`, & fades)
 
 ```dart
 final controller = EcBackdropController();
 
-// Start paused until needed:
+// Start hidden until needed (300ms fade-in/fade-out by default):
 EcSnowBackdrop(
   controller: controller,
   autoStart: false,
+  fadeInDuration: const Duration(milliseconds: 400),
+  fadeOutDuration: const Duration(milliseconds: 200),
 );
 
 // Control playback anytime:
-controller.start();
-controller.pause();
-controller.stop();    // pauses and resets simulation state
-controller.restart(); // resets and starts playing
+controller.start();   // Mounts (fading in if stopped) and plays
+controller.pause();   // Freezes at the current frame
+controller.stop();    // Fades out to transparent, unmounts, and resets
+controller.restart(); // Resets to frame 0 and starts playing
 ```
+
+To synchronize opacity with sibling widgets via an outer `AnimatedOpacity` or `FadeTransition`, pass `fadeInDuration: Duration.zero, fadeOutDuration: Duration.zero` so no internal `AnimationController` or `FadeTransition` is created. Call `controller.start()` when starting the outer fade-in, and call `controller.stop()` inside `onEnd` after the outer fade-out completes (optionally calling `controller.pause()` at fade-out start).
 
 Remember to call `controller.dispose()` in your `State.dispose()`.
 
