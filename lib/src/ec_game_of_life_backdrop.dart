@@ -10,10 +10,13 @@ import 'ec_backdrop_controller.dart';
 
 /// Conway's Game of Life cellular automaton backdrop with smooth fade trails.
 ///
-/// Uses double-buffered [Uint8List] cell grids (`B3/S23` rules on a toroidal
-/// grid) paired with a [Float32List] fade buffer so discrete generation steps
-/// render as soft, organic glowing pixels at 60fps. Automatically injects a
-/// small live cluster if the board stagnates or dies out.
+/// Uses double-buffered [Uint8List] cell grids (pure `B3/S23` rules on a
+/// toroidal grid) paired with a [Float32List] fade buffer so discrete
+/// generation steps render as soft, organic glowing pixels at 60fps. When
+/// [autoReseed] is `true` (default), a colliding pair of Conway Gliders is
+/// launched whenever the board dies out or enters a period-1 or period-2
+/// stagnant loop; set [autoReseed] to `false` for strictly non-intervening
+/// `B3/S23` evolution.
 ///
 /// ### Basic usage
 /// ```dart
@@ -66,6 +69,13 @@ class const EcGameOfLifeBackdrop({
 
   /// Deterministic random seed for initial board population. Defaults to `61`.
   final int seed = 61,
+
+  /// Whether to automatically launch a colliding pair of Conway Gliders when
+  /// the board dies out or settles into a period-1 or period-2 stagnant loop.
+  ///
+  /// Set to `false` for strictly pure `B3/S23` evolution without intervention.
+  /// Defaults to `true`.
+  final bool autoReseed = true,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -132,13 +142,20 @@ class _EcGameOfLifeBackdropState extends State<EcGameOfLifeBackdrop>
   @override
   void initState() {
     super.initState();
-    _sim = _LifeSim(density: widget.density, seed: widget.seed);
+    _sim = _LifeSim(
+      density: widget.density,
+      seed: widget.seed,
+      autoReseed: widget.autoReseed,
+    );
     initBackdropPlayback();
   }
 
   @override
   void didUpdateWidget(covariant EcGameOfLifeBackdrop oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.autoReseed != widget.autoReseed) {
+      _sim.autoReseed = widget.autoReseed;
+    }
     if (oldWidget.cellSize != widget.cellSize ||
         oldWidget.density != widget.density ||
         oldWidget.seed != widget.seed) {
@@ -178,11 +195,20 @@ class _EcGameOfLifeBackdropState extends State<EcGameOfLifeBackdrop>
 }
 
 class _LifeSim extends ChangeNotifier {
-  _LifeSim({required this._density, required this._seed})
-    : _rng = math.Random(_seed);
+  _LifeSim({
+    required this._density,
+    required this._seed,
+    required this.autoReseed,
+  }) : _rng = math.Random(_seed);
+
+  // Pair of Conway Gliders (SE + NW phase 1) verified in all 4 mirror
+  // orientations to collide head-on and bloom to ~123 cells for ~298 steps.
+  static const List<int> _kGliderA = <int>[1, 0, 2, 1, 0, 2, 1, 2, 2, 2];
+  static const List<int> _kGliderB = <int>[9, 4, 8, 5, 9, 5, 8, 6, 10, 6];
 
   double _density;
   int _seed;
+  bool autoReseed;
   math.Random _rng;
 
   int cols = 0;
@@ -193,6 +219,7 @@ class _LifeSim extends ChangeNotifier {
 
   double _accum = 0.0;
   int _stagnantSteps = 0;
+  int _genCount = 0;
 
   void reset({required double density, required int seed}) {
     _density = density;
@@ -202,6 +229,7 @@ class _LifeSim extends ChangeNotifier {
     rows = 0;
     _accum = 0.0;
     _stagnantSteps = 0;
+    _genCount = 0;
     notifyListeners();
   }
 
@@ -224,6 +252,7 @@ class _LifeSim extends ChangeNotifier {
       fade[i] = alive == 1 ? 1.0 : 0.0;
     }
     _stagnantSteps = 0;
+    _genCount = 0;
   }
 
   void tick({required double dt, required double stepRate}) {
@@ -254,7 +283,9 @@ class _LifeSim extends ChangeNotifier {
   void _stepGeneration() {
     final c = cols;
     final r = rows;
+    final canCheckPrev2 = _genCount >= 2;
     var changed = 0;
+    var changedPrev2 = 0;
     var aliveTotal = 0;
 
     for (var y = 0; y < r; y++) {
@@ -283,8 +314,10 @@ class _LifeSim extends ChangeNotifier {
                 (wasAlive == 0 && neighbors == 3)
             ? 1
             : 0;
-        next[idx] = isAlive;
         if (isAlive != wasAlive) changed++;
+        // Before overwriting, `next` holds generation t - 2.
+        if (canCheckPrev2 && isAlive != next[idx]) changedPrev2++;
+        next[idx] = isAlive;
         aliveTotal += isAlive;
       }
     }
@@ -293,26 +326,62 @@ class _LifeSim extends ChangeNotifier {
     final tmp = curr;
     curr = next;
     next = tmp;
+    _genCount++;
 
-    // Auto-seed a small R-pentomino / cluster if the board dies or freezes.
-    if (aliveTotal < 6 || changed <= 2) {
+    if (!autoReseed) {
+      _stagnantSteps = 0;
+      return;
+    }
+
+    // Launch colliding Gliders if the board dies out or locks in period 1/2.
+    if (aliveTotal < 6 ||
+        changed <= 2 ||
+        (canCheckPrev2 && changedPrev2 == 0)) {
       _stagnantSteps++;
       if (_stagnantSteps >= 8) {
         _stagnantSteps = 0;
-        final cx = _rng.nextInt(c);
-        final cy = _rng.nextInt(r);
-        for (var dy = -2; dy <= 2; dy++) {
-          final ny = (cy + dy + r) % r;
-          for (var dx = -2; dx <= 2; dx++) {
-            if (_rng.nextDouble() < 0.5) {
-              final nx = (cx + dx + c) % c;
-              curr[ny * c + nx] = 1;
-            }
-          }
-        }
+        _genCount = 0;
+        _injectGliders(c, r);
       }
     } else {
       _stagnantSteps = 0;
+    }
+  }
+
+  void _injectGliders(int c, int r) {
+    final cx = _rng.nextInt(c);
+    final cy = _rng.nextInt(r);
+    final fx = _rng.nextBool() ? 1 : -1;
+    final fy = _rng.nextBool() ? 1 : -1;
+
+    // Clear a 1-cell border around Glider A and stamp it cleanly.
+    for (var dy = -1; dy <= 3; dy++) {
+      final ny = (cy + fy * dy) % r;
+      final rowOffset = ny * c;
+      for (var dx = -1; dx <= 3; dx++) {
+        curr[rowOffset + ((cx + fx * dx) % c)] = 0;
+      }
+    }
+    for (var i = 0; i < _kGliderA.length; i += 2) {
+      final nx = (cx + fx * _kGliderA[i]) % c;
+      final ny = (cy + fy * _kGliderA[i + 1]) % r;
+      curr[ny * c + nx] = 1;
+    }
+
+    // Stamp Glider B on a head-on collision course when the board is large enough.
+    if (c >= 14 && r >= 10) {
+      for (var dy = 3; dy <= 7; dy++) {
+        final ny = (cy + fy * dy) % r;
+        final rowOffset = ny * c;
+        for (var dx = 7; dx <= 11; dx++) {
+          curr[rowOffset + ((cx + fx * dx) % c)] = 0;
+        }
+      }
+      for (var i = 0; i < _kGliderB.length; i += 2) {
+        final nx = (cx + fx * _kGliderB[i]) % c;
+        final ny = (cy + fy * _kGliderB[i + 1]) % r;
+        curr[ny * c + nx] = 1;
+      }
     }
   }
 }

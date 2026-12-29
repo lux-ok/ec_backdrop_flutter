@@ -200,6 +200,7 @@ abstract interface class EcBackdrop implements Widget {
     double cellPadding,
     double borderRadius,
     int seed,
+    bool autoReseed,
     EcBackdropController? controller,
     bool autoStart,
     Duration fadeInDuration,

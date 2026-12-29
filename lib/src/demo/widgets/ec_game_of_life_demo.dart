@@ -61,6 +61,12 @@ class const EcGameOfLifeSettings({
 
   /// Callback invoked when `seed` changes.
   required final ValueChanged<int> onSeedChanged,
+
+  /// Current value of `autoReseed`.
+  required final bool autoReseed,
+
+  /// Callback invoked when `autoReseed` changes.
+  required final ValueChanged<bool> onAutoReseedChanged,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
@@ -123,6 +129,11 @@ class const EcGameOfLifeSettings({
             isInt: true,
             onChanged: (v) => onSeedChanged(v.round()),
           ),
+          EcDemoSwitch(
+            label: 'autoReseed',
+            value: autoReseed,
+            onChanged: onAutoReseedChanged,
+          ),
         ],
       ),
       const SizedBox(height: 10),
@@ -158,6 +169,7 @@ class EcGameOfLifeDemoModel extends EcBackdropDemoModel {
   double _cellPadding = 1.5;
   double _borderRadius = 2.5;
   int _seed = 61;
+  bool _autoReseed = true;
 
   @override
   String get name => 'Game of Life';
@@ -175,6 +187,7 @@ class EcGameOfLifeDemoModel extends EcBackdropDemoModel {
     _cellPadding = 1.5;
     _borderRadius = 2.5;
     _seed = 61;
+    _autoReseed = true;
     resetFadeDurations();
     notifyListeners();
   }
@@ -206,6 +219,9 @@ class EcGameOfLifeDemoModel extends EcBackdropDemoModel {
     if (_seed != 61) {
       args['seed'] = '$_seed';
     }
+    if (!_autoReseed) {
+      args['autoReseed'] = 'false';
+    }
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('gameOfLife', args);
   }
@@ -220,6 +236,7 @@ class EcGameOfLifeDemoModel extends EcBackdropDemoModel {
     cellPadding: _cellPadding,
     borderRadius: _borderRadius,
     seed: _seed,
+    autoReseed: _autoReseed,
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
@@ -265,6 +282,11 @@ class EcGameOfLifeDemoModel extends EcBackdropDemoModel {
     seed: _seed,
     onSeedChanged: (v) {
       _seed = v;
+      notifyListeners();
+    },
+    autoReseed: _autoReseed,
+    onAutoReseedChanged: (v) {
+      _autoReseed = v;
       notifyListeners();
     },
   );
