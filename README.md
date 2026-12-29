@@ -6,7 +6,7 @@
 
 High-performance, zero-allocation procedural animated and static backdrops for Flutter — 28 ready-to-use visual effects built with pure `CustomPainter`, `RepaintBoundary` isolation, and unified playback control.
 
-### [Live Interactive Demo → https://lux-ok.github.io/flutter_ec_backdrop/](https://lux-ok.github.io/flutter_ec_backdrop/)
+### Live Interactive Demo → [lux-ok.github.io/flutter_ec_backdrop](https://lux-ok.github.io/flutter_ec_backdrop/)
 
 | Aurora | Birds |
 | :---: | :---: |
@@ -83,7 +83,7 @@ Or add it to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  flutter_ec_backdrop: ^0.9.1
+  flutter_ec_backdrop: ^0.9.2
 ```
 
 ### From Git (Fallback)
@@ -93,7 +93,7 @@ dependencies:
   flutter_ec_backdrop:
     git:
       url: https://github.com/lux-ok/flutter_ec_backdrop.git
-      ref: v0.9.1
+      ref: v0.9.2
 ```
 
 Then import the core library:

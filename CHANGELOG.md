@@ -1,3 +1,7 @@
+## 0.9.2
+
+* Fixed the live demo link formatting in `README.md` so it renders cleanly on pub.dev's Markdown parser.
+
 ## 0.9.1
 
 * **Transparent `stop()` & optional fades**: `EcBackdropController.stop()` now unmounts the backdrop layer cleanly (fully transparent, zero `RepaintBoundary`/`CustomPaint` cost) and resets to frame 0 after an optional fade-out; added `fadeInDuration` and `fadeOutDuration` (default `300 ms`, lazily allocated only when needed) to all 25 animated backdrops.
