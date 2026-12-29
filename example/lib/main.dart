@@ -64,33 +64,29 @@ class _BirdsExamplePageState extends State<_BirdsExamplePage> {
             alignment: Alignment.bottomCenter,
             child: Padding(
               padding: const EdgeInsets.all(24),
-              child: ListenableBuilder(
-                listenable: _controller,
-                builder: (context, _) => Wrap(
+              child: ValueListenableBuilder<EcBackdropStatus>(
+                valueListenable: _controller.statusListenable,
+                builder: (context, status, _) => Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   alignment: WrapAlignment.center,
                   children: [
                     FilledButton.tonal(
-                      onPressed: _controller.isRunning
-                          ? null
-                          : _controller.start,
+                      onPressed: status == .running ? null : _controller.start,
                       child: const Text('Start'),
                     ),
                     FilledButton.tonal(
-                      onPressed: _controller.isPaused
-                          ? null
-                          : _controller.pause,
+                      onPressed: status == .paused ? null : _controller.pause,
                       child: const Text('Pause'),
                     ),
                     FilledButton.tonal(
-                      onPressed: _controller.isStopped
-                          ? null
-                          : _controller.stop,
+                      onPressed: status == .stopped ? null : _controller.stop,
                       child: const Text('Stop'),
                     ),
                     OutlinedButton(
-                      onPressed: _controller.restart,
+                      onPressed: status == .stopped
+                          ? null
+                          : _controller.restart,
                       child: const Text('Restart'),
                     ),
                   ],

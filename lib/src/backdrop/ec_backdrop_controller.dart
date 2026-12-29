@@ -1,5 +1,6 @@
 // ec_backdrop_controller.dart
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
@@ -16,12 +17,62 @@ enum EcBackdropStatus {
   paused,
 }
 
+class _PlaybackCommandNotifier extends ChangeNotifier {
+  void notify() => notifyListeners();
+}
+
+class _StatusNotifier extends ValueNotifier<EcBackdropStatus> {
+  _StatusNotifier(super.value);
+
+  EcBackdropStatus? _pendingValue;
+
+  @override
+  EcBackdropStatus get value => _pendingValue ?? super.value;
+
+  void setDeferred(EcBackdropStatus next) {
+    if (value == next) return;
+    if (!hasListeners) {
+      super.value = next;
+      return;
+    }
+    _pendingValue = next;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      final pending = _pendingValue;
+      if (pending == null) return;
+      _pendingValue = null;
+      if (super.value != pending) {
+        super.value = pending;
+      }
+    });
+  }
+
+  @override
+  set value(EcBackdropStatus newValue) {
+    _pendingValue = null;
+    if (super.value != newValue) {
+      super.value = newValue;
+    }
+  }
+
+  @override
+  void dispose() {
+    _pendingValue = null;
+    super.dispose();
+  }
+}
+
 /// Imperative playback controller for animated `EcBackdrop` widgets.
 ///
 /// Pass an optional instance to any animated `EcBackdrop.xxx(controller: ...)`
 /// factory to control playback with [start], [pause], [stop], [restart], and
 /// [toggle]. When omitted, backdrops start automatically according to their
 /// `autoStart` flag (which defaults to `true`).
+///
+/// Listen to [statusListenable] (for example with [ValueListenableBuilder] or
+/// `useValueListenable` from `flutter_hooks`) to rebuild UI only when
+/// [status] actually changes — calling [restart] while already
+/// [EcBackdropStatus.running] resets attached backdrops without triggering
+/// spurious UI rebuilds.
 ///
 /// When [initialStatus] is omitted, the first attached backdrop applies its
 /// `autoStart` parameter without disrupting an ongoing build frame.
@@ -31,6 +82,11 @@ enum EcBackdropStatus {
 /// final controller = EcBackdropController();
 ///
 /// EcBackdrop.snow(controller: controller, autoStart: false);
+///
+/// ValueListenableBuilder<EcBackdropStatus>(
+///   valueListenable: controller.statusListenable,
+///   builder: (context, status, _) => Text(status.name),
+/// );
 ///
 /// controller.start();   // Mounts (fading in if configured) and plays.
 /// controller.pause();   // Freezes at the current frame.
@@ -44,69 +100,79 @@ enum EcBackdropStatus {
 /// `fadeOutDuration: Duration.zero` to the backdrop. Call [start] when beginning
 /// the external fade-in, and call [stop] in `onEnd` after the external fade-out
 /// completes (optionally calling [pause] when fade-out begins).
-class EcBackdropController extends ChangeNotifier {
+class EcBackdropController {
   /// Creates a playback controller.
   ///
   /// When [initialStatus] is provided, it takes precedence over the attached
   /// backdrop's `autoStart` value.
   EcBackdropController({EcBackdropStatus? initialStatus})
-    : _status = initialStatus ?? .stopped,
+    : _status = _StatusNotifier(initialStatus ?? .stopped),
       _hasExplicitStatus = initialStatus != null;
 
-  EcBackdropStatus _status;
+  final _StatusNotifier _status;
+  final _PlaybackCommandNotifier _commandNotifier = _PlaybackCommandNotifier();
   bool _hasExplicitStatus;
   int _resetRevision = 0;
   bool _disposed = false;
 
+  /// Read-only reactive stream of [EcBackdropStatus] transitions.
+  ///
+  /// Emits only when [status] changes; does not fire on idempotent calls or
+  /// when [restart] is invoked while already [EcBackdropStatus.running].
+  ValueListenable<EcBackdropStatus> get statusListenable => _status;
+
   /// Current playback state.
-  EcBackdropStatus get status => _status;
+  EcBackdropStatus get status => _status.value;
 
   /// Whether playback is currently set to [EcBackdropStatus.running].
-  bool get isRunning => _status == .running;
+  bool get isRunning => _status.value == .running;
 
   /// Whether playback is currently set to [EcBackdropStatus.paused].
-  bool get isPaused => _status == .paused;
+  bool get isPaused => _status.value == .paused;
 
   /// Whether playback is currently set to [EcBackdropStatus.stopped].
-  bool get isStopped => _status == .stopped;
+  bool get isStopped => _status.value == .stopped;
 
   /// Starts or resumes playback, mounting and fading in if currently stopped.
   void start() {
     _hasExplicitStatus = true;
-    if (_status == .running) return;
-    _status = .running;
-    notifyListeners();
+    if (_status.value == .running) return;
+    _status.value = .running;
+    _commandNotifier.notify();
   }
 
   /// Pauses playback at the current frame and disposes the active [Ticker].
   void pause() {
     _hasExplicitStatus = true;
-    if (_status == .paused) return;
-    _status = .paused;
-    notifyListeners();
+    if (_status.value == .paused) return;
+    _status.value = .paused;
+    _commandNotifier.notify();
   }
 
   /// Stops playback, hides the backdrop (after any configured fade-out),
   /// disposes the active [Ticker], and resets state to frame 0.
   void stop() {
     _hasExplicitStatus = true;
-    if (_status == .stopped) return;
-    _status = .stopped;
+    if (_status.value == .stopped) return;
     _resetRevision++;
-    notifyListeners();
+    _status.value = .stopped;
+    _commandNotifier.notify();
   }
 
   /// Resets to frame 0 and immediately starts playback.
+  ///
+  /// Notifies attached backdrops even when already [EcBackdropStatus.running]
+  /// without causing spurious [statusListenable] rebuilds.
   void restart() {
     _hasExplicitStatus = true;
-    _status = .running;
     _resetRevision++;
-    notifyListeners();
+    _status.value = .running;
+    _commandNotifier.notify();
   }
 
   /// Toggles between [EcBackdropStatus.running] and [EcBackdropStatus.paused].
   void toggle() {
-    if (_status == .running) {
+    if (_status.value == .running) {
       pause();
     } else {
       start();
@@ -117,19 +183,15 @@ class EcBackdropController extends ChangeNotifier {
     if (_hasExplicitStatus) return;
     _hasExplicitStatus = true;
     final EcBackdropStatus target = autoStart ? .running : .stopped;
-    if (_status == target) return;
-    _status = target;
-    if (hasListeners) {
-      SchedulerBinding.instance.addPostFrameCallback((_) {
-        if (!_disposed) notifyListeners();
-      });
-    }
+    _status.setDeferred(target);
   }
 
-  @override
+  /// Releases internal listenable resources held by this controller.
   void dispose() {
+    if (_disposed) return;
     _disposed = true;
-    super.dispose();
+    _status.dispose();
+    _commandNotifier.dispose();
   }
 }
 
@@ -279,11 +341,13 @@ mixin EcBackdropTickerMixin<T extends StatefulWidget>
       controller._applyInitialAutoStart(backdropAutoStart);
     }
     _lastResetRevision = controller._resetRevision;
-    controller.addListener(_handleControllerChanged);
+    controller._commandNotifier.addListener(_handleControllerChanged);
   }
 
   void _detachController() {
-    _attachedController?.removeListener(_handleControllerChanged);
+    _attachedController?._commandNotifier.removeListener(
+      _handleControllerChanged,
+    );
     _attachedController = null;
   }
 

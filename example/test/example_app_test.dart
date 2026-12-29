@@ -25,10 +25,38 @@ void main() {
       await tester.tap(find.text('Stop'));
       await tester.pumpAndSettle();
       expect(birdsPaint, findsNothing);
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Stop'))
+            .onPressed,
+        isNull,
+      );
+      expect(
+        tester
+            .widget<OutlinedButton>(
+              find.widgetWithText(OutlinedButton, 'Restart'),
+            )
+            .onPressed,
+        isNull,
+      );
 
       await tester.tap(find.text('Start'));
       await tester.pump(const Duration(milliseconds: 50));
       expect(birdsPaint, findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Stop'))
+            .onPressed,
+        isNotNull,
+      );
+      expect(
+        tester
+            .widget<OutlinedButton>(
+              find.widgetWithText(OutlinedButton, 'Restart'),
+            )
+            .onPressed,
+        isNotNull,
+      );
 
       await tester.tap(find.text('Restart'));
       await tester.pump(const Duration(milliseconds: 50));

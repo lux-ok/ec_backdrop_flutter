@@ -15,7 +15,7 @@ void main() {
       addTearDown(ctrl.dispose);
 
       var notifications = 0;
-      ctrl.addListener(() => notifications++);
+      ctrl.statusListenable.addListener(() => notifications++);
 
       expect(ctrl.status, EcBackdropStatus.stopped);
       expect(ctrl.isStopped, isTrue);
@@ -35,6 +35,11 @@ void main() {
       ctrl.start();
       expect(notifications, 1);
 
+      // Restart while already running resets backdrops without notifying UI.
+      ctrl.restart();
+      expect(ctrl.isRunning, isTrue);
+      expect(notifications, 1);
+
       ctrl.pause();
       expect(ctrl.status, EcBackdropStatus.paused);
       expect(ctrl.isPaused, isTrue);
@@ -48,14 +53,18 @@ void main() {
       expect(ctrl.isRunning, isTrue);
       expect(notifications, 3);
 
-      // Restart notifies even while already running
+      ctrl.stop();
+      expect(ctrl.isStopped, isTrue);
+      expect(notifications, 4);
+
+      // Restart from stopped transitions to running and notifies UI once.
       ctrl.restart();
       expect(ctrl.isRunning, isTrue);
-      expect(notifications, 4);
+      expect(notifications, 5);
 
       ctrl.stop();
       expect(ctrl.isStopped, isTrue);
-      expect(notifications, 5);
+      expect(notifications, 6);
     });
 
     test('honors explicit initialStatus', () {
@@ -156,19 +165,19 @@ void main() {
     });
 
     testWidgets(
-      'ancestor ListenableBuilder receives deferred initial autoStart sync',
+      'ancestor ValueListenableBuilder receives deferred initial autoStart sync',
       (tester) async {
         final ctrl = EcBackdropController();
         addTearDown(ctrl.dispose);
 
-        final seen = <bool>[];
+        final seen = <EcBackdropStatus>[];
         await tester.pumpWidget(
           Directionality(
             textDirection: .ltr,
-            child: ListenableBuilder(
-              listenable: ctrl,
-              builder: (context, _) {
-                seen.add(ctrl.isRunning);
+            child: ValueListenableBuilder<EcBackdropStatus>(
+              valueListenable: ctrl.statusListenable,
+              builder: (context, status, _) {
+                seen.add(status);
                 return SizedBox(
                   width: 360,
                   height: 240,
@@ -181,11 +190,55 @@ void main() {
         // Pump one frame so post-frame notification propagates safely.
         await tester.pump(const Duration(milliseconds: 16));
         expect(ctrl.isRunning, isTrue);
-        expect(seen.last, isTrue);
+        expect(seen.last, EcBackdropStatus.running);
 
         ctrl.pause();
         await tester.pumpAndSettle();
-        expect(seen.last, isFalse);
+        expect(seen.last, EcBackdropStatus.paused);
+      },
+    );
+
+    testWidgets(
+      'mutating or disposing controller before deferred autoStart callback does not throw',
+      (tester) async {
+        final ctrlA = EcBackdropController();
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: .ltr,
+            child: ValueListenableBuilder<EcBackdropStatus>(
+              valueListenable: ctrlA.statusListenable,
+              builder: (context, status, _) => SizedBox(
+                width: 120,
+                height: 80,
+                child: EcBackdrop.wave(controller: ctrlA, autoStart: true),
+              ),
+            ),
+          ),
+        );
+        // Override before post-frame callback fires.
+        ctrlA.pause();
+        await tester.pumpAndSettle();
+        expect(ctrlA.isPaused, isTrue);
+        ctrlA.dispose();
+
+        final ctrlB = EcBackdropController();
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: .ltr,
+            child: ValueListenableBuilder<EcBackdropStatus>(
+              valueListenable: ctrlB.statusListenable,
+              builder: (context, status, _) => SizedBox(
+                width: 120,
+                height: 80,
+                child: EcBackdrop.wave(controller: ctrlB, autoStart: true),
+              ),
+            ),
+          ),
+        );
+        // Unmount and dispose before post-frame callback fires.
+        await tester.pumpWidget(const SizedBox.shrink());
+        ctrlB.dispose();
+        await tester.pump();
       },
     );
 

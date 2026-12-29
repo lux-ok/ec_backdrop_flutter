@@ -145,6 +145,12 @@ controller.start();   // Mounts (fading in if stopped) and plays
 controller.pause();   // Freezes at the current frame
 controller.stop();    // Fades out to transparent, unmounts, and resets
 controller.restart(); // Resets to frame 0 and starts playing
+
+// Observe status with fine-grained ValueListenableBuilder:
+ValueListenableBuilder<EcBackdropStatus>(
+  valueListenable: controller.statusListenable,
+  builder: (context, status, _) => Text(status.name),
+);
 ```
 
 To synchronize opacity with sibling widgets via an outer `AnimatedOpacity` or `FadeTransition`, pass `fadeInDuration: Duration.zero, fadeOutDuration: Duration.zero` so no internal `AnimationController` or `FadeTransition` is created. Call `controller.start()` when starting the outer fade-in, and call `controller.stop()` inside `onEnd` after the outer fade-out completes (optionally calling `controller.pause()` at fade-out start).
@@ -191,6 +197,13 @@ const EcAuroraDemo()
 
 // Or host a single frame and swap models via kEcBackdropDemos / ValueNotifier:
 // EcBackdropDemoFrame(demo: activeDemoNotifier)
+
+// Or pick individual Material playback controls wired to your controller:
+// EcBackdropControllerBar(controller: controller)
+// EcBackdropPlayPauseButton(controller: controller)
+// EcBackdropStopButton(controller: controller)
+// EcBackdropRestartButton(controller: controller)
+// EcBackdropStatusIndicator(controller: controller)
 ```
 
 > **Note**: Importing `package:flutter_ec_backdrop/demo.dart` brings in `package:material_ui/material_ui.dart` for the interactive controls and settings panel. If you only import `package:flutter_ec_backdrop/flutter_ec_backdrop.dart`, your app stays completely free of Material UI.

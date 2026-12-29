@@ -1,6 +1,7 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter_ec_backdrop/demo.dart';
+import 'package:flutter_ec_backdrop/flutter_ec_backdrop.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,10 +36,10 @@ void main() {
 
         // Controller bar sits on the page stack below the top surface bar while collapsed.
         expect(find.byType(EcBackdropControllerBar), findsOneWidget);
-        expect(tester.getSize(find.byTooltip('Start')), const Size(40, 40));
         expect(tester.getSize(find.byTooltip('Pause')), const Size(40, 40));
         expect(tester.getSize(find.byTooltip('Stop')), const Size(40, 40));
         expect(tester.getSize(find.byTooltip('Restart')), const Size(40, 40));
+        expect(find.byType(EcBackdropStatusIndicator), findsOneWidget);
         expect(
           tester.getTopLeft(find.byType(EcBackdropControllerBar)).dy,
           greaterThan(tester.getBottomLeft(find.byTooltip('Surface: dark')).dy),
@@ -94,14 +95,50 @@ void main() {
         await tester.tap(find.byTooltip('Pause'));
         await tester.pump(const Duration(milliseconds: 16));
         expect(find.text('paused'), findsOneWidget);
+        expect(find.byTooltip('Play'), findsOneWidget);
+        expect(
+          tester
+              .widget<IconButton>(
+                find.ancestor(
+                  of: find.byIcon(Icons.stop_rounded),
+                  matching: find.byType(IconButton),
+                ),
+              )
+              .onPressed,
+          isNotNull,
+        );
 
         await tester.tap(find.byTooltip('Stop'));
         await tester.pump(const Duration(milliseconds: 16));
         expect(find.text('stopped'), findsOneWidget);
+        expect(find.byTooltip('Play'), findsOneWidget);
+        expect(
+          tester
+              .widget<IconButton>(
+                find.ancestor(
+                  of: find.byIcon(Icons.stop_rounded),
+                  matching: find.byType(IconButton),
+                ),
+              )
+              .onPressed,
+          isNull,
+        );
+        expect(
+          tester
+              .widget<IconButton>(
+                find.ancestor(
+                  of: find.byIcon(Icons.replay_rounded),
+                  matching: find.byType(IconButton),
+                ),
+              )
+              .onPressed,
+          isNull,
+        );
 
-        await tester.tap(find.byTooltip('Start'));
+        await tester.tap(find.byTooltip('Play'));
         await tester.pump(const Duration(milliseconds: 16));
         expect(find.text('running'), findsOneWidget);
+        expect(find.byTooltip('Pause'), findsOneWidget);
 
         await tester.tap(find.byTooltip('Restart'));
         await tester.pump(const Duration(milliseconds: 16));
@@ -334,6 +371,82 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
         expect(find.text('fadeInDuration'), findsNothing);
         expect(find.text('fadeOutDuration'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'standalone playback buttons and status indicator react to statusListenable',
+      (tester) async {
+        final ctrl = EcBackdropController(initialStatus: .stopped);
+        addTearDown(ctrl.dispose);
+
+        await tester.pumpWidget(
+          _host(
+            Row(
+              mainAxisSize: .min,
+              children: [
+                EcBackdropPlayPauseButton(controller: ctrl),
+                EcBackdropStopButton(controller: ctrl),
+                EcBackdropRestartButton(controller: ctrl),
+                EcBackdropStatusIndicator(controller: ctrl),
+              ],
+            ),
+          ),
+        );
+
+        IconButton iconButtonOf(WidgetTester t, IconData icon) =>
+            t.widget<IconButton>(
+              find.ancestor(
+                of: find.byIcon(icon),
+                matching: find.byType(IconButton),
+              ),
+            );
+
+        expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.pause_rounded), findsNothing);
+        expect(find.text('stopped'), findsOneWidget);
+        expect(iconButtonOf(tester, Icons.stop_rounded).onPressed, isNull);
+        expect(iconButtonOf(tester, Icons.replay_rounded).onPressed, isNull);
+
+        await tester.tap(find.byType(EcBackdropPlayPauseButton));
+        await tester.pump();
+        expect(ctrl.isRunning, isTrue);
+        expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
+        expect(find.text('running'), findsOneWidget);
+        expect(iconButtonOf(tester, Icons.stop_rounded).onPressed, isNotNull);
+        expect(iconButtonOf(tester, Icons.replay_rounded).onPressed, isNotNull);
+
+        await tester.tap(find.byType(EcBackdropPlayPauseButton));
+        await tester.pump();
+        expect(ctrl.isPaused, isTrue);
+        expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+        expect(find.text('paused'), findsOneWidget);
+        expect(iconButtonOf(tester, Icons.stop_rounded).onPressed, isNotNull);
+        expect(iconButtonOf(tester, Icons.replay_rounded).onPressed, isNotNull);
+
+        await tester.tap(find.byType(EcBackdropRestartButton));
+        await tester.pump();
+        expect(ctrl.isRunning, isTrue);
+        expect(find.text('running'), findsOneWidget);
+
+        await tester.tap(find.byType(EcBackdropStopButton));
+        await tester.pump();
+        expect(ctrl.isStopped, isTrue);
+        expect(find.text('stopped'), findsOneWidget);
+        expect(iconButtonOf(tester, Icons.stop_rounded).onPressed, isNull);
+        expect(iconButtonOf(tester, Icons.replay_rounded).onPressed, isNull);
+
+        // EcBackdropControllerBar can hide the status indicator.
+        await tester.pumpWidget(
+          _host(
+            EcBackdropControllerBar(
+              controller: ctrl,
+              showStatusIndicator: false,
+            ),
+          ),
+        );
+        expect(find.byType(EcBackdropStatusIndicator), findsNothing);
       },
     );
   });
