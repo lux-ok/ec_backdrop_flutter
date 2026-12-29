@@ -10,11 +10,11 @@ High-performance, zero-allocation procedural animated and static backdrops for F
 
 | Aurora | Birds |
 | :---: | :---: |
-| ![Aurora](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/aurora.png) | ![Birds](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/birds.png) |
+| ![Aurora](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/aurora.webp) | ![Birds](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/birds.webp) |
 
 | Metaballs | Interactive Demo Frame |
 | :---: | :---: |
-| ![Metaballs](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/metaballs.png) | ![Interactive Demo Frame](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/demo_panel.png) |
+| ![Metaballs](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/metaballs.webp) | ![Interactive Demo Frame](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/demo_panel.webp) |
 
 ---
 
@@ -65,9 +65,9 @@ High-performance, zero-allocation procedural animated and static backdrops for F
 
 | Widget | Factory | Visual Effect |
 | --- | --- | --- |
-| `EcBlurBackdrop` | `EcBackdrop.blur` | Frosted-glass `BackdropFilter` blur + optional tint |
+| `EcBlurBackdrop` | `EcBackdrop.blur` | Frosted-glass `BackdropFilter` blur + optional tint scrim |
 | `EcGridBackdrop` | `EcBackdrop.grid` | Crisp architectural / blueprint coordinate grid |
-| `EcVignetteBackdrop` | `EcBackdrop.vignette` | Soft radial edge darkening vignette |
+| `EcVignetteBackdrop` | `EcBackdrop.vignette` | Soft radial edge-darkening vignette scrim |
 
 ---
 

@@ -95,7 +95,7 @@ void main() {
         await tester.tap(find.byTooltip('Pause'));
         await tester.pump(const Duration(milliseconds: 16));
         expect(find.text('paused'), findsOneWidget);
-        expect(find.byTooltip('Play'), findsOneWidget);
+        expect(find.byTooltip('Resume'), findsOneWidget);
         expect(
           tester
               .widget<IconButton>(
@@ -420,10 +420,34 @@ void main() {
         await tester.tap(find.byType(EcBackdropPlayPauseButton));
         await tester.pump();
         expect(ctrl.isPaused, isTrue);
-        expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+        expect(find.byTooltip('Resume'), findsOneWidget);
+        expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
+        expect(find.byIcon(Icons.pause_rounded), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(EcBackdropPlayPauseButton),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is CustomPaint &&
+                  w.painter.runtimeType.toString() == '_EcPlayPauseIconPainter',
+            ),
+          ),
+          findsOneWidget,
+        );
         expect(find.text('paused'), findsOneWidget);
         expect(iconButtonOf(tester, Icons.stop_rounded).onPressed, isNotNull);
         expect(iconButtonOf(tester, Icons.replay_rounded).onPressed, isNotNull);
+
+        await tester.tap(find.byType(EcBackdropPlayPauseButton));
+        await tester.pump();
+        expect(ctrl.isRunning, isTrue);
+        expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+        expect(find.text('running'), findsOneWidget);
+
+        await tester.tap(find.byType(EcBackdropPlayPauseButton));
+        await tester.pump();
+        expect(ctrl.isPaused, isTrue);
+        expect(find.text('paused'), findsOneWidget);
 
         await tester.tap(find.byType(EcBackdropRestartButton));
         await tester.pump();

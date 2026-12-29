@@ -7,9 +7,10 @@ import '../../flutter_ec_backdrop.dart';
 /// Standalone toggle button switching between play and pause on [controller].
 ///
 /// Listens to [EcBackdropController.statusListenable] directly so it can be
-/// embedded alone or composed inside [EcBackdropControllerBar]. Displays
-/// [Icons.pause_rounded] while [EcBackdropStatus.running] and
-/// [Icons.play_arrow_rounded] while paused or stopped.
+/// Displays [Icons.pause_rounded] (`Pause`) while [EcBackdropStatus.running],
+/// a custom rounded play-pause (`▶||`) vector icon (`Resume`) while
+/// [EcBackdropStatus.paused], and [Icons.play_arrow_rounded] (`Play`) while
+/// [EcBackdropStatus.stopped].
 class const EcBackdropPlayPauseButton({
   super.key,
 
@@ -27,14 +28,37 @@ class const EcBackdropPlayPauseButton({
       ValueListenableBuilder<EcBackdropStatus>(
         valueListenable: controller.statusListenable,
         builder: (context, status, _) {
-          final isRunning = status == .running;
+          final (tooltip, icon, bg, fg, onPressed) = switch (status) {
+            .running => (
+              'Pause',
+              const Icon(Icons.pause_rounded),
+              const Color(0x4438BDF8),
+              const Color(0xFF7DD3FC),
+              controller.pause,
+            ),
+            .paused => (
+              'Resume',
+              _EcPlayPauseVectorIcon(size: iconSize),
+              const Color(0x33FBBF24),
+              const Color(0xFFFDE68A),
+              controller.start,
+            ),
+            .stopped => (
+              'Play',
+              const Icon(Icons.play_arrow_rounded),
+              null,
+              null,
+              controller.start,
+            ),
+          };
           return _EcControllerIconButton(
-            tooltip: isRunning ? 'Pause' : 'Play',
-            icon: isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
-            selected: isRunning,
+            tooltip: tooltip,
+            icon: icon,
+            backgroundColor: bg,
+            foregroundColor: fg,
             size: size,
             iconSize: iconSize,
-            onPressed: isRunning ? controller.pause : controller.start,
+            onPressed: onPressed,
           );
         },
       );
@@ -61,8 +85,7 @@ class const EcBackdropStopButton({
         valueListenable: controller.statusListenable,
         builder: (context, status, _) => _EcControllerIconButton(
           tooltip: 'Stop',
-          icon: Icons.stop_rounded,
-          selected: false,
+          icon: const Icon(Icons.stop_rounded),
           size: size,
           iconSize: iconSize,
           onPressed: status == .stopped ? null : controller.stop,
@@ -91,8 +114,7 @@ class const EcBackdropRestartButton({
         valueListenable: controller.statusListenable,
         builder: (context, status, _) => _EcControllerIconButton(
           tooltip: 'Restart',
-          icon: Icons.replay_rounded,
-          selected: false,
+          icon: const Icon(Icons.replay_rounded),
           size: size,
           iconSize: iconSize,
           onPressed: status == .stopped ? null : controller.restart,
@@ -186,8 +208,9 @@ class const EcBackdropControllerBar({
 
 class const _EcControllerIconButton({
   required final String tooltip,
-  required final IconData icon,
-  required final bool selected,
+  required final Widget icon,
+  final Color? backgroundColor,
+  final Color? foregroundColor,
   required final double size,
   required final double iconSize,
   required final VoidCallback? onPressed,
@@ -200,18 +223,84 @@ class const _EcControllerIconButton({
       padding: EdgeInsets.zero,
       iconSize: iconSize,
       style: IconButton.styleFrom(
-        backgroundColor: selected
-            ? const Color(0x4438BDF8)
-            : Colors.transparent,
-        foregroundColor: selected
-            ? const Color(0xFF7DD3FC)
-            : const Color(0xF2FFFFFF),
+        backgroundColor: backgroundColor ?? Colors.transparent,
+        foregroundColor: foregroundColor ?? const Color(0xF2FFFFFF),
         disabledBackgroundColor: Colors.transparent,
         disabledForegroundColor: const Color(0x4DFFFFFF),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       onPressed: onPressed,
-      icon: Icon(icon),
+      icon: icon,
     ),
   );
+}
+
+class const _EcPlayPauseVectorIcon({required final double size})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final color = IconTheme.of(context).color ?? const Color(0xF2FFFFFF);
+    return Semantics(
+      excludeSemantics: true,
+      child: SizedBox.square(
+        dimension: size,
+        child: CustomPaint(painter: _EcPlayPauseIconPainter(color: color)),
+      ),
+    );
+  }
+}
+
+class const _EcPlayPauseIconPainter({required final Color color})
+    extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) {
+      return;
+    }
+    final s = size.shortestSide / 24.0;
+    final fillPaint = Paint()
+      ..color = color
+      ..style = .fill
+      ..isAntiAlias = true;
+    final strokePaint = Paint()
+      ..color = color
+      ..style = .stroke
+      ..strokeWidth = 1.6 * s
+      ..strokeJoin = .round
+      ..strokeCap = .round
+      ..isAntiAlias = true;
+
+    final triangle = Path()
+      ..moveTo(4.4 * s, 7.2 * s)
+      ..lineTo(11.0 * s, 12.0 * s)
+      ..lineTo(4.4 * s, 16.8 * s)
+      ..close();
+    canvas
+      ..drawPath(triangle, fillPaint)
+      ..drawPath(triangle, strokePaint)
+      ..drawRRect(
+        RRect.fromLTRBR(
+          13.6 * s,
+          6.3 * s,
+          16.0 * s,
+          17.7 * s,
+          Radius.circular(1.2 * s),
+        ),
+        fillPaint,
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(
+          18.0 * s,
+          6.3 * s,
+          20.4 * s,
+          17.7 * s,
+          Radius.circular(1.2 * s),
+        ),
+        fillPaint,
+      );
+  }
+
+  @override
+  bool shouldRepaint(covariant _EcPlayPauseIconPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

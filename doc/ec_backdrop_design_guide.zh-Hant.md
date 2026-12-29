@@ -41,8 +41,8 @@
 
 ## 6. API、依賴邊界、Demo、文件與測試
 
-- **依賴邊界**：核心套件（`lib/flutter_ec_backdrop.dart`、`lib/src/ec_*.dart`）僅能依賴 Dart SDK 與 Flutter `widgets` / `foundation` / `scheduler` / `rendering` 層，嚴禁引入任何第三方套件、`package:material_ui/material_ui.dart` 或 `package:flutter/material.dart`；只有 `lib/demo.dart` 與 `lib/src/demo/` 可引入 `package:material_ui/material_ui.dart`。
-- **建構子與匯出**：使用 Dart 3 primary constructor `class const EcXxxBackdrop(...) extends StatefulWidget implements EcBackdrop`（靜態特效使用 `extends StatelessWidget implements EcBackdrop`），在 `lib/src/ec_backdrop.dart` 依字母順序補上 `const factory EcBackdrop.xxx(...) = EcXxxBackdrop;`，並依字母順序匯出至 `lib/flutter_ec_backdrop.dart`。
+- **依賴邊界**：核心套件（`lib/flutter_ec_backdrop.dart`、`lib/src/backdrop/ec_*.dart`）僅能依賴 Dart SDK 與 Flutter `widgets` / `foundation` / `scheduler` / `rendering` 層，嚴禁引入任何第三方套件、`package:material_ui/material_ui.dart` 或 `package:flutter/material.dart`；只有 `lib/demo.dart` 與 `lib/src/demo/` 可引入 `package:material_ui/material_ui.dart`。
+- **建構子與匯出**：使用 Dart 3 primary constructor `class const EcXxxBackdrop(...) extends StatefulWidget implements EcBackdrop`（靜態特效使用 `extends StatelessWidget implements EcBackdrop`），在 `lib/src/backdrop/ec_backdrop.dart` 依字母順序補上 `const factory EcBackdrop.xxx(...) = EcXxxBackdrop;`，並依字母順序匯出至 `lib/flutter_ec_backdrop.dart`。
 - **播放控制與可選淡入淡出**：所有動態特效須接受可選的 `EcBackdropController? controller` 與 `bool autoStart = true`，混入 `TickerProviderStateMixin, EcBackdropTickerMixin`，並以 `buildBackdropLayer(() => ...)` 包覆繪圖層，使 `stopped` 狀態跳過 `RepaintBoundary` 與 `CustomPaint`。相容的 `CustomPainter` 特效可暴露 `fadeInDuration` 與 `fadeOutDuration`（預設 `Duration(milliseconds: 300)`），由延遲建立的 `AnimationController` 驅動（掛載時與設為 `Duration.zero` 時零配置）。未來若新增使用 `BackdropFilter` 或與底圖混色 `BlendMode` 的特效，**不強制**支援 fade。
 - **預設透明**：除全覆蓋網格（如 `lowPoly`）外，預設背景為透明，方便疊加於任意背景之上。
 - **安全 `const` 斷言**：禁止在 `const` 建構子 `assert` 呼叫非 const 屬性（如 `colors.isNotEmpty`）；空色盤於執行期安全略過。

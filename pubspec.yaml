@@ -5,21 +5,21 @@ homepage: https://lux-ok.github.io/flutter_ec_backdrop/
 repository: https://github.com/lux-ok/flutter_ec_backdrop
 issue_tracker: https://github.com/lux-ok/flutter_ec_backdrop/issues
 topics:
-  - flutter
   - backdrop
   - background
   - animation
   - canvas
+  - visual-effect
 
 screenshots:
   - description: "EcAuroraBackdrop flowing aurora ribbons"
-    path: doc/screenshots/aurora.png
+    path: doc/screenshots/aurora.webp
   - description: "EcBirdsBackdrop flocking silhouette birds"
-    path: doc/screenshots/birds.png
+    path: doc/screenshots/birds.webp
   - description: "EcMetaballsBackdrop organic merging metaballs"
-    path: doc/screenshots/metaballs.png
+    path: doc/screenshots/metaballs.webp
   - description: "Interactive EcBackdropDemoFrame with top surface bar, playback controller, and live settings"
-    path: doc/screenshots/demo_panel.png
+    path: doc/screenshots/demo_panel.webp
 
 environment:
   sdk: ^3.14.0
