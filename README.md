@@ -24,6 +24,7 @@ High-performance, zero-allocation procedural animated and static backdrops for F
 - **Automatic `RepaintBoundary` isolation**: Backdrop repaints never trigger rebuilds or repaints of your foreground UI.
 - **Zero idle cost**: Setting `speed: 0` (or calling `pause()` / `stop()`) disposes the `Ticker` completely — 0% CPU when paused.
 - **Unified playback control**: All 25 animated backdrops support optional `EcBackdropController` (`start`, `pause`, `stop`, `restart`) and `autoStart`.
+- **Single-`RenderBox` host widgets**: Built-in `EcBackdropBox` (aligned with `SizedBox`) and `EcBackdropContainer` (aligned with `Container`) layer `color`/`decoration`, `background`, `backdrop`, and `child` without extra `Stack` boilerplate while preserving `RepaintBoundary` isolation.
 - **Zero third-party dependencies**: The core library (`package:flutter_ec_backdrop/flutter_ec_backdrop.dart`) depends strictly on Flutter's `widgets` layer — not even Material. Official `material_ui` is only pulled in if you explicitly import `demo.dart`.
 - **Interactive demo widgets included**: Opt into `package:flutter_ec_backdrop/demo.dart` to embed live parameter-tuning previews and code generators in your own app or test screens.
 
@@ -168,6 +169,54 @@ Stack(
   ],
 )
 ```
+
+---
+
+## Layout Containers (`EcBackdropBox` & `EcBackdropContainer`)
+
+Instead of manually composing `SizedBox`, `Padding`, `DecoratedBox`, `ClipRRect`, and `Stack`, use one of the two standalone single-`RenderBox` host widgets. Both preserve each backdrop's internal `RepaintBoundary` so backdrop animations never repaint your `color`, `decoration`, `background`, or `child`.
+
+| Widget | Aligned With | Key Properties |
+| --- | --- | --- |
+| `EcBackdropBox` | `SizedBox` | `width`, `height`, `padding`, `color`, `background`, `backdrop`, `child` (plus `.expand`, `.shrink`, `.square`, `.fromSize`) |
+| `EcBackdropContainer` | `Container` | All `Container` properties (`alignment`, `padding`, `color`, `decoration`, `foregroundDecoration`, `width`, `height`, `constraints`, `margin`, `transform`, `transformAlignment`, `clipBehavior`) plus `background`, `backdrop`, `child` |
+
+- **Paint order (bottom → top)**: `color` / `decoration` → *(optional `clipBehavior` clip)* → `background` → `backdrop` → `child` → `foregroundDecoration`.
+- **Hit-test order (top → bottom)**: `child` → `backdrop` → `background` (respecting `clipBehavior` when set on `EcBackdropContainer`).
+- **Controller friendly**: Stopping a backdrop via `EcBackdropController.stop()` only hides/unmounts the `backdrop` slot; your `color`, `decoration`, `background`, and `child` stay intact.
+
+### `EcBackdropBox` (minimal `SizedBox`-aligned host)
+
+```dart
+const EcBackdropBox(
+  height: 160,
+  padding: EdgeInsets.all(24),
+  color: Color(0xFF0B1120),
+  backdrop: EcBackdrop.aurora(),
+  child: Center(child: Text('Hello World')),
+)
+```
+
+### `EcBackdropContainer` (rounded card / full `Container`-aligned host)
+
+```dart
+EcBackdropContainer(
+  decoration: BoxDecoration(
+    color: const Color(0xFF0B1120),
+    borderRadius: BorderRadius.circular(16),
+  ),
+  foregroundDecoration: BoxDecoration(
+    borderRadius: BorderRadius.circular(16),
+    border: Border.all(color: const Color(0x33FFFFFF)),
+  ),
+  clipBehavior: Clip.antiAlias,
+  padding: const EdgeInsets.all(20),
+  backdrop: const EcBackdrop.starfield(starCount: 80),
+  child: const Text('Card Content'),
+)
+```
+
+> **Tip**: When adding Material `InkWell` ripples inside an `EcBackdropContainer`, wrap the interactive `child` in `Material(type: MaterialType.transparency)` so the splash paints above the backdrop.
 
 ---
 

@@ -6,6 +6,12 @@
 /// [EcBackdrop] factory namespace, built with pure Flutter `Canvas` primitives,
 /// `RepaintBoundary` isolation, pre-allocated typed-data buffers, and automatic
 /// idle `Ticker` disposal when rates are set to `0.0`.
+///
+/// Also includes two standalone single-`RenderBox` host widgets —
+/// [EcBackdropBox] (aligned with `SizedBox`) and [EcBackdropContainer]
+/// (aligned with `Container`) — for layering `color`/`decoration`,
+/// `background`, `backdrop`, and `child` without stacking extra wrapper
+/// widgets.
 library;
 
 export 'src/backdrop/ec_aurora_backdrop.dart';
@@ -39,3 +45,5 @@ export 'src/backdrop/ec_tv_noise_backdrop.dart';
 export 'src/backdrop/ec_vignette_backdrop.dart';
 export 'src/backdrop/ec_warp_backdrop.dart';
 export 'src/backdrop/ec_wave_backdrop.dart';
+export 'src/widget/ec_backdrop_box.dart';
+export 'src/widget/ec_backdrop_container.dart';
