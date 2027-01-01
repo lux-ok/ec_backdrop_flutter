@@ -14,10 +14,7 @@ void main() {
 /// When you do pass a controller, manage its lifecycle in a [StatefulWidget]
 /// (`initState` / `dispose`, as shown below) or with a hook-based lifecycle
 /// package such as `flutter_hooks` (`HookWidget`).
-class BirdsBackdropExampleApp extends StatelessWidget {
-  /// Creates the example app.
-  const BirdsBackdropExampleApp({super.key});
-
+class const BirdsBackdropExampleApp({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'flutter_ec_backdrop Example',
@@ -27,9 +24,7 @@ class BirdsBackdropExampleApp extends StatelessWidget {
   );
 }
 
-class _BirdsExamplePage extends StatefulWidget {
-  const _BirdsExamplePage();
-
+class const _BirdsExamplePage() extends StatefulWidget {
   @override
   State<_BirdsExamplePage> createState() => _BirdsExamplePageState();
 }

@@ -178,26 +178,18 @@ class _EcRippleBackdropState extends State<EcRippleBackdrop>
   }
 }
 
-class _EcRipplePainter extends CustomPainter {
-  _EcRipplePainter({
-    required this.repaint,
-    required this.sim,
-    required this.color,
-    required this.center,
-    required this.ringCount,
-    required this.strokeWidth,
-    required this.fill,
-  }) : super(repaint: repaint) {
+class _EcRipplePainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimRipple sim,
+  required final Color color,
+  required final EcSimAlignment center,
+  required final int ringCount,
+  required final double strokeWidth,
+  required final bool fill,
+}) extends CustomPainter {
+  this : super(repaint: repaint) {
     _strokePaint.strokeWidth = strokeWidth;
   }
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimRipple sim;
-  final Color color;
-  final EcSimAlignment center;
-  final int ringCount;
-  final double strokeWidth;
-  final bool fill;
 
   final Paint _strokePaint = Paint()
     ..style = .stroke

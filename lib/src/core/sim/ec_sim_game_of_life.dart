@@ -43,26 +43,20 @@ abstract final class EcSimGameOfLifeDefaults {
 }
 
 /// Zero-allocation toroidal Conway's Game of Life cellular automaton simulation.
-class EcSimGameOfLife {
-  /// Creates a Game of Life simulation seeded with [seed].
-  EcSimGameOfLife({
-    required this._density,
-    required this._seed,
-    required this.autoReseed,
-  }) : _rng = math.Random(_seed);
+class EcSimGameOfLife({
+  required var double _density,
+  required var int _seed,
 
+  /// Whether to inject a colliding pair of Conway Gliders when the board dies
+  /// out or enters a period-1 or period-2 stagnant loop.
+  required var bool autoReseed,
+}) {
   // Pair of Conway Gliders (SE + NW phase 1) verified in all 4 mirror
   // orientations to collide head-on and bloom to ~123 cells for ~298 steps.
   static const List<int> _kGliderA = <int>[1, 0, 2, 1, 0, 2, 1, 2, 2, 2];
   static const List<int> _kGliderB = <int>[9, 4, 8, 5, 9, 5, 8, 6, 10, 6];
 
-  double _density;
-  int _seed;
-
-  /// Whether to inject a colliding pair of Conway Gliders when the board dies
-  /// out or enters a period-1 or period-2 stagnant loop.
-  bool autoReseed;
-  math.Random _rng;
+  math.Random _rng = math.Random(_seed);
 
   /// Number of grid columns.
   int cols = 0;

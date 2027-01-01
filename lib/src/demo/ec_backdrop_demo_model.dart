@@ -9,20 +9,17 @@ import 'ec_demo_controls.dart' show ecFmtDuration;
 ///
 /// Allows a page-level `EcBackdropDemoFrame` to stay mounted across effect
 /// switches while preserving brightness, pattern, color, and panel state.
-abstract class EcBackdropDemoModel extends ChangeNotifier {
-  /// Creates a demo model with an optional playback [controller].
-  ///
-  /// When [ownsController] is `false` (for example, when a gallery page passes
-  /// a single shared controller), [dispose] leaves [controller] alive.
-  EcBackdropDemoModel({this.controller, this._ownsController = true});
-
+///
+/// When [_ownsController] is `false` (for example, when a gallery page passes
+/// a single shared controller), [dispose] leaves [controller] alive.
+abstract class EcBackdropDemoModel({
+  /// Playback controller for animated backdrops, or `null` for static ones.
+  final EcBackdropController? controller,
+  final bool _ownsController = true,
+}) extends ChangeNotifier {
   /// Default fade-in and fade-out duration shown in interactive demos.
   static const Duration defaultFadeDuration = Duration(milliseconds: 300);
 
-  /// Playback controller for animated backdrops, or `null` for static ones.
-  final EcBackdropController? controller;
-
-  final bool _ownsController;
   late double _opacity = defaultOpacity;
   Duration _fadeInDuration = defaultFadeDuration;
   Duration _fadeOutDuration = defaultFadeDuration;

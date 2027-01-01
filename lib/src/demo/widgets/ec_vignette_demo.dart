@@ -96,10 +96,7 @@ class const EcVignetteSettings({
 }
 
 /// Reactive demo model for [EcVignetteBackdrop].
-class EcVignetteDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcVignetteDemoModel();
-
+class EcVignetteDemoModel() extends EcBackdropDemoModel {
   Color _color = _kDefColor;
   Alignment _center = Alignment.center;
   double _radius = 1.0;

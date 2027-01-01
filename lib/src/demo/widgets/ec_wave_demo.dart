@@ -102,9 +102,9 @@ class const EcWaveSettings({
 }
 
 /// Reactive demo model for [EcWaveBackdrop].
-class EcWaveDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcWaveDemoModel({EcBackdropController? controller})
+class EcWaveDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

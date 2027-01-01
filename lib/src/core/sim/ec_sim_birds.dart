@@ -91,9 +91,12 @@ abstract final class EcSimBirdsDefaults {
 ///
 /// Automatically switches to [EcMathSpatialHashGrid] for flocks larger than
 /// 48 birds while keeping the neighbor query loop allocation-free.
-class EcSimBirds {
-  /// Creates a flocking simulation for [count] birds seeded with [seed].
-  EcSimBirds({required int count, required int colorCount, required int seed}) {
+class EcSimBirds({
+  required int count,
+  required int colorCount,
+  required int seed,
+}) {
+  this {
     _initBuffers(count, colorCount, seed);
   }
 

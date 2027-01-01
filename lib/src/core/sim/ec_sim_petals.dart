@@ -60,13 +60,12 @@ abstract final class EcSimPetalsDefaults {
 
 /// Zero-allocation 3D tumbling petal / leaf particle simulation with periodic
 /// wind gusts.
-class EcSimPetals {
-  /// Creates a falling petals simulation for [count] petals seeded with [seed].
-  EcSimPetals({
-    required int count,
-    required int colorCount,
-    required int seed,
-  }) {
+class EcSimPetals({
+  required int count,
+  required int colorCount,
+  required int seed,
+}) {
+  this {
     _initBuffers(count, colorCount, seed, resetTime: true);
   }
 

@@ -188,17 +188,17 @@ class _EcRadarBackdropState extends State<EcRadarBackdrop>
   );
 }
 
-class _EcRadarPainter extends CustomPainter {
-  _EcRadarPainter({
-    required this.repaint,
-    required this.sim,
-    required this.color,
-    required this.ringCount,
-    required this.blipCount,
-    required this.sweepAngle,
-    required this.showCrosshair,
-    required this.seed,
-  }) : super(repaint: repaint) {
+class _EcRadarPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimRadar sim,
+  required final Color color,
+  required final int ringCount,
+  required final int blipCount,
+  required final double sweepAngle,
+  required final bool showCrosshair,
+  required final int seed,
+}) extends CustomPainter {
+  this : super(repaint: repaint) {
     final baseAlpha = color.a;
     _ringColor = color.withValues(alpha: (baseAlpha * 0.24).clamp(0.0, 1.0));
     _crosshairColor = color.withValues(
@@ -217,15 +217,6 @@ class _EcRadarPainter extends CustomPainter {
       sweepAngle,
     );
   }
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimRadar sim;
-  final Color color;
-  final int ringCount;
-  final int blipCount;
-  final double sweepAngle;
-  final bool showCrosshair;
-  final int seed;
 
   late final Color _ringColor;
   late final Color _crosshairColor;

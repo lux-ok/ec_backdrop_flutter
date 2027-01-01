@@ -125,9 +125,9 @@ class const EcHalftoneSettings({
 }
 
 /// Reactive demo model for [EcHalftoneBackdrop].
-class EcHalftoneDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcHalftoneDemoModel({EcBackdropController? controller})
+class EcHalftoneDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

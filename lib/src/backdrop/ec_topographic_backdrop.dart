@@ -184,28 +184,18 @@ class _EcTopographicBackdropState extends State<EcTopographicBackdrop>
   );
 }
 
-class _EcTopographicPainter extends CustomPainter {
-  _EcTopographicPainter({
-    required this.repaint,
-    required this.sim,
-    required this.color,
-    required this.indexColor,
-    required this.levelCount,
-    required this.resolution,
-    required this.noiseScale,
-    required this.strokeWidth,
-    required this.seed,
-  }) : super(repaint: repaint);
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimTopographic sim;
-  final Color color;
-  final Color indexColor;
-  final int levelCount;
-  final double resolution;
-  final double noiseScale;
-  final double strokeWidth;
-  final int seed;
+class _EcTopographicPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimTopographic sim,
+  required final Color color,
+  required final Color indexColor,
+  required final int levelCount,
+  required final double resolution,
+  required final double noiseScale,
+  required final double strokeWidth,
+  required final int seed,
+}) extends CustomPainter {
+  this : super(repaint: repaint);
 
   final Path _minorPath = Path();
   final Path _indexPath = Path();

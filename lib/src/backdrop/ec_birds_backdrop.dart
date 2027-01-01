@@ -301,22 +301,15 @@ class _EcBirdsBackdropState extends State<EcBirdsBackdrop>
   );
 }
 
-class _EcBirdsPainter extends CustomPainter {
-  _EcBirdsPainter({
-    required this.repaint,
-    required this.flock,
-    required this.colors,
-    required this.shape,
-    required this.birdPainter,
-    required this.birdSize,
-  }) : super(repaint: repaint);
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimBirds flock;
-  final List<Color> colors;
-  final EcBirdShape shape;
-  final EcBirdPainter? birdPainter;
-  final double birdSize;
+class _EcBirdsPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimBirds flock,
+  required final List<Color> colors,
+  required final EcBirdShape shape,
+  required final EcBirdPainter? birdPainter,
+  required final double birdSize,
+}) extends CustomPainter {
+  this : super(repaint: repaint);
 
   // Reused across frames for zero per-frame Path / Paint allocations.
   final Path _path = Path();

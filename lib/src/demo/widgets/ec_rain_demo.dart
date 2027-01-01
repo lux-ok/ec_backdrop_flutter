@@ -138,9 +138,9 @@ class const EcRainSettings({
 }
 
 /// Reactive demo model for [EcRainBackdrop].
-class EcRainDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcRainDemoModel({EcBackdropController? controller})
+class EcRainDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

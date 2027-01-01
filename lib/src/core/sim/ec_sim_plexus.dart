@@ -44,9 +44,8 @@ abstract final class EcSimPlexusDefaults {
 }
 
 /// Zero-allocation drifting node-and-edge plexus network simulation.
-class EcSimPlexus {
-  /// Creates a plexus network simulation for [count] nodes seeded by [seed].
-  EcSimPlexus({required int count, required int seed}) {
+class EcSimPlexus({required int count, required int seed}) {
+  this {
     _initBuffers(count, seed);
   }
 

@@ -48,15 +48,14 @@ abstract final class EcSimFlowFieldDefaults {
 
 /// Zero-allocation circular-trail particle simulation driven by
 /// [ecMathValueNoise2D].
-class EcSimFlowField {
-  /// Creates a flow-field simulation seeded with [seed].
-  EcSimFlowField({
-    required int particleCount,
-    required int trailLength,
-    required int colorCount,
-    required int seed,
-    double noiseScale = EcSimFlowFieldDefaults.noiseScale,
-  }) {
+class EcSimFlowField({
+  required int particleCount,
+  required int trailLength,
+  required int colorCount,
+  required int seed,
+  double noiseScale = EcSimFlowFieldDefaults.noiseScale,
+}) {
+  this {
     _initBuffers(
       particleCount,
       trailLength,

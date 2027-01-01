@@ -104,9 +104,9 @@ class const EcRippleSettings({
 }
 
 /// Reactive demo model for [EcRippleBackdrop].
-class EcRippleDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcRippleDemoModel({EcBackdropController? controller})
+class EcRippleDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

@@ -153,9 +153,9 @@ class const EcGameOfLifeSettings({
 }
 
 /// Reactive demo model for [EcGameOfLifeBackdrop].
-class EcGameOfLifeDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcGameOfLifeDemoModel({EcBackdropController? controller})
+class EcGameOfLifeDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

@@ -45,10 +45,12 @@ abstract final class EcSimWarpDefaults {
 
 /// Zero-allocation 3D starfield projection buffer simulation in normalized
 /// centered coordinates (`[-1, 1]` for [x]/[y] and `(0.04, 1.0]` for [z]).
-class EcSimWarp {
-  /// Creates a warp star-tunnel simulation for [count] stars seeded with
-  /// [seed].
-  EcSimWarp({required int count, required int colorCount, required int seed}) {
+class EcSimWarp({
+  required int count,
+  required int colorCount,
+  required int seed,
+}) {
+  this {
     _initBuffers(count, colorCount, seed);
   }
 

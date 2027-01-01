@@ -177,16 +177,16 @@ class _EcMatrixRainBackdropState extends State<EcMatrixRainBackdrop>
   );
 }
 
-class _EcMatrixRainPainter extends CustomPainter {
-  _EcMatrixRainPainter({
-    required this.repaint,
-    required this.sim,
-    required this.color,
-    required this.opacity,
-    required this.strokeWidth,
-    required this.columnCount,
-    required this.seed,
-  }) : super(repaint: repaint) {
+class _EcMatrixRainPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimMatrixRain sim,
+  required final Color color,
+  required final double opacity,
+  required final double strokeWidth,
+  required final int columnCount,
+  required final int seed,
+}) extends CustomPainter {
+  this : super(repaint: repaint) {
     final baseAlpha = (color.a * opacity).clamp(0.0, 1.0);
     final n = sim.count;
     final brightness = sim.brightness;
@@ -235,14 +235,6 @@ class _EcMatrixRainPainter extends CustomPainter {
 
     _headPaint.strokeWidth = strokeWidth * 1.7;
   }
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimMatrixRain sim;
-  final Color color;
-  final double opacity;
-  final double strokeWidth;
-  final int columnCount;
-  final int seed;
 
   final Paint _trailPaint = Paint()..isAntiAlias = true;
   final Paint _headPaint = Paint()

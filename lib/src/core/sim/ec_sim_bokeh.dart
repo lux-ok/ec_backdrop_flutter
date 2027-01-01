@@ -66,15 +66,14 @@ abstract final class EcSimBokehDefaults {
 
 /// Zero-allocation drifting bokeh disc simulation backed by flat [Float64List]
 /// buffers.
-class EcSimBokeh {
-  /// Creates a bokeh simulation for [count] discs seeded with [seed].
-  EcSimBokeh({
-    required int count,
-    required int colorCount,
-    required double minRadius,
-    required double maxRadius,
-    required int seed,
-  }) {
+class EcSimBokeh({
+  required int count,
+  required int colorCount,
+  required double minRadius,
+  required double maxRadius,
+  required int seed,
+}) {
+  this {
     _initBuffers(count, colorCount, minRadius, maxRadius, seed);
   }
 

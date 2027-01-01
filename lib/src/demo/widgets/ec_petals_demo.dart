@@ -134,9 +134,9 @@ class const EcPetalsSettings({
 }
 
 /// Reactive demo model for [EcPetalsBackdrop].
-class EcPetalsDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcPetalsDemoModel({EcBackdropController? controller})
+class EcPetalsDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

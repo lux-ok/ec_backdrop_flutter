@@ -72,9 +72,8 @@ class EcSimLightningBolt {
 }
 
 /// Zero-allocation midpoint-displacement fractal lightning simulation.
-class EcSimLightning {
-  /// Creates a lightning simulation with [boltCount] slots seeded with [seed].
-  EcSimLightning({required int boltCount, required int seed}) {
+class EcSimLightning({required int boltCount, required int seed}) {
+  this {
     _init(boltCount, seed);
   }
 

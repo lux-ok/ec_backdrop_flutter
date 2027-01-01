@@ -142,9 +142,9 @@ class const EcTopographicSettings({
 }
 
 /// Reactive demo model for [EcTopographicBackdrop].
-class EcTopographicDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcTopographicDemoModel({EcBackdropController? controller})
+class EcTopographicDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

@@ -29,17 +29,12 @@ typedef EcSimMotionStatusListener = void Function(EcSimMotionStatus status);
 /// Tracks [EcSimMotionStatus], explicit vs automatic initial startup, and a
 /// monotonically increasing [resetRevision] without depending on Flutter's
 /// `ChangeNotifier` or `SchedulerBinding`.
-class EcSimMotionState {
-  /// Creates a motion state machine.
-  ///
-  /// When [initialStatus] is provided, it takes precedence over any later
-  /// [applyInitialAutoStart] call.
-  EcSimMotionState({EcSimMotionStatus? initialStatus})
-    : _status = initialStatus ?? .stopped,
-      _hasExplicitStatus = initialStatus != null;
-
-  EcSimMotionStatus _status;
-  bool _hasExplicitStatus;
+///
+/// When [initialStatus] is provided, it takes precedence over any later
+/// [applyInitialAutoStart] call.
+class EcSimMotionState({EcSimMotionStatus? initialStatus}) {
+  EcSimMotionStatus _status = initialStatus ?? .stopped;
+  bool _hasExplicitStatus = initialStatus != null;
   int _resetRevision = 0;
   bool _disposed = false;
   final List<EcSimMotionStatusListener> _statusListeners = [];

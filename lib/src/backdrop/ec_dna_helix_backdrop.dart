@@ -197,30 +197,19 @@ class _EcDnaHelixBackdropState extends State<EcDnaHelixBackdrop>
   );
 }
 
-class _EcDnaHelixPainter extends CustomPainter {
-  _EcDnaHelixPainter({
-    required this.repaint,
-    required this.sim,
-    required this.strandColorA,
-    required this.strandColorB,
-    required this.rungColor,
-    required this.pairCount,
-    required this.turns,
-    required this.amplitude,
-    required this.nodeRadius,
-    required this.axis,
-  }) : super(repaint: repaint);
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimDnaHelix sim;
-  final Color strandColorA;
-  final Color strandColorB;
-  final Color rungColor;
-  final int pairCount;
-  final double turns;
-  final double amplitude;
-  final double nodeRadius;
-  final Axis axis;
+class _EcDnaHelixPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimDnaHelix sim,
+  required final Color strandColorA,
+  required final Color strandColorB,
+  required final Color rungColor,
+  required final int pairCount,
+  required final double turns,
+  required final double amplitude,
+  required final double nodeRadius,
+  required final Axis axis,
+}) extends CustomPainter {
+  this : super(repaint: repaint);
 
   final Paint _linePaint = Paint()
     ..style = .stroke

@@ -190,16 +190,16 @@ class _EcPlexusBackdropState extends State<EcPlexusBackdrop>
   );
 }
 
-class _EcPlexusPainter extends CustomPainter {
-  _EcPlexusPainter({
-    required this.repaint,
-    required this.sim,
-    required this.maxDistance,
-    required this.nodeColor,
-    required this.lineColor,
-    required this.nodeRadius,
-    required this.strokeWidth,
-  }) : super(repaint: repaint) {
+class _EcPlexusPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimPlexus sim,
+  required final double maxDistance,
+  required final Color nodeColor,
+  required final Color lineColor,
+  required final double nodeRadius,
+  required final double strokeWidth,
+}) extends CustomPainter {
+  this : super(repaint: repaint) {
     final baseLineAlpha = lineColor.a;
     _bucketColors = List<Color>.generate(EcSimPlexus.bucketCount, (b) {
       final alphaFactor = EcSimPlexus.bucketAlphaFactor(b);
@@ -208,14 +208,6 @@ class _EcPlexusPainter extends CustomPainter {
       );
     }, growable: false);
   }
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimPlexus sim;
-  final double maxDistance;
-  final Color nodeColor;
-  final Color lineColor;
-  final double nodeRadius;
-  final double strokeWidth;
 
   final List<Path> _buckets = List.generate(
     EcSimPlexus.bucketCount,

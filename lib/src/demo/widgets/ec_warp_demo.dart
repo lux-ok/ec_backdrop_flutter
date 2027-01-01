@@ -118,9 +118,9 @@ class const EcWarpSettings({
 }
 
 /// Reactive demo model for [EcWarpBackdrop].
-class EcWarpDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcWarpDemoModel({EcBackdropController? controller})
+class EcWarpDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

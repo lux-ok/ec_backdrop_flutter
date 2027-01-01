@@ -114,9 +114,9 @@ class const EcSnowSettings({
 }
 
 /// Reactive demo model for [EcSnowBackdrop].
-class EcSnowDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcSnowDemoModel({EcBackdropController? controller})
+class EcSnowDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

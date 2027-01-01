@@ -162,22 +162,16 @@ class _EcAuroraBackdropState extends State<EcAuroraBackdrop>
   );
 }
 
-class _EcAuroraPainter extends CustomPainter {
-  _EcAuroraPainter({
-    required this.repaint,
-    required this.sim,
-    required this.colors,
-    required this.opacity,
-    required this.blurSigma,
-  }) : super(repaint: repaint) {
+class _EcAuroraPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimAurora sim,
+  required final List<Color> colors,
+  required final double opacity,
+  required final double blurSigma,
+}) extends CustomPainter {
+  this : super(repaint: repaint) {
     _solidColors = ecScaleColorsOpacity(colors, opacity);
   }
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimAurora sim;
-  final List<Color> colors;
-  final double opacity;
-  final double blurSigma;
 
   late final List<Color> _solidColors;
   final Paint _paint = Paint()..isAntiAlias = true;

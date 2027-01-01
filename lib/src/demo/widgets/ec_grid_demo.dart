@@ -114,10 +114,7 @@ class const EcGridSettings({
 }
 
 /// Reactive demo model for [EcGridBackdrop].
-class EcGridDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcGridDemoModel();
-
+class EcGridDemoModel() extends EcBackdropDemoModel {
   EcGridPattern _pattern = .dots;
   double _spacing = 24.0;
   Color _color = _kDefColor;

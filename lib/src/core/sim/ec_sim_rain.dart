@@ -43,9 +43,8 @@ abstract final class EcSimRainDefaults {
 
 /// Zero-allocation parallax rainfall simulation with a fixed ring-buffer pool
 /// for ground-impact splash ripples.
-class EcSimRain {
-  /// Creates a rainfall simulation for [count] drops seeded with [seed].
-  EcSimRain({required int count, required int seed}) {
+class EcSimRain({required int count, required int seed}) {
+  this {
     _initBuffers(count, seed);
   }
 

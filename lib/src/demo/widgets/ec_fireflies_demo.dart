@@ -132,9 +132,9 @@ class const EcFirefliesSettings({
 }
 
 /// Reactive demo model for [EcFirefliesBackdrop].
-class EcFirefliesDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcFirefliesDemoModel({EcBackdropController? controller})
+class EcFirefliesDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

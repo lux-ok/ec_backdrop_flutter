@@ -214,16 +214,16 @@ class _EcGameOfLifeBackdropState extends State<EcGameOfLifeBackdrop>
   );
 }
 
-class _EcGameOfLifePainter extends CustomPainter {
-  _EcGameOfLifePainter({
-    required this.repaint,
-    required this.sim,
-    required this.cellSize,
-    required this.aliveColor,
-    required this.trailColor,
-    required this.cellPadding,
-    required this.borderRadius,
-  }) : super(repaint: repaint) {
+class _EcGameOfLifePainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimGameOfLife sim,
+  required final double cellSize,
+  required final Color aliveColor,
+  required final Color trailColor,
+  required final double cellPadding,
+  required final double borderRadius,
+}) extends CustomPainter {
+  this : super(repaint: repaint) {
     final baseAliveAlpha = aliveColor.a;
     final baseTrailAlpha = trailColor.a;
     _aliveColors = List<Color>.generate(_fadeBuckets, (b) {
@@ -242,14 +242,6 @@ class _EcGameOfLifePainter extends CustomPainter {
   }
 
   static const int _fadeBuckets = 4;
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimGameOfLife sim;
-  final double cellSize;
-  final Color aliveColor;
-  final Color trailColor;
-  final double cellPadding;
-  final double borderRadius;
 
   final Paint _paint = Paint()..isAntiAlias = true;
   final List<Path> _alivePaths = List<Path>.generate(

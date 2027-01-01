@@ -191,22 +191,15 @@ class _EcCausticsBackdropState extends State<EcCausticsBackdrop>
   );
 }
 
-class _EcCausticsPainter extends CustomPainter {
-  _EcCausticsPainter({
-    required this.repaint,
-    required this.sim,
-    required this.color,
-    required this.highlightColor,
-    required this.resolution,
-    required this.intensity,
-  }) : super(repaint: repaint);
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimCaustics sim;
-  final Color color;
-  final Color highlightColor;
-  final double resolution;
-  final double intensity;
+class _EcCausticsPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimCaustics sim,
+  required final Color color,
+  required final Color highlightColor,
+  required final double resolution,
+  required final double intensity,
+}) extends CustomPainter {
+  this : super(repaint: repaint);
 
   final Paint _paint = Paint()..isAntiAlias = false;
 

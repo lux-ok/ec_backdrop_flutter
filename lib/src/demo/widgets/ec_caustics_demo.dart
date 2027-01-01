@@ -128,9 +128,9 @@ class const EcCausticsSettings({
 }
 
 /// Reactive demo model for [EcCausticsBackdrop].
-class EcCausticsDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcCausticsDemoModel({EcBackdropController? controller})
+class EcCausticsDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

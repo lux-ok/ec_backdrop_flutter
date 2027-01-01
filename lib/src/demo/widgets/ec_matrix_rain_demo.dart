@@ -100,9 +100,9 @@ class const EcMatrixRainSettings({
 }
 
 /// Reactive demo model for [EcMatrixRainBackdrop].
-class EcMatrixRainDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcMatrixRainDemoModel({EcBackdropController? controller})
+class EcMatrixRainDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

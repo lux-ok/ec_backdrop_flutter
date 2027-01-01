@@ -118,9 +118,9 @@ class const EcLowPolySettings({
 }
 
 /// Reactive demo model for [EcLowPolyBackdrop].
-class EcLowPolyDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcLowPolyDemoModel({EcBackdropController? controller})
+class EcLowPolyDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

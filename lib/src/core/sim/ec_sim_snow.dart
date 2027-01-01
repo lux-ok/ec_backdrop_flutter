@@ -36,9 +36,8 @@ abstract final class EcSimSnowDefaults {
 }
 
 /// Zero-allocation depth-bucketed parallax snowfall simulation.
-class EcSimSnow {
-  /// Creates a snowfall simulation for [count] flakes seeded with [seed].
-  EcSimSnow({required int count, required int seed}) {
+class EcSimSnow({required int count, required int seed}) {
+  this {
     reallocate(count: count, seed: seed);
   }
 

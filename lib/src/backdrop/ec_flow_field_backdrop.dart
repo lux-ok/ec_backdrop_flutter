@@ -211,20 +211,14 @@ class _EcFlowFieldBackdropState extends State<EcFlowFieldBackdrop>
   );
 }
 
-class _EcFlowFieldPainter extends CustomPainter {
-  _EcFlowFieldPainter({
-    required this.repaint,
-    required this.sim,
-    required this.colors,
-    required this.strokeWidth,
-    required this.noiseScale,
-  }) : super(repaint: repaint);
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimFlowField sim;
-  final List<Color> colors;
-  final double strokeWidth;
-  final double noiseScale;
+class _EcFlowFieldPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimFlowField sim,
+  required final List<Color> colors,
+  required final double strokeWidth,
+  required final double noiseScale,
+}) extends CustomPainter {
+  this : super(repaint: repaint);
 
   final Path _path = Path();
   final Paint _paint = Paint()

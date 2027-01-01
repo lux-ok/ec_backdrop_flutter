@@ -224,16 +224,16 @@ class _EcMetaballsBackdropState extends State<EcMetaballsBackdrop>
   );
 }
 
-class _EcMetaballsPainter extends CustomPainter {
-  _EcMetaballsPainter({
-    required this.repaint,
-    required this.sim,
-    required this.colors,
-    required this.resolution,
-    required this.threshold,
-    required this.filled,
-    required this.strokeWidth,
-  }) : super(repaint: repaint) {
+class _EcMetaballsPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimMetaballs sim,
+  required final List<Color> colors,
+  required final double resolution,
+  required final double threshold,
+  required final bool filled,
+  required final double strokeWidth,
+}) extends CustomPainter {
+  this : super(repaint: repaint) {
     _stops = colors.length > 2
         ? List<double>.generate(
             colors.length,
@@ -242,14 +242,6 @@ class _EcMetaballsPainter extends CustomPainter {
           )
         : null;
   }
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimMetaballs sim;
-  final List<Color> colors;
-  final double resolution;
-  final double threshold;
-  final bool filled;
-  final double strokeWidth;
 
   final Path _path = Path();
   final Paint _paint = Paint()..isAntiAlias = true;

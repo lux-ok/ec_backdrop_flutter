@@ -192,18 +192,18 @@ class _EcTvNoiseBackdropState extends State<EcTvNoiseBackdrop>
   );
 }
 
-class _EcTvNoisePainter extends CustomPainter {
-  _EcTvNoisePainter({
-    required this.repaint,
-    required this.sim,
-    required this.density,
-    required this.pointSize,
-    required this.brightColor,
-    required this.dimColor,
-    required this.scanlineColor,
-    required this.scanlineSpacing,
-    required this.showScanlines,
-  }) : super(repaint: repaint) {
+class _EcTvNoisePainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimTvNoise sim,
+  required final double density,
+  required final double pointSize,
+  required final Color brightColor,
+  required final Color dimColor,
+  required final Color scanlineColor,
+  required final double scanlineSpacing,
+  required final bool showScanlines,
+}) extends CustomPainter {
+  this : super(repaint: repaint) {
     _brightPaint
       ..color = brightColor
       ..strokeWidth = pointSize;
@@ -212,16 +212,6 @@ class _EcTvNoisePainter extends CustomPainter {
       ..strokeWidth = pointSize;
     _scanlinePaint.color = scanlineColor;
   }
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimTvNoise sim;
-  final double density;
-  final double pointSize;
-  final Color brightColor;
-  final Color dimColor;
-  final Color scanlineColor;
-  final double scanlineSpacing;
-  final bool showScanlines;
 
   final Paint _brightPaint = Paint();
   final Paint _dimPaint = Paint();

@@ -126,9 +126,9 @@ class const EcRadarSettings({
 }
 
 /// Reactive demo model for [EcRadarBackdrop].
-class EcRadarDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcRadarDemoModel({EcBackdropController? controller})
+class EcRadarDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

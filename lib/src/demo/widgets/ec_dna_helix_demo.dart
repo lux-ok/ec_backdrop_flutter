@@ -154,9 +154,9 @@ class const EcDnaHelixSettings({
 }
 
 /// Reactive demo model for [EcDnaHelixBackdrop].
-class EcDnaHelixDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcDnaHelixDemoModel({EcBackdropController? controller})
+class EcDnaHelixDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

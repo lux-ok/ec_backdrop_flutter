@@ -44,12 +44,7 @@ abstract final class EcSimLowPolyDefaults {
 
 /// Zero-allocation jittered grid triangulation with animated vertex oscillation
 /// and per-facet directional shading.
-class EcSimLowPoly {
-  /// Creates a low-poly mesh simulation seeded with [seed].
-  EcSimLowPoly({required this._seed});
-
-  int _seed;
-
+class EcSimLowPoly({required var int _seed}) {
   /// Accumulated simulation time in seconds.
   double time = 0.0;
 

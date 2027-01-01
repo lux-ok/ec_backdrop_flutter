@@ -188,17 +188,17 @@ class _EcHalftoneBackdropState extends State<EcHalftoneBackdrop>
   );
 }
 
-class _EcHalftonePainter extends CustomPainter {
-  _EcHalftonePainter({
-    required this.repaint,
-    required this.sim,
-    required this.spacing,
-    required this.minRadius,
-    required this.maxRadius,
-    required this.color,
-    required this.secondaryColor,
-    required this.frequency,
-  }) : super(repaint: repaint) {
+class _EcHalftonePainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimHalftone sim,
+  required final double spacing,
+  required final double minRadius,
+  required final double maxRadius,
+  required final Color color,
+  required final Color secondaryColor,
+  required final double frequency,
+}) extends CustomPainter {
+  this : super(repaint: repaint) {
     final r0 = color.r;
     final g0 = color.g;
     final b0 = color.b;
@@ -224,15 +224,6 @@ class _EcHalftonePainter extends CustomPainter {
       );
     }, growable: false);
   }
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimHalftone sim;
-  final double spacing;
-  final double minRadius;
-  final double maxRadius;
-  final Color color;
-  final Color secondaryColor;
-  final double frequency;
 
   final Paint _paint = Paint()
     ..strokeCap = .round

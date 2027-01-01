@@ -202,20 +202,14 @@ class _EcPetalsBackdropState extends State<EcPetalsBackdrop>
   );
 }
 
-class _EcPetalsPainter extends CustomPainter {
-  _EcPetalsPainter({
-    required this.repaint,
-    required this.sim,
-    required this.colors,
-    required this.shape,
-    required this.petalSize,
-  }) : super(repaint: repaint);
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimPetals sim;
-  final List<Color> colors;
-  final EcPetalShape shape;
-  final double petalSize;
+class _EcPetalsPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimPetals sim,
+  required final List<Color> colors,
+  required final EcPetalShape shape,
+  required final double petalSize,
+}) extends CustomPainter {
+  this : super(repaint: repaint);
 
   final Path _path = Path();
   final Paint _paint = Paint()

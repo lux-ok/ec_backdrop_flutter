@@ -34,9 +34,8 @@ abstract final class EcSimMatrixRainDefaults {
 }
 
 /// Zero-allocation typed-data simulation for vertical digital rain streaks.
-class EcSimMatrixRain {
-  /// Creates a simulation for [count] columns seeded with [seed].
-  EcSimMatrixRain({required int count, required int seed}) {
+class EcSimMatrixRain({required int count, required int seed}) {
+  this {
     reallocate(count: count, seed: seed);
   }
 

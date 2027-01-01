@@ -38,10 +38,8 @@ abstract final class EcSimCausticsDefaults {
 
 /// Zero-allocation Voronoi caustic light-web simulation and vertex-color mesh
 /// generator.
-class EcSimCaustics {
-  /// Creates a Voronoi caustics simulation for [cellCount] orbiting cells
-  /// seeded with [seed].
-  EcSimCaustics({required int cellCount, required int seed}) {
+class EcSimCaustics({required int cellCount, required int seed}) {
+  this {
     _initSeeds(cellCount, seed);
   }
 

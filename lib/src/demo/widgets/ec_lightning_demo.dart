@@ -127,9 +127,9 @@ class const EcLightningSettings({
 }
 
 /// Reactive demo model for [EcLightningBackdrop].
-class EcLightningDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcLightningDemoModel({EcBackdropController? controller})
+class EcLightningDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

@@ -96,16 +96,16 @@ class const EcGridBackdrop({
   }
 }
 
-class _EcGridPainter extends CustomPainter {
-  _EcGridPainter({
-    required this.pattern,
-    required this.spacing,
-    required this.color,
-    required this.opacity,
-    required this.strokeWidth,
-    required this.dotRadius,
-    required this.crossSize,
-  }) {
+class _EcGridPainter({
+  required final EcGridPattern pattern,
+  required final double spacing,
+  required final Color color,
+  required final double opacity,
+  required final double strokeWidth,
+  required final double dotRadius,
+  required final double crossSize,
+}) extends CustomPainter {
+  this {
     final effectiveColor = ecScaleColorOpacity(color, opacity);
     switch (pattern) {
       case .dots:
@@ -126,14 +126,6 @@ class _EcGridPainter extends CustomPainter {
           ..strokeCap = .round;
     }
   }
-
-  final EcGridPattern pattern;
-  final double spacing;
-  final Color color;
-  final double opacity;
-  final double strokeWidth;
-  final double dotRadius;
-  final double crossSize;
 
   final Paint _paint = Paint();
   final EcSimGrid _geometry = EcSimGrid();

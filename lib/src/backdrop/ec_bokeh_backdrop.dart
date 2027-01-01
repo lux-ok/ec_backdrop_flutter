@@ -209,18 +209,13 @@ class _EcBokehBackdropState extends State<EcBokehBackdrop>
   );
 }
 
-class _EcBokehPainter extends CustomPainter {
-  _EcBokehPainter({
-    required this.repaint,
-    required this.sim,
-    required this.colors,
-    required this.shape,
-  }) : super(repaint: repaint);
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimBokeh sim;
-  final List<Color> colors;
-  final EcBokehShape shape;
+class _EcBokehPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimBokeh sim,
+  required final List<Color> colors,
+  required final EcBokehShape shape,
+}) extends CustomPainter {
+  this : super(repaint: repaint);
 
   final Path _hexPath = Path();
   final Paint _fillPaint = Paint()

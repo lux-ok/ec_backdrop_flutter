@@ -340,33 +340,20 @@ class const _EcBackdropContainerRenderWidget({
   }
 }
 
-class _RenderEcBackdropContainer extends RenderBox
+class _RenderEcBackdropContainer({
+  required var AlignmentGeometry? _alignment,
+  required var EdgeInsetsGeometry? _padding,
+  required var TextDirection? _textDirection,
+  required var Color? _color,
+  required var Decoration? _decoration,
+  required var Decoration? _foregroundDecoration,
+  required var ImageConfiguration _configuration,
+  required var BoxConstraints? _additionalConstraints,
+  required var Clip _clipBehavior,
+  required var EcBackdropSizeBehavior _sizeBehavior,
+}) extends RenderBox
     with
         SlottedContainerRenderObjectMixin<_EcBackdropContainerSlot, RenderBox> {
-  _RenderEcBackdropContainer({
-    required this._alignment,
-    required this._padding,
-    required this._textDirection,
-    required this._color,
-    required this._decoration,
-    required this._foregroundDecoration,
-    required this._configuration,
-    required this._additionalConstraints,
-    required this._clipBehavior,
-    required this._sizeBehavior,
-  });
-
-  AlignmentGeometry? _alignment;
-  EdgeInsetsGeometry? _padding;
-  TextDirection? _textDirection;
-  Color? _color;
-  Decoration? _decoration;
-  Decoration? _foregroundDecoration;
-  ImageConfiguration _configuration;
-  BoxConstraints? _additionalConstraints;
-  Clip _clipBehavior;
-  EcBackdropSizeBehavior _sizeBehavior;
-
   Paint? _bgPaint;
   BoxPainter? _backgroundPainter;
   BoxPainter? _foregroundPainter;

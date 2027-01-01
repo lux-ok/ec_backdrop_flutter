@@ -178,22 +178,15 @@ class _EcWaveBackdropState extends State<EcWaveBackdrop>
   );
 }
 
-class _EcWavePainter extends CustomPainter {
-  _EcWavePainter({
-    required this.repaint,
-    required this.sim,
-    required this.colors,
-    required this.amplitude,
-    required this.heightFactor,
-    required this.frequency,
-  }) : super(repaint: repaint);
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimWave sim;
-  final List<Color> colors;
-  final double amplitude;
-  final double heightFactor;
-  final double frequency;
+class _EcWavePainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimWave sim,
+  required final List<Color> colors,
+  required final double amplitude,
+  required final double heightFactor,
+  required final double frequency,
+}) extends CustomPainter {
+  this : super(repaint: repaint);
 
   final Path _path = Path();
   final Paint _paint = Paint()..isAntiAlias = true;

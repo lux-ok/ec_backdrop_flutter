@@ -204,20 +204,14 @@ class _EcFirefliesBackdropState extends State<EcFirefliesBackdrop>
   );
 }
 
-class _EcFirefliesPainter extends CustomPainter {
-  _EcFirefliesPainter({
-    required this.repaint,
-    required this.sim,
-    required this.colors,
-    required this.maxRadius,
-    required this.glowScale,
-  }) : super(repaint: repaint);
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimFireflies sim;
-  final List<Color> colors;
-  final double maxRadius;
-  final double glowScale;
+class _EcFirefliesPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimFireflies sim,
+  required final List<Color> colors,
+  required final double maxRadius,
+  required final double glowScale,
+}) extends CustomPainter {
+  this : super(repaint: repaint);
 
   final Paint _paint = Paint()..isAntiAlias = true;
 

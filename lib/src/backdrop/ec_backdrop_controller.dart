@@ -43,9 +43,7 @@ class _PlaybackCommandNotifier extends ChangeNotifier {
   void notify() => notifyListeners();
 }
 
-class _StatusNotifier extends ValueNotifier<EcBackdropStatus> {
-  _StatusNotifier(super.value);
-
+class _StatusNotifier(super.value) extends ValueNotifier<EcBackdropStatus> {
   EcBackdropStatus? _pendingValue;
 
   @override
@@ -122,21 +120,15 @@ class _StatusNotifier extends ValueNotifier<EcBackdropStatus> {
 /// `fadeOutDuration: Duration.zero` to the backdrop. Call [start] when beginning
 /// the external fade-in, and call [stop] in `onEnd` after the external fade-out
 /// completes (optionally calling [pause] when fade-out begins).
-class EcBackdropController {
-  /// Creates a playback controller.
-  ///
-  /// When [initialStatus] is provided, it takes precedence over the attached
-  /// backdrop's `autoStart` value.
-  EcBackdropController({EcBackdropStatus? initialStatus})
-    : _core = EcSimMotionState(
-        initialStatus: initialStatus != null
-            ? _toMotionStatus(initialStatus)
-            : null,
-      ),
-      _status = _StatusNotifier(initialStatus ?? .stopped);
-
-  final EcSimMotionState _core;
-  final _StatusNotifier _status;
+/// When [initialStatus] is provided, it takes precedence over the attached
+/// backdrop's `autoStart` value.
+class EcBackdropController({EcBackdropStatus? initialStatus}) {
+  final EcSimMotionState _core = EcSimMotionState(
+    initialStatus: initialStatus != null
+        ? _toMotionStatus(initialStatus)
+        : null,
+  );
+  final _StatusNotifier _status = _StatusNotifier(initialStatus ?? .stopped);
   final _PlaybackCommandNotifier _commandNotifier = _PlaybackCommandNotifier();
   bool _disposed = false;
 

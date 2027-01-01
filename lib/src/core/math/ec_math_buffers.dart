@@ -84,14 +84,14 @@ class EcMathViewport2D {
 
 /// Reusable flat `Float32List` buffer storing interleaved `(x0, y0, x1, y1)`
 /// 2D line segments with doubling growth only when capacity is exceeded.
-class EcMathSegmentBuffer {
-  /// Creates a segment buffer with at least [initialCapacity] float slots.
-  EcMathSegmentBuffer([int initialCapacity = 64])
-    : assert(initialCapacity >= 4, 'initialCapacity must be at least 4.'),
-      data = Float32List(initialCapacity);
+///
+/// [initialCapacity] specifies the starting float slot count and must be at
+/// least `4`.
+class EcMathSegmentBuffer([int initialCapacity = 64]) {
+  this : assert(initialCapacity >= 4, 'initialCapacity must be at least 4.');
 
   /// Backing interleaved `(x0, y0, x1, y1)` segment coordinate buffer.
-  Float32List data;
+  Float32List data = Float32List(initialCapacity);
 
   /// Number of valid floats (`4 * segmentCount`) stored in [data].
   int floatCount = 0;

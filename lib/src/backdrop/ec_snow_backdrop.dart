@@ -182,16 +182,16 @@ class _EcSnowBackdropState extends State<EcSnowBackdrop>
   );
 }
 
-class _EcSnowPainter extends CustomPainter {
-  _EcSnowPainter({
-    required this.repaint,
-    required this.sim,
-    required this.color,
-    required this.wind,
-    required this.maxRadius,
-    required this.flakeCount,
-    required this.seed,
-  }) : super(repaint: repaint) {
+class _EcSnowPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimSnow sim,
+  required final Color color,
+  required final double wind,
+  required final double maxRadius,
+  required final int flakeCount,
+  required final int seed,
+}) extends CustomPainter {
+  this : super(repaint: repaint) {
     final baseAlpha = color.a;
     _diameters = Float64List(EcSimSnow.bucketCount);
     _isForeground = Uint8List(EcSimSnow.bucketCount);
@@ -215,14 +215,6 @@ class _EcSnowPainter extends CustomPainter {
       }
     }
   }
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimSnow sim;
-  final Color color;
-  final double wind;
-  final double maxRadius;
-  final int flakeCount;
-  final int seed;
 
   final Paint _paint = Paint()
     ..strokeCap = .round

@@ -186,26 +186,17 @@ class _EcLissajousBackdropState extends State<EcLissajousBackdrop>
   );
 }
 
-class _EcLissajousPainter extends CustomPainter {
-  _EcLissajousPainter({
-    required this.repaint,
-    required this.sim,
-    required this.colors,
-    required this.ribbonCount,
-    required this.freqX,
-    required this.freqY,
-    required this.strokeWidth,
-    required this.samples,
-  }) : super(repaint: repaint);
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimLissajous sim;
-  final List<Color> colors;
-  final int ribbonCount;
-  final double freqX;
-  final double freqY;
-  final double strokeWidth;
-  final int samples;
+class _EcLissajousPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimLissajous sim,
+  required final List<Color> colors,
+  required final int ribbonCount,
+  required final double freqX,
+  required final double freqY,
+  required final double strokeWidth,
+  required final int samples,
+}) extends CustomPainter {
+  this : super(repaint: repaint);
 
   final Path _path = Path();
   final Paint _paint = Paint()

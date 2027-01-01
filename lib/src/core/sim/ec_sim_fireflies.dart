@@ -48,13 +48,12 @@ abstract final class EcSimFirefliesDefaults {
 
 /// Zero-allocation bioluminescent fireflies simulation with Brownian drift and
 /// per-particle breathing pulse phases.
-class EcSimFireflies {
-  /// Creates a fireflies simulation for [count] particles seeded with [seed].
-  EcSimFireflies({
-    required int count,
-    required int colorCount,
-    required int seed,
-  }) {
+class EcSimFireflies({
+  required int count,
+  required int colorCount,
+  required int seed,
+}) {
+  this {
     _initBuffers(count, colorCount, seed);
   }
 

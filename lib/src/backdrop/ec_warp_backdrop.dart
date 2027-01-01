@@ -194,20 +194,14 @@ class _EcWarpBackdropState extends State<EcWarpBackdrop>
   );
 }
 
-class _EcWarpPainter extends CustomPainter {
-  _EcWarpPainter({
-    required this.repaint,
-    required this.sim,
-    required this.colors,
-    required this.streakLength,
-    required this.strokeWidth,
-  }) : super(repaint: repaint);
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimWarp sim;
-  final List<Color> colors;
-  final double streakLength;
-  final double strokeWidth;
+class _EcWarpPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimWarp sim,
+  required final List<Color> colors,
+  required final double streakLength,
+  required final double strokeWidth,
+}) extends CustomPainter {
+  this : super(repaint: repaint);
 
   final Path _path = Path();
   final Paint _paint = Paint()

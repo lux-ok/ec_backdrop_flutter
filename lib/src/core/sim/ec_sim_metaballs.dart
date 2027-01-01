@@ -56,14 +56,13 @@ abstract final class EcSimMetaballsDefaults {
 }
 
 /// Zero-allocation metaball drift and scalar potential field evaluator.
-class EcSimMetaballs {
-  /// Creates a metaball simulation seeded with [seed].
-  EcSimMetaballs({
-    required int count,
-    required double minRadius,
-    required double maxRadius,
-    required int seed,
-  }) {
+class EcSimMetaballs({
+  required int count,
+  required double minRadius,
+  required double maxRadius,
+  required int seed,
+}) {
+  this {
     _initBuffers(count, minRadius, maxRadius, seed);
   }
 

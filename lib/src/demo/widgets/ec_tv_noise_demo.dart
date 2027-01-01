@@ -135,9 +135,9 @@ class const EcTvNoiseSettings({
 }
 
 /// Reactive demo model for [EcTvNoiseBackdrop].
-class EcTvNoiseDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcTvNoiseDemoModel({EcBackdropController? controller})
+class EcTvNoiseDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

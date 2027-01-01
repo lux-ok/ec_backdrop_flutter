@@ -7,10 +7,7 @@ void main() {
 }
 
 /// Interactive gallery showcasing all 28 backdrops in `flutter_ec_backdrop`.
-class EcBackdropExampleApp extends StatefulWidget {
-  /// Creates the example application.
-  const EcBackdropExampleApp({super.key});
-
+class const EcBackdropExampleApp({super.key}) extends StatefulWidget {
   @override
   State<EcBackdropExampleApp> createState() => _EcBackdropExampleAppState();
 }
@@ -55,11 +52,9 @@ class _EcBackdropExampleAppState extends State<EcBackdropExampleApp> {
   );
 }
 
-class _BackdropGalleryPage extends StatefulWidget {
-  const _BackdropGalleryPage({required this.brightness});
-
-  final ValueNotifier<Brightness> brightness;
-
+class const _BackdropGalleryPage({
+  required final ValueNotifier<Brightness> brightness,
+}) extends StatefulWidget {
   @override
   State<_BackdropGalleryPage> createState() => _BackdropGalleryPageState();
 }
@@ -196,11 +191,8 @@ class _BackdropGalleryPageState extends State<_BackdropGalleryPage> {
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title});
-
-  final String title;
-
+class const _SectionHeader({required final String title})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),

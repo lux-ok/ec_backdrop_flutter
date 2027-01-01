@@ -74,9 +74,9 @@ class const EcAuroraSettings({
 }
 
 /// Reactive demo model for [EcAuroraBackdrop].
-class EcAuroraDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcAuroraDemoModel({EcBackdropController? controller})
+class EcAuroraDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

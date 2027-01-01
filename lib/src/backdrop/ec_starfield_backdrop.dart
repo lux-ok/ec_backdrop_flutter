@@ -191,18 +191,18 @@ class _EcStarfieldBackdropState extends State<EcStarfieldBackdrop>
   );
 }
 
-class _EcStarfieldPainter extends CustomPainter {
-  _EcStarfieldPainter({
-    required this.repaint,
-    required this.sim,
-    required this.color,
-    required this.speed,
-    required this.twinkleSpeed,
-    required this.maxRadius,
-    required this.showGlint,
-    required this.starCount,
-    required this.seed,
-  }) : super(repaint: repaint) {
+class _EcStarfieldPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimStarfield sim,
+  required final Color color,
+  required final double speed,
+  required final double twinkleSpeed,
+  required final double maxRadius,
+  required final bool showGlint,
+  required final int starCount,
+  required final int seed,
+}) extends CustomPainter {
+  this : super(repaint: repaint) {
     _glintColors = List<Color>.generate(EcSimStarfield.glintBucketCount, (b) {
       final repTwinkle =
           0.72 + ((b + 0.5) / EcSimStarfield.glintBucketCount) * 0.28;
@@ -210,16 +210,6 @@ class _EcStarfieldPainter extends CustomPainter {
       return color.withValues(alpha: repAlpha);
     }, growable: false);
   }
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimStarfield sim;
-  final Color color;
-  final double speed;
-  final double twinkleSpeed;
-  final double maxRadius;
-  final bool showGlint;
-  final int starCount;
-  final int seed;
 
   final Paint _starPaint = Paint()..isAntiAlias = true;
   final Paint _glintPaint = Paint()

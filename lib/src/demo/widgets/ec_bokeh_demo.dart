@@ -131,9 +131,9 @@ class const EcBokehSettings({
 }
 
 /// Reactive demo model for [EcBokehBackdrop].
-class EcBokehDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcBokehDemoModel({EcBackdropController? controller})
+class EcBokehDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

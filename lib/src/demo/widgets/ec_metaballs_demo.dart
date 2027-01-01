@@ -172,9 +172,9 @@ class const EcMetaballsSettings({
 }
 
 /// Reactive demo model for [EcMetaballsBackdrop].
-class EcMetaballsDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcMetaballsDemoModel({EcBackdropController? controller})
+class EcMetaballsDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

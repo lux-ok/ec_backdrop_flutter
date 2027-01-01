@@ -203,9 +203,9 @@ class const EcBirdsSettings({
 }
 
 /// Reactive demo model for [EcBirdsBackdrop].
-class EcBirdsDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcBirdsDemoModel({EcBackdropController? controller})
+class EcBirdsDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

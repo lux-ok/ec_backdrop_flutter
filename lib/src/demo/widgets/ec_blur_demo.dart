@@ -114,10 +114,7 @@ class const EcBlurSettings({
 }
 
 /// Reactive demo model for [EcBlurBackdrop].
-class EcBlurDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcBlurDemoModel();
-
+class EcBlurDemoModel() extends EcBackdropDemoModel {
   double _sigmaX = 10.0;
   bool _useCustomSigmaY = false;
   double _sigmaY = 10.0;

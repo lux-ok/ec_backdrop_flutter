@@ -141,9 +141,9 @@ class const EcPlexusSettings({
 }
 
 /// Reactive demo model for [EcPlexusBackdrop].
-class EcPlexusDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcPlexusDemoModel({EcBackdropController? controller})
+class EcPlexusDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

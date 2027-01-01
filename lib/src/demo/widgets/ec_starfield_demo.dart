@@ -125,9 +125,9 @@ class const EcStarfieldSettings({
 }
 
 /// Reactive demo model for [EcStarfieldBackdrop].
-class EcStarfieldDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcStarfieldDemoModel({EcBackdropController? controller})
+class EcStarfieldDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

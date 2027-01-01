@@ -133,9 +133,9 @@ class const EcFlowFieldSettings({
 }
 
 /// Reactive demo model for [EcFlowFieldBackdrop].
-class EcFlowFieldDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcFlowFieldDemoModel({EcBackdropController? controller})
+class EcFlowFieldDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

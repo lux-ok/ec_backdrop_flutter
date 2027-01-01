@@ -34,21 +34,16 @@ const List<(String, Alignment)> kEcDemoAlignments = [
 
 /// Responsive layout metrics inherited by demo controls inside
 /// `EcBackdropDemoFrame`.
-class EcDemoMetrics extends InheritedWidget {
-  /// Creates responsive demo layout metrics.
-  const EcDemoMetrics({
-    super.key,
-    required this.compact,
-    required this.contentWidth,
-    required super.child,
-  });
+class const EcDemoMetrics({
+  super.key,
 
   /// Whether touch-friendly compact-viewport sizing is active (`width < 600`).
-  final bool compact;
+  required final bool compact,
 
   /// Available inner width for full-row sliders on compact viewports.
-  final double contentWidth;
-
+  required final double contentWidth,
+  required super.child,
+}) extends InheritedWidget {
   /// Returns the nearest [EcDemoMetrics], or `null` if none is in scope.
   static EcDemoMetrics? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<EcDemoMetrics>();

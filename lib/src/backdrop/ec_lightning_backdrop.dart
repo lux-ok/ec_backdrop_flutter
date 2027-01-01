@@ -179,20 +179,14 @@ class _EcLightningBackdropState extends State<EcLightningBackdrop>
   );
 }
 
-class _EcLightningPainter extends CustomPainter {
-  _EcLightningPainter({
-    required this.repaint,
-    required this.sim,
-    required this.color,
-    required this.coreColor,
-    required this.strokeWidth,
-  }) : super(repaint: repaint);
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimLightning sim;
-  final Color color;
-  final Color coreColor;
-  final double strokeWidth;
+class _EcLightningPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimLightning sim,
+  required final Color color,
+  required final Color coreColor,
+  required final double strokeWidth,
+}) extends CustomPainter {
+  this : super(repaint: repaint);
 
   final Path _mainPath = Path();
   final Path _branchPath = Path();

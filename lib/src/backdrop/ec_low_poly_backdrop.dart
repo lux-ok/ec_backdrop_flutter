@@ -193,26 +193,19 @@ class _EcLowPolyBackdropState extends State<EcLowPolyBackdrop>
   );
 }
 
-class _EcLowPolyPainter extends CustomPainter {
-  _EcLowPolyPainter({
-    required this.repaint,
-    required this.mesh,
-    required this.colors,
-    required this.cellSize,
-    required this.jitter,
-    required this.lightIntensity,
-  }) : super(repaint: repaint) {
+class _EcLowPolyPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimLowPoly mesh,
+  required final List<Color> colors,
+  required final double cellSize,
+  required final double jitter,
+  required final double lightIntensity,
+}) extends CustomPainter {
+  this : super(repaint: repaint) {
     _argbColors = colors
         .map((c) => EcSimArgb(c.toARGB32()))
         .toList(growable: false);
   }
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimLowPoly mesh;
-  final List<Color> colors;
-  final double cellSize;
-  final double jitter;
-  final double lightIntensity;
 
   late final List<EcSimArgb> _argbColors;
   final Paint _paint = Paint()..isAntiAlias = false;

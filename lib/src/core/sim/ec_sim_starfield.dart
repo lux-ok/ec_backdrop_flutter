@@ -40,9 +40,8 @@ abstract final class EcSimStarfieldDefaults {
 }
 
 /// Zero-allocation parallax twinkling starfield simulation.
-class EcSimStarfield {
-  /// Creates a starfield simulation for [count] stars seeded with [seed].
-  EcSimStarfield({required int count, required int seed}) {
+class EcSimStarfield({required int count, required int seed}) {
+  this {
     reallocate(count: count, seed: seed);
   }
 

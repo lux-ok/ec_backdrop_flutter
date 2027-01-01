@@ -37,9 +37,8 @@ abstract final class EcSimRadarDefaults {
 }
 
 /// Zero-allocation polar sweep and phosphor-blip persistence simulation.
-class EcSimRadar {
-  /// Creates a radar simulation with [blipCount] blips seeded by [seed].
-  EcSimRadar({required int blipCount, required int seed}) {
+class EcSimRadar({required int blipCount, required int seed}) {
+  this {
     reallocate(blipCount: blipCount, seed: seed);
   }
 

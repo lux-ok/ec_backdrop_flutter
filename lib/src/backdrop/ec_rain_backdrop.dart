@@ -192,24 +192,16 @@ class _EcRainBackdropState extends State<EcRainBackdrop>
   );
 }
 
-class _EcRainPainter extends CustomPainter {
-  _EcRainPainter({
-    required this.repaint,
-    required this.sim,
-    required this.color,
-    required this.splashColor,
-    required this.angle,
-    required this.strokeWidth,
-    required this.showSplashes,
-  }) : super(repaint: repaint);
-
-  final EcBackdropRepaintNotifier repaint;
-  final EcSimRain sim;
-  final Color color;
-  final Color splashColor;
-  final double angle;
-  final double strokeWidth;
-  final bool showSplashes;
+class _EcRainPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimRain sim,
+  required final Color color,
+  required final Color splashColor,
+  required final double angle,
+  required final double strokeWidth,
+  required final bool showSplashes,
+}) extends CustomPainter {
+  this : super(repaint: repaint);
 
   final Path _farPath = Path();
   final Path _nearPath = Path();

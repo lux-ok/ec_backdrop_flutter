@@ -132,9 +132,9 @@ class const EcLissajousSettings({
 }
 
 /// Reactive demo model for [EcLissajousBackdrop].
-class EcLissajousDemoModel extends EcBackdropDemoModel {
-  /// Creates a demo model with default parameter values.
-  EcLissajousDemoModel({EcBackdropController? controller})
+class EcLissajousDemoModel({EcBackdropController? controller})
+    extends EcBackdropDemoModel {
+  this
     : super(
         controller: controller ?? EcBackdropController(),
         ownsController: controller == null,

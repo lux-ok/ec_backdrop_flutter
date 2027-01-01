@@ -974,11 +974,8 @@ class _EcDemoTranslucentSurfaceState extends State<_EcDemoTranslucentSurface> {
   );
 }
 
-class _EcDemoGridPatternPainter extends CustomPainter {
-  const _EcDemoGridPatternPainter({required this.lineColor});
-
-  final Color lineColor;
-
+class const _EcDemoGridPatternPainter({required final Color lineColor})
+    extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) {
