@@ -5,11 +5,11 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 
-import '../core/ec_backdrop_enums.dart';
+import '../core/ec_sim_shapes.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
-export '../core/ec_backdrop_enums.dart' show EcPetalShape;
+export '../core/ec_sim_shapes.dart' show EcPetalShape;
 
 /// 3D tumbling falling petals / leaves backdrop with wind gusts.
 ///

@@ -1,40 +1,40 @@
-// ec_backdrop_alignment.dart
+// ec_sim_alignment.dart
 
-/// Pure-Dart normalized alignment coordinates used by radial/focal backdrop
-/// algorithms without depending on Flutter's `AlignmentGeometry`.
+/// Pure-Dart normalized 2D anchor coordinates used by focal and radial
+/// algorithms without depending on UI alignment frameworks.
 library;
 
 /// Normalized point within a rectangle using `[-1.0, 1.0]` coordinates.
 ///
 /// `(-1.0, -1.0)` is the top-left corner, `(0.0, 0.0)` is the center, and
 /// `(1.0, 1.0)` is the bottom-right corner.
-class const EcBackdropAlignment(final double x, final double y) {
+class const EcSimAlignment(final double x, final double y) {
   /// The top-left corner `(-1.0, -1.0)`.
-  static const topLeft = EcBackdropAlignment(-1.0, -1.0);
+  static const topLeft = EcSimAlignment(-1.0, -1.0);
 
   /// The center point along the top edge `(0.0, -1.0)`.
-  static const topCenter = EcBackdropAlignment(0.0, -1.0);
+  static const topCenter = EcSimAlignment(0.0, -1.0);
 
   /// The top-right corner `(1.0, -1.0)`.
-  static const topRight = EcBackdropAlignment(1.0, -1.0);
+  static const topRight = EcSimAlignment(1.0, -1.0);
 
   /// The center point along the left edge `(-1.0, 0.0)`.
-  static const centerLeft = EcBackdropAlignment(-1.0, 0.0);
+  static const centerLeft = EcSimAlignment(-1.0, 0.0);
 
   /// The center point `(0.0, 0.0)`.
-  static const center = EcBackdropAlignment(0.0, 0.0);
+  static const center = EcSimAlignment(0.0, 0.0);
 
   /// The center point along the right edge `(1.0, 0.0)`.
-  static const centerRight = EcBackdropAlignment(1.0, 0.0);
+  static const centerRight = EcSimAlignment(1.0, 0.0);
 
   /// The bottom-left corner `(-1.0, 1.0)`.
-  static const bottomLeft = EcBackdropAlignment(-1.0, 1.0);
+  static const bottomLeft = EcSimAlignment(-1.0, 1.0);
 
   /// The center point along the bottom edge `(0.0, 1.0)`.
-  static const bottomCenter = EcBackdropAlignment(0.0, 1.0);
+  static const bottomCenter = EcSimAlignment(0.0, 1.0);
 
   /// The bottom-right corner `(1.0, 1.0)`.
-  static const bottomRight = EcBackdropAlignment(1.0, 1.0);
+  static const bottomRight = EcSimAlignment(1.0, 1.0);
 
   /// Resolves this alignment to logical pixel coordinates `(cx, cy)` inside a
   /// rectangle of size [width] by [height].
@@ -62,11 +62,11 @@ class const EcBackdropAlignment(final double x, final double y) {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is EcBackdropAlignment && other.x == x && other.y == y;
+      other is EcSimAlignment && other.x == x && other.y == y;
 
   @override
   int get hashCode => Object.hash(x, y);
 
   @override
-  String toString() => 'EcBackdropAlignment($x, $y)';
+  String toString() => 'EcSimAlignment($x, $y)';
 }

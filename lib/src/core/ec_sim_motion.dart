@@ -1,63 +1,76 @@
-// ec_backdrop_playback_state.dart
+// ec_sim_motion.dart
 
-import 'ec_backdrop_enums.dart';
+/// Framework-independent motion finite-state machine shared by animated
+/// simulation controllers.
+library;
 
-/// Callback notified when an imperative playback command changes state or
+/// Motion state tracked by an [EcSimMotionState].
+enum EcSimMotionStatus {
+  /// Stopped and reset with no active frame loop.
+  stopped,
+
+  /// Actively stepping simulation time.
+  running,
+
+  /// Paused at the current state with no active frame loop.
+  paused,
+}
+
+/// Callback notified when an imperative motion command changes state or
 /// requests a reset.
-typedef EcBackdropPlaybackListener = void Function();
+typedef EcSimMotionListener = void Function();
 
-/// Callback notified when [EcBackdropPlaybackState.status] transitions to a
-/// different value.
-typedef EcBackdropStatusListener = void Function(EcBackdropStatus status);
+/// Callback notified when [EcSimMotionState.status] transitions to a different
+/// value.
+typedef EcSimMotionStatusListener = void Function(EcSimMotionStatus status);
 
-/// Pure-Dart playback state machine shared across platform backdrop
-/// controllers.
+/// Pure-Dart motion finite-state machine (`stopped`, `running`, `paused`).
 ///
-/// Tracks [EcBackdropStatus], explicit vs `autoStart` initialization, and
+/// Tracks [EcSimMotionStatus], explicit vs automatic initial startup, and a
 /// monotonically increasing [resetRevision] without depending on Flutter's
 /// `ChangeNotifier` or `SchedulerBinding`.
-class EcBackdropPlaybackState {
-  /// Creates a playback state machine.
+class EcSimMotionState {
+  /// Creates a motion state machine.
   ///
   /// When [initialStatus] is provided, it takes precedence over any later
   /// [applyInitialAutoStart] call.
-  EcBackdropPlaybackState({EcBackdropStatus? initialStatus})
+  EcSimMotionState({EcSimMotionStatus? initialStatus})
     : _status = initialStatus ?? .stopped,
       _hasExplicitStatus = initialStatus != null;
 
-  EcBackdropStatus _status;
+  EcSimMotionStatus _status;
   bool _hasExplicitStatus;
   int _resetRevision = 0;
   bool _disposed = false;
-  final List<EcBackdropStatusListener> _statusListeners = [];
-  final List<EcBackdropPlaybackListener> _commandListeners = [];
+  final List<EcSimMotionStatusListener> _statusListeners = [];
+  final List<EcSimMotionListener> _commandListeners = [];
 
-  /// Current playback state.
-  EcBackdropStatus get status => _status;
+  /// Current motion state.
+  EcSimMotionStatus get status => _status;
 
-  /// Whether playback is currently set to [EcBackdropStatus.running].
+  /// Whether motion is currently set to [EcSimMotionStatus.running].
   bool get isRunning => _status == .running;
 
-  /// Whether playback is currently set to [EcBackdropStatus.paused].
+  /// Whether motion is currently set to [EcSimMotionStatus.paused].
   bool get isPaused => _status == .paused;
 
-  /// Whether playback is currently set to [EcBackdropStatus.stopped].
+  /// Whether motion is currently set to [EcSimMotionStatus.stopped].
   bool get isStopped => _status == .stopped;
 
   /// Whether an explicit initial status or command has been applied.
   bool get hasExplicitStatus => _hasExplicitStatus;
 
   /// Monotonically increasing counter incremented on every [stop] and [restart]
-  /// command that resets attached backdrops to frame 0.
+  /// command that resets attached simulations to frame 0.
   int get resetRevision => _resetRevision;
 
   /// Whether [dispose] has been called on this state machine.
   bool get isDisposed => _disposed;
 
-  /// Starts or resumes playback.
+  /// Starts or resumes motion.
   ///
   /// Returns `true` when [status] actually changed to
-  /// [EcBackdropStatus.running].
+  /// [EcSimMotionStatus.running].
   bool start() {
     _hasExplicitStatus = true;
     if (_status == .running) return false;
@@ -67,10 +80,10 @@ class EcBackdropPlaybackState {
     return true;
   }
 
-  /// Pauses playback at the current frame.
+  /// Pauses motion at the current frame.
   ///
   /// Returns `true` when [status] actually changed to
-  /// [EcBackdropStatus.paused].
+  /// [EcSimMotionStatus.paused].
   bool pause() {
     _hasExplicitStatus = true;
     if (_status == .paused) return false;
@@ -80,10 +93,10 @@ class EcBackdropPlaybackState {
     return true;
   }
 
-  /// Stops playback and increments [resetRevision].
+  /// Stops motion and increments [resetRevision].
   ///
   /// Returns `true` when [status] actually changed to
-  /// [EcBackdropStatus.stopped].
+  /// [EcSimMotionStatus.stopped].
   bool stop() {
     _hasExplicitStatus = true;
     if (_status == .stopped) return false;
@@ -94,7 +107,7 @@ class EcBackdropPlaybackState {
     return true;
   }
 
-  /// Increments [resetRevision] and transitions to [EcBackdropStatus.running].
+  /// Increments [resetRevision] and transitions to [EcSimMotionStatus.running].
   ///
   /// Always notifies command listeners even when already running, while
   /// notifying status listeners only when [status] actually changed.
@@ -109,7 +122,7 @@ class EcBackdropPlaybackState {
     _notifyCommandListeners();
   }
 
-  /// Toggles between [EcBackdropStatus.running] and [EcBackdropStatus.paused].
+  /// Toggles between [EcSimMotionStatus.running] and [EcSimMotionStatus.paused].
   void toggle() {
     if (_status == .running) {
       pause();
@@ -118,19 +131,18 @@ class EcBackdropPlaybackState {
     }
   }
 
-  /// Applies the attached backdrop's initial [autoStart] flag when no explicit
-  /// status has been set yet.
+  /// Applies an initial [autoStart] flag when no explicit status has been set
+  /// yet.
   ///
   /// Returns `true` if [status] changed. Pass `notifyStatusListeners: false`
-  /// when a platform wrapper defers listener notification (for example, to
-  /// avoid notifying Flutter widgets during a build phase).
+  /// when a platform wrapper defers listener notification.
   bool applyInitialAutoStart(
     bool autoStart, {
     bool notifyStatusListeners = true,
   }) {
     if (_hasExplicitStatus) return false;
     _hasExplicitStatus = true;
-    final EcBackdropStatus target = autoStart ? .running : .stopped;
+    final EcSimMotionStatus target = autoStart ? .running : .stopped;
     if (_status == target) return false;
     _status = target;
     if (notifyStatusListeners) {
@@ -139,29 +151,29 @@ class EcBackdropPlaybackState {
     return true;
   }
 
-  /// Registers [listener] to receive [EcBackdropStatus] transitions.
+  /// Registers [listener] to receive [EcSimMotionStatus] transitions.
   ///
   /// Ignored after [dispose].
-  void addStatusListener(EcBackdropStatusListener listener) {
+  void addStatusListener(EcSimMotionStatusListener listener) {
     if (_disposed) return;
     _statusListeners.add(listener);
   }
 
   /// Unregisters a previously added status [listener].
-  void removeStatusListener(EcBackdropStatusListener listener) {
+  void removeStatusListener(EcSimMotionStatusListener listener) {
     _statusListeners.remove(listener);
   }
 
-  /// Registers [listener] to receive imperative playback commands.
+  /// Registers [listener] to receive imperative motion commands.
   ///
   /// Ignored after [dispose].
-  void addCommandListener(EcBackdropPlaybackListener listener) {
+  void addCommandListener(EcSimMotionListener listener) {
     if (_disposed) return;
     _commandListeners.add(listener);
   }
 
   /// Unregisters a previously added command [listener].
-  void removeCommandListener(EcBackdropPlaybackListener listener) {
+  void removeCommandListener(EcSimMotionListener listener) {
     _commandListeners.remove(listener);
   }
 
@@ -176,7 +188,7 @@ class EcBackdropPlaybackState {
   void _notifyStatusListeners() {
     if (_disposed || _statusListeners.isEmpty) return;
     final current = _status;
-    for (final listener in List<EcBackdropStatusListener>.of(
+    for (final listener in List<EcSimMotionStatusListener>.of(
       _statusListeners,
     )) {
       listener(current);
@@ -185,9 +197,7 @@ class EcBackdropPlaybackState {
 
   void _notifyCommandListeners() {
     if (_disposed || _commandListeners.isEmpty) return;
-    for (final listener in List<EcBackdropPlaybackListener>.of(
-      _commandListeners,
-    )) {
+    for (final listener in List<EcSimMotionListener>.of(_commandListeners)) {
       listener();
     }
   }

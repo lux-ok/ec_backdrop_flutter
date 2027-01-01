@@ -1,11 +1,11 @@
 // ec_snow_backdrop.dart
 
-import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
+import '../core/sim/ec_sim_snow.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
@@ -96,69 +96,10 @@ class const EcSnowBackdrop({
   State<EcSnowBackdrop> createState() => _EcSnowBackdropState();
 }
 
-class _SnowData {
-  _SnowData({required this.count, required int seed})
-    : x = Float64List(count),
-      y = Float64List(count),
-      depth = Float64List(count),
-      phase = Float64List(count),
-      swayScale = Float64List(count),
-      swayFreq = Float64List(count),
-      fallSpeed = Float64List(count),
-      bucket = Uint8List(count),
-      bucketCursors = Int32List(bucketCount) {
-    final rng = math.Random(seed);
-    final totals = Int32List(bucketCount);
-
-    for (var i = 0; i < count; i++) {
-      final d = 0.25 + rng.nextDouble() * 0.75;
-      x[i] = rng.nextDouble();
-      y[i] = rng.nextDouble();
-      depth[i] = d;
-      phase[i] = rng.nextDouble() * math.pi * 2.0;
-      final swayAmp = 0.012 + rng.nextDouble() * 0.025;
-      swayScale[i] = swayAmp * d;
-      swayFreq[i] = 0.7 + rng.nextDouble() * 1.1;
-      fallSpeed[i] = 0.08 + 0.16 * d;
-
-      final b = (((d - 0.25) / 0.75) * bucketCount).floor().clamp(
-        0,
-        bucketCount - 1,
-      );
-      bucket[i] = b;
-      totals[b]++;
-    }
-
-    bucketPoints = List<Float32List>.generate(
-      bucketCount,
-      (b) => Float32List(totals[b] * 2),
-      growable: false,
-    );
-  }
-
-  static const int bucketCount = 6;
-
-  final int count;
-  final Float64List x;
-  final Float64List y;
-  final Float64List depth;
-  final Float64List phase;
-  final Float64List swayScale;
-  final Float64List swayFreq;
-  final Float64List fallSpeed;
-  final Uint8List bucket;
-  late final List<Float32List> bucketPoints;
-  final Int32List bucketCursors;
-}
-
 class _EcSnowBackdropState extends State<EcSnowBackdrop>
     with TickerProviderStateMixin, EcBackdropTickerMixin {
-  final ValueNotifier<double> _time = ValueNotifier<double>(0.0);
-  late _SnowData _data;
-
-  void _generateFlakes() {
-    _data = _SnowData(count: widget.flakeCount, seed: widget.seed);
-  }
+  final EcBackdropRepaintNotifier _repaint = EcBackdropRepaintNotifier();
+  late EcSimSnow _sim;
 
   @override
   EcBackdropController? get backdropController => widget.controller;
@@ -180,18 +121,20 @@ class _EcSnowBackdropState extends State<EcSnowBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _time.value += dt * widget.speed;
+    _sim.step(dt, speed: widget.speed);
+    _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
-    _time.value = 0.0;
+    _sim.reset();
+    _repaint.notify();
   }
 
   @override
   void initState() {
     super.initState();
-    _generateFlakes();
+    _sim = EcSimSnow(count: widget.flakeCount, seed: widget.seed);
     initBackdropPlayback();
   }
 
@@ -200,7 +143,8 @@ class _EcSnowBackdropState extends State<EcSnowBackdrop>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.flakeCount != widget.flakeCount ||
         oldWidget.seed != widget.seed) {
-      _generateFlakes();
+      _sim.reallocate(count: widget.flakeCount, seed: widget.seed);
+      _repaint.notify();
     }
     updateBackdropPlayback(
       oldController: oldWidget.controller,
@@ -214,7 +158,7 @@ class _EcSnowBackdropState extends State<EcSnowBackdrop>
   @override
   void dispose() {
     disposeBackdropPlayback();
-    _time.dispose();
+    _repaint.dispose();
     super.dispose();
   }
 
@@ -224,11 +168,13 @@ class _EcSnowBackdropState extends State<EcSnowBackdrop>
       child: ClipRect(
         child: CustomPaint(
           painter: _EcSnowPainter(
-            time: _time,
-            data: _data,
+            repaint: _repaint,
+            sim: _sim,
             color: ecScaleColorOpacity(widget.color, widget.opacity),
             wind: widget.wind,
             maxRadius: widget.maxRadius,
+            flakeCount: widget.flakeCount,
+            seed: widget.seed,
           ),
         ),
       ),
@@ -238,25 +184,27 @@ class _EcSnowBackdropState extends State<EcSnowBackdrop>
 
 class _EcSnowPainter extends CustomPainter {
   _EcSnowPainter({
-    required this.time,
-    required this.data,
+    required this.repaint,
+    required this.sim,
     required this.color,
     required this.wind,
     required this.maxRadius,
-  }) : super(repaint: time) {
+    required this.flakeCount,
+    required this.seed,
+  }) : super(repaint: repaint) {
     final baseAlpha = color.a;
-    _diameters = Float64List(_SnowData.bucketCount);
-    _isForeground = Uint8List(_SnowData.bucketCount);
-    _coreColors = List<Color>.filled(_SnowData.bucketCount, color);
-    _midHaloColors = List<Color>.filled(_SnowData.bucketCount, color);
-    _outerHaloColors = List<Color>.filled(_SnowData.bucketCount, color);
+    _diameters = Float64List(EcSimSnow.bucketCount);
+    _isForeground = Uint8List(EcSimSnow.bucketCount);
+    _coreColors = List<Color>.filled(EcSimSnow.bucketCount, color);
+    _midHaloColors = List<Color>.filled(EcSimSnow.bucketCount, color);
+    _outerHaloColors = List<Color>.filled(EcSimSnow.bucketCount, color);
 
-    for (var b = 0; b < _SnowData.bucketCount; b++) {
-      final repDepth = 0.25 + ((b + 0.5) / _SnowData.bucketCount) * 0.75;
-      _diameters[b] = maxRadius * (0.3 + 0.7 * repDepth) * 2.0;
+    for (var b = 0; b < EcSimSnow.bucketCount; b++) {
+      final repDepth = EcSimSnow.bucketDepth(b);
+      _diameters[b] = EcSimSnow.bucketDiameter(b, maxRadius);
       final alpha = (baseAlpha * (0.35 + 0.65 * repDepth)).clamp(0.0, 1.0);
       _coreColors[b] = color.withValues(alpha: alpha);
-      if (repDepth > 0.72) {
+      if (EcSimSnow.isForegroundBucket(b)) {
         _isForeground[b] = 1;
         _midHaloColors[b] = color.withValues(
           alpha: (alpha * 0.38).clamp(0.0, 1.0),
@@ -268,11 +216,13 @@ class _EcSnowPainter extends CustomPainter {
     }
   }
 
-  final ValueNotifier<double> time;
-  final _SnowData data;
+  final EcBackdropRepaintNotifier repaint;
+  final EcSimSnow sim;
   final Color color;
   final double wind;
   final double maxRadius;
+  final int flakeCount;
+  final int seed;
 
   final Paint _paint = Paint()
     ..strokeCap = .round
@@ -287,39 +237,10 @@ class _EcSnowPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
 
-    final t = time.value;
-    final w = size.width;
-    final h = size.height;
-    final windFactor = wind * 0.05;
-    final n = data.count;
-    final x = data.x;
-    final y = data.y;
-    final depth = data.depth;
-    final phase = data.phase;
-    final swayScale = data.swayScale;
-    final swayFreq = data.swayFreq;
-    final fallSpeed = data.fallSpeed;
-    final bucket = data.bucket;
-    final bucketPoints = data.bucketPoints;
-    final cursors = data.bucketCursors;
+    sim.computeFrame(width: size.width, height: size.height, wind: wind);
 
-    cursors.fillRange(0, _SnowData.bucketCount, 0);
-
-    for (var i = 0; i < n; i++) {
-      final ny = (y[i] + t * fallSpeed[i]) % 1.0;
-      final sway = math.sin(t * swayFreq[i] + phase[i]) * swayScale[i];
-      var nx = (x[i] + t * windFactor * depth[i] + sway) % 1.0;
-      if (nx < 0.0) nx += 1.0;
-
-      final b = bucket[i];
-      final idx = cursors[b];
-      final buf = bucketPoints[b];
-      buf[idx] = nx * w;
-      buf[idx + 1] = ny * h;
-      cursors[b] = idx + 2;
-    }
-
-    for (var b = 0; b < _SnowData.bucketCount; b++) {
+    final bucketPoints = sim.bucketPoints;
+    for (var b = 0; b < EcSimSnow.bucketCount; b++) {
       final buf = bucketPoints[b];
       if (buf.isEmpty) continue;
       final diameter = _diameters[b];
@@ -346,9 +267,11 @@ class _EcSnowPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_EcSnowPainter oldDelegate) =>
-      oldDelegate.time != time ||
-      oldDelegate.data != data ||
+      oldDelegate.repaint != repaint ||
+      oldDelegate.sim != sim ||
       oldDelegate.color != color ||
       oldDelegate.wind != wind ||
-      oldDelegate.maxRadius != maxRadius;
+      oldDelegate.maxRadius != maxRadius ||
+      oldDelegate.flakeCount != flakeCount ||
+      oldDelegate.seed != seed;
 }

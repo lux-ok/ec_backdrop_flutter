@@ -3,7 +3,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/animation.dart';
-import 'package:flutter_ec_backdrop/src/core/ec_backdrop_core.dart';
+import 'package:flutter_ec_backdrop/src/core/ec_sim.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

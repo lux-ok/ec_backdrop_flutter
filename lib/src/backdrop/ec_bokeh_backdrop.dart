@@ -5,11 +5,11 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 
-import '../core/ec_backdrop_enums.dart';
+import '../core/ec_sim_shapes.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
-export '../core/ec_backdrop_enums.dart' show EcBokehShape;
+export '../core/ec_sim_shapes.dart' show EcBokehShape;
 
 /// Shallow depth-of-field lens bokeh backdrop with gently drifting soft-rim
 /// light discs or hexagons.

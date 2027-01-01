@@ -1,17 +1,17 @@
-// ec_argb.dart
+// ec_sim_argb.dart
 
 /// Pure-Dart 32-bit ARGB color representation and opacity utilities.
 ///
-/// Compiled as a zero-overhead `int` representation so core simulations and
-/// defaults stay independent of Flutter's `dart:ui` `Color` and Web/Jaspr CSS
-/// color types.
+/// Compiled as a zero-overhead `int` representation so procedural simulations
+/// and defaults stay independent of Flutter's `dart:ui` `Color` and Web/Jaspr
+/// CSS color types.
 library;
 
 import 'dart:math' as math;
 
 /// Zero-overhead wrapper around a packed 32-bit `0xAARRGGBB` color integer.
-extension type const EcArgb(int value) {
-  /// Packs 8-bit [a], [r], [g], and [b] channels into an [EcArgb] value.
+extension type const EcSimArgb(int value) {
+  /// Packs 8-bit [a], [r], [g], and [b] channels into an [EcSimArgb] value.
   ///
   /// Each channel is masked to the low 8 bits (`0xFF`).
   const new fromARGB(int a, int r, int g, int b)
@@ -39,13 +39,13 @@ extension type const EcArgb(int value) {
 
   /// Returns a copy with its alpha channel replaced by [a] clamped to
   /// `[0, 255]`.
-  EcArgb withAlpha(int a) {
+  EcSimArgb withAlpha(int a) {
     final clamped = a.clamp(0, 255);
-    return EcArgb(((clamped & 0xFF) << 24) | (value & 0x00FFFFFF));
+    return EcSimArgb(((clamped & 0xFF) << 24) | (value & 0x00FFFFFF));
   }
 
   /// Returns a copy with its alpha channel set to [factor] in `[0.0, 1.0]`.
-  EcArgb withAlphaFactor(double factor) =>
+  EcSimArgb withAlphaFactor(double factor) =>
       withAlpha((factor.clamp(0.0, 1.0) * 255.0).round());
 
   /// Returns a copy with its alpha channel multiplied by [opacity] in
@@ -53,11 +53,11 @@ extension type const EcArgb(int value) {
   ///
   /// Returns `this` unchanged when [opacity] is `>= 1.0`, and preserves RGB
   /// channels with zero alpha when [opacity] is `<= 0.0`.
-  EcArgb scaleOpacity(double opacity) {
+  EcSimArgb scaleOpacity(double opacity) {
     if (opacity >= 1.0) return this;
-    if (opacity <= 0.0) return EcArgb(value & 0x00FFFFFF);
+    if (opacity <= 0.0) return EcSimArgb(value & 0x00FFFFFF);
     final scaledAlpha = (alpha * opacity).round().clamp(0, 255);
-    return EcArgb((scaledAlpha << 24) | (value & 0x00FFFFFF));
+    return EcSimArgb((scaledAlpha << 24) | (value & 0x00FFFFFF));
   }
 
   /// Formats this color as a CSS `rgba(r, g, b, a)` string.
@@ -73,18 +73,18 @@ extension type const EcArgb(int value) {
 }
 
 /// Scales [color]'s alpha channel by [opacity], clamping to `[0.0, 1.0]`.
-EcArgb ecScaleArgbOpacity(EcArgb color, double opacity) =>
+EcSimArgb ecSimScaleArgbOpacity(EcSimArgb color, double opacity) =>
     color.scaleOpacity(opacity);
 
 /// Scales the alpha channel of every color in [colors] by [opacity].
 ///
 /// Returns [colors] unchanged when [opacity] is `>= 1.0` or [colors] is empty
 /// to avoid unnecessary allocations.
-List<EcArgb> ecScaleArgbsOpacity(List<EcArgb> colors, double opacity) {
+List<EcSimArgb> ecSimScaleArgbsOpacity(List<EcSimArgb> colors, double opacity) {
   if (opacity >= 1.0 || colors.isEmpty) return colors;
-  return List<EcArgb>.generate(
+  return List<EcSimArgb>.generate(
     colors.length,
-    (i) => ecScaleArgbOpacity(colors[i], opacity),
+    (i) => ecSimScaleArgbOpacity(colors[i], opacity),
     growable: false,
   );
 }
@@ -93,7 +93,7 @@ List<EcArgb> ecScaleArgbsOpacity(List<EcArgb> colors, double opacity) {
 /// `target[0..count - 1]`.
 ///
 /// When [colorCount] is `<= 0`, fills the first [count] slots with `0`.
-void ecAssignColorIndices(
+void ecSimAssignColorIndices(
   List<int> target, {
   required int count,
   required int colorCount,

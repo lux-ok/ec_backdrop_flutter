@@ -1,9 +1,8 @@
 // ec_lissajous_backdrop.dart
 
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 
+import '../core/sim/ec_sim_lissajous.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
@@ -108,7 +107,8 @@ class const EcLissajousBackdrop({
 
 class _EcLissajousBackdropState extends State<EcLissajousBackdrop>
     with TickerProviderStateMixin, EcBackdropTickerMixin {
-  final ValueNotifier<double> _time = ValueNotifier<double>(0.0);
+  final EcBackdropRepaintNotifier _repaint = EcBackdropRepaintNotifier();
+  final EcSimLissajous _sim = EcSimLissajous();
 
   @override
   EcBackdropController? get backdropController => widget.controller;
@@ -130,12 +130,14 @@ class _EcLissajousBackdropState extends State<EcLissajousBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _time.value += dt * widget.speed;
+    _sim.step(dt, speed: widget.speed);
+    _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
-    _time.value = 0.0;
+    _sim.reset();
+    _repaint.notify();
   }
 
   @override
@@ -159,7 +161,7 @@ class _EcLissajousBackdropState extends State<EcLissajousBackdrop>
   @override
   void dispose() {
     disposeBackdropPlayback();
-    _time.dispose();
+    _repaint.dispose();
     super.dispose();
   }
 
@@ -169,7 +171,8 @@ class _EcLissajousBackdropState extends State<EcLissajousBackdrop>
       child: ClipRect(
         child: CustomPaint(
           painter: _EcLissajousPainter(
-            time: _time,
+            repaint: _repaint,
+            sim: _sim,
             colors: ecScaleColorsOpacity(widget.colors, widget.opacity),
             ribbonCount: widget.ribbonCount,
             freqX: widget.freqX,
@@ -185,16 +188,18 @@ class _EcLissajousBackdropState extends State<EcLissajousBackdrop>
 
 class _EcLissajousPainter extends CustomPainter {
   _EcLissajousPainter({
-    required this.time,
+    required this.repaint,
+    required this.sim,
     required this.colors,
     required this.ribbonCount,
     required this.freqX,
     required this.freqY,
     required this.strokeWidth,
     required this.samples,
-  }) : super(repaint: time);
+  }) : super(repaint: repaint);
 
-  final ValueNotifier<double> time;
+  final EcBackdropRepaintNotifier repaint;
+  final EcSimLissajous sim;
   final List<Color> colors;
   final int ribbonCount;
   final double freqX;
@@ -213,35 +218,33 @@ class _EcLissajousPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || colors.isEmpty) return;
 
-    final cx = size.width * 0.5;
-    final cy = size.height * 0.5;
-    final rx = size.width * 0.42;
-    final ry = size.height * 0.42;
-    final t = time.value;
-    final step = (math.pi * 2.0) / samples;
+    sim.computeFrame(
+      width: size.width,
+      height: size.height,
+      ribbonCount: ribbonCount,
+      freqX: freqX,
+      freqY: freqY,
+      samples: samples,
+    );
 
     _paint.strokeWidth = strokeWidth;
+    final rCount = sim.ribbonCount;
+    final pts = sim.pointsPerRibbon;
+    final rx = sim.ribbonX;
+    final ry = sim.ribbonY;
 
-    for (var r = 0; r < ribbonCount; r++) {
-      final frac = ribbonCount == 1 ? 0.0 : r / (ribbonCount - 1);
-      final phaseX = t * (0.7 + 0.15 * r) + r * 0.55;
-      final phaseY = t * (0.5 + 0.12 * r) + r * 0.9 + math.pi * 0.25;
-      final scale = 0.72 + 0.28 * (1.0 - frac * 0.5);
-      final ax = rx * scale;
-      final ay = ry * scale;
-
+    for (var r = 0; r < rCount; r++) {
+      final base = r * pts;
       _path.reset();
-      for (var i = 0; i <= samples; i++) {
-        final theta = i * step;
-        final px = cx + math.sin(freqX * theta + phaseX) * ax;
-        final py = cy + math.sin(freqY * theta + phaseY) * ay;
+      for (var i = 0; i < pts; i++) {
+        final px = rx[base + i];
+        final py = ry[base + i];
         if (i == 0) {
           _path.moveTo(px, py);
         } else {
           _path.lineTo(px, py);
         }
       }
-
       _paint.color = colors[r % colors.length];
       canvas.drawPath(_path, _paint);
     }
@@ -249,7 +252,8 @@ class _EcLissajousPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_EcLissajousPainter oldDelegate) =>
-      oldDelegate.time != time ||
+      oldDelegate.repaint != repaint ||
+      oldDelegate.sim != sim ||
       oldDelegate.colors != colors ||
       oldDelegate.ribbonCount != ribbonCount ||
       oldDelegate.freqX != freqX ||

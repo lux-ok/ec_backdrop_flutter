@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
+import '../core/ec_sim_argb.dart';
+import '../core/sim/ec_sim_blur.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
@@ -65,7 +67,13 @@ class const EcBlurBackdrop({
 
   @override
   Widget build(BuildContext context) {
-    if (opacity == 0.0) return const SizedBox.expand();
+    final spec = EcSimBlur(
+      sigmaX: sigmaX,
+      sigmaY: sigmaY,
+      color: color != null ? EcSimArgb(color!.toARGB32()) : null,
+      opacity: opacity,
+    );
+    if (!spec.isVisible) return const SizedBox.expand();
     final effectiveColor = color != null
         ? ecScaleColorOpacity(color!, opacity)
         : null;
@@ -73,8 +81,8 @@ class const EcBlurBackdrop({
       child: ClipRect(
         child: BackdropFilter(
           filter: ui.ImageFilter.blur(
-            sigmaX: sigmaX * opacity,
-            sigmaY: (sigmaY ?? sigmaX) * opacity,
+            sigmaX: spec.effectiveSigmaX,
+            sigmaY: spec.effectiveSigmaY,
             tileMode: tileMode,
           ),
           child: effectiveColor != null

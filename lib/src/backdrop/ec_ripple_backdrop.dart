@@ -1,9 +1,9 @@
 // ec_ripple_backdrop.dart
 
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 
+import '../core/ec_sim_alignment.dart';
+import '../core/sim/ec_sim_ripple.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
@@ -97,7 +97,8 @@ class const EcRippleBackdrop({
 
 class _EcRippleBackdropState extends State<EcRippleBackdrop>
     with TickerProviderStateMixin, EcBackdropTickerMixin {
-  final ValueNotifier<double> _phase = ValueNotifier<double>(0.0);
+  final EcBackdropRepaintNotifier _repaint = EcBackdropRepaintNotifier();
+  final EcSimRipple _sim = EcSimRipple();
 
   @override
   EcBackdropController? get backdropController => widget.controller;
@@ -119,12 +120,14 @@ class _EcRippleBackdropState extends State<EcRippleBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _phase.value = (_phase.value + dt * widget.speed) % 1.0;
+    _sim.step(dt, speed: widget.speed);
+    _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
-    _phase.value = 0.0;
+    _sim.reset();
+    _repaint.notify();
   }
 
   @override
@@ -148,44 +151,50 @@ class _EcRippleBackdropState extends State<EcRippleBackdrop>
   @override
   void dispose() {
     disposeBackdropPlayback();
-    _phase.dispose();
+    _repaint.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => buildBackdropLayer(
-    () => RepaintBoundary(
-      child: ClipRect(
-        child: CustomPaint(
-          painter: _EcRipplePainter(
-            phase: _phase,
-            color: ecScaleColorOpacity(widget.color, widget.opacity),
-            center: widget.center.resolve(Directionality.maybeOf(context)),
-            ringCount: widget.ringCount,
-            strokeWidth: widget.strokeWidth,
-            fill: widget.fill,
+  Widget build(BuildContext context) {
+    final resolved = widget.center.resolve(Directionality.maybeOf(context));
+    return buildBackdropLayer(
+      () => RepaintBoundary(
+        child: ClipRect(
+          child: CustomPaint(
+            painter: _EcRipplePainter(
+              repaint: _repaint,
+              sim: _sim,
+              color: ecScaleColorOpacity(widget.color, widget.opacity),
+              center: EcSimAlignment(resolved.x, resolved.y),
+              ringCount: widget.ringCount,
+              strokeWidth: widget.strokeWidth,
+              fill: widget.fill,
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _EcRipplePainter extends CustomPainter {
   _EcRipplePainter({
-    required this.phase,
+    required this.repaint,
+    required this.sim,
     required this.color,
     required this.center,
     required this.ringCount,
     required this.strokeWidth,
     required this.fill,
-  }) : super(repaint: phase) {
+  }) : super(repaint: repaint) {
     _strokePaint.strokeWidth = strokeWidth;
   }
 
-  final ValueNotifier<double> phase;
+  final EcBackdropRepaintNotifier repaint;
+  final EcSimRipple sim;
   final Color color;
-  final Alignment center;
+  final EcSimAlignment center;
   final int ringCount;
   final double strokeWidth;
   final bool fill;
@@ -201,20 +210,22 @@ class _EcRipplePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || color.a <= 0.0) return;
 
-    final origin = center.alongSize(size);
-    final maxRadius =
-        math.sqrt(size.width * size.width + size.height * size.height) * 0.65;
-    final baseAlpha = color.a;
-    final p = phase.value;
-    final invRings = 1.0 / ringCount;
+    sim.computeFrame(
+      width: size.width,
+      height: size.height,
+      center: center,
+      ringCount: ringCount,
+    );
 
-    for (var i = 0; i < ringCount; i++) {
-      final t = (p + i * invRings) % 1.0;
-      final eased = Curves.easeOut.transform(t);
-      final radius = eased * maxRadius;
-      // Smoothly fade in near center and fade out at outer edge.
-      final envelope = math.sin(t * math.pi);
-      final alpha = (baseAlpha * envelope).clamp(0.0, 1.0);
+    final origin = Offset(sim.originX, sim.originY);
+    final baseAlpha = color.a;
+    final n = sim.ringCount;
+    final radii = sim.ringRadii;
+    final alphaFactors = sim.ringAlphaFactors;
+
+    for (var i = 0; i < n; i++) {
+      final radius = radii[i];
+      final alpha = (baseAlpha * alphaFactors[i]).clamp(0.0, 1.0);
       if (radius <= 0.0 || alpha <= 0.0) continue;
 
       if (fill) {
@@ -229,7 +240,8 @@ class _EcRipplePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_EcRipplePainter oldDelegate) =>
-      oldDelegate.phase != phase ||
+      oldDelegate.repaint != repaint ||
+      oldDelegate.sim != sim ||
       oldDelegate.color != color ||
       oldDelegate.center != center ||
       oldDelegate.ringCount != ringCount ||

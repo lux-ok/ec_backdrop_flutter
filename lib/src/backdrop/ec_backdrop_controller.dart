@@ -4,9 +4,40 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
-import '../core/ec_backdrop_core.dart';
+import '../core/ec_sim_motion.dart';
 
-export '../core/ec_backdrop_enums.dart' show EcBackdropStatus;
+/// Playback state reported by an [EcBackdropController].
+enum EcBackdropStatus {
+  /// Stopped and hidden (fully transparent, unmounted layer) with no active
+  /// [Ticker], reset to frame 0 once any fade-out completes.
+  stopped,
+
+  /// Actively animating (when rate parameters such as `speed` are non-zero).
+  running,
+
+  /// Paused and frozen at the current frame with no active [Ticker].
+  paused,
+}
+
+EcSimMotionStatus _toMotionStatus(EcBackdropStatus status) => switch (status) {
+  .stopped => .stopped,
+  .running => .running,
+  .paused => .paused,
+};
+
+EcBackdropStatus _fromMotionStatus(EcSimMotionStatus status) =>
+    switch (status) {
+      .stopped => .stopped,
+      .running => .running,
+      .paused => .paused,
+    };
+
+/// Internal [ChangeNotifier] used by animated backdrop states to schedule
+/// `CustomPainter` repaints without triggering widget rebuilds.
+class EcBackdropRepaintNotifier extends ChangeNotifier {
+  /// Notifies attached painters to repaint on the next frame.
+  void notify() => notifyListeners();
+}
 
 class _PlaybackCommandNotifier extends ChangeNotifier {
   void notify() => notifyListeners();
@@ -97,10 +128,14 @@ class EcBackdropController {
   /// When [initialStatus] is provided, it takes precedence over the attached
   /// backdrop's `autoStart` value.
   EcBackdropController({EcBackdropStatus? initialStatus})
-    : _core = EcBackdropPlaybackState(initialStatus: initialStatus),
+    : _core = EcSimMotionState(
+        initialStatus: initialStatus != null
+            ? _toMotionStatus(initialStatus)
+            : null,
+      ),
       _status = _StatusNotifier(initialStatus ?? .stopped);
 
-  final EcBackdropPlaybackState _core;
+  final EcSimMotionState _core;
   final _StatusNotifier _status;
   final _PlaybackCommandNotifier _commandNotifier = _PlaybackCommandNotifier();
   bool _disposed = false;
@@ -128,14 +163,14 @@ class EcBackdropController {
   /// Starts or resumes playback, mounting and fading in if currently stopped.
   void start() {
     if (!_core.start()) return;
-    _status.value = _core.status;
+    _status.value = _fromMotionStatus(_core.status);
     _commandNotifier.notify();
   }
 
   /// Pauses playback at the current frame and disposes the active [Ticker].
   void pause() {
     if (!_core.pause()) return;
-    _status.value = _core.status;
+    _status.value = _fromMotionStatus(_core.status);
     _commandNotifier.notify();
   }
 
@@ -143,7 +178,7 @@ class EcBackdropController {
   /// disposes the active [Ticker], and resets state to frame 0.
   void stop() {
     if (!_core.stop()) return;
-    _status.value = _core.status;
+    _status.value = _fromMotionStatus(_core.status);
     _commandNotifier.notify();
   }
 
@@ -153,7 +188,7 @@ class EcBackdropController {
   /// without causing spurious [statusListenable] rebuilds.
   void restart() {
     _core.restart();
-    _status.value = _core.status;
+    _status.value = _fromMotionStatus(_core.status);
     _commandNotifier.notify();
   }
 
@@ -170,7 +205,7 @@ class EcBackdropController {
     if (!_core.applyInitialAutoStart(autoStart, notifyStatusListeners: false)) {
       return;
     }
-    _status.setDeferred(_core.status);
+    _status.setDeferred(_fromMotionStatus(_core.status));
   }
 
   /// Releases internal listenable resources held by this controller.
