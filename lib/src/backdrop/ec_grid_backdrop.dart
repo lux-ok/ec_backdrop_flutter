@@ -74,16 +74,18 @@ class const EcGridBackdrop({
       assert(crossSize > 0.0, 'crossSize must be positive.');
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: ClipRect(
-      child: CustomPaint(
-        painter: _EcGridPainter(
-          pattern: pattern,
-          spacing: spacing,
-          color: color,
-          strokeWidth: strokeWidth,
-          dotRadius: dotRadius,
-          crossSize: crossSize,
+  Widget build(BuildContext context) => IgnorePointer(
+    child: RepaintBoundary(
+      child: ClipRect(
+        child: CustomPaint(
+          painter: _EcGridPainter(
+            pattern: pattern,
+            spacing: spacing,
+            color: color,
+            strokeWidth: strokeWidth,
+            dotRadius: dotRadius,
+            crossSize: crossSize,
+          ),
         ),
       ),
     ),

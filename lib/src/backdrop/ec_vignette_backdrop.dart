@@ -53,13 +53,15 @@ class const EcVignetteBackdrop({
       );
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: RadialGradient(
-        center: center,
-        radius: radius,
-        colors: [color.withValues(alpha: 0.0), color],
-        stops: [innerStop, outerStop],
+  Widget build(BuildContext context) => IgnorePointer(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: center,
+          radius: radius,
+          colors: [color.withValues(alpha: 0.0), color],
+          stops: [innerStop, outerStop],
+        ),
       ),
     ),
   );

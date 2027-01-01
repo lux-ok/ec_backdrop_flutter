@@ -89,7 +89,6 @@ abstract interface class EcBackdrop implements Widget {
     double? sigmaY,
     ui.TileMode tileMode,
     Color? color,
-    Widget? child,
   }) = EcBlurBackdrop;
 
   /// Shallow depth-of-field lens bokeh backdrop with soft-rim discs or

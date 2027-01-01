@@ -230,6 +230,13 @@ mixin EcBackdropTickerMixin<T extends StatefulWidget>
   /// [FadeTransition] do not have to opt in.
   Duration get backdropFadeOutDuration => Duration.zero;
 
+  /// Whether this backdrop ignores pointer hit-testing so touches pass through
+  /// to underlying widgets.
+  ///
+  /// Defaults to `true` for purely decorative animated backdrops. Override to
+  /// `false` for future interactive backdrops that handle pointer events.
+  bool get backdropIgnoresPointer => true;
+
   /// Advances animation state using a frame delta clamped to `(0.0, 0.05]`.
   void onBackdropTick(double dt);
 
@@ -253,16 +260,23 @@ mixin EcBackdropTickerMixin<T extends StatefulWidget>
 
   /// Builds the backdrop layer, returning an empty [SizedBox.expand] while
   /// fully stopped so painters and repaint boundaries are skipped completely.
+  ///
+  /// Wraps the built layer in [IgnorePointer] when [backdropIgnoresPointer] is
+  /// `true` so purely decorative backdrops never block pointer events targeting
+  /// underlying widgets.
   Widget buildBackdropLayer(Widget Function() builder) {
     if (!_isLayerMounted) {
       return const SizedBox.expand();
     }
-    final child = builder();
+    Widget layer = builder();
     final fade = _fadeController;
-    if (fade == null) {
-      return child;
+    if (fade != null) {
+      layer = FadeTransition(opacity: fade, child: layer);
     }
-    return FadeTransition(opacity: fade, child: child);
+    if (backdropIgnoresPointer) {
+      layer = IgnorePointer(child: layer);
+    }
+    return layer;
   }
 
   /// Attaches the initial controller and synchronizes visibility and [Ticker].

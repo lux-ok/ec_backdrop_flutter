@@ -689,6 +689,54 @@ void main() {
         },
       );
 
+      testWidgets(
+        'real backdrops pass taps through to interactive background',
+        (tester) async {
+          final backdrops = <String, Widget>{
+            'aurora': const EcBackdrop.aurora(speed: 0.0),
+            'grid': const EcBackdrop.grid(),
+            'vignette': const EcBackdrop.vignette(),
+            'blur (tinted)': const EcBackdrop.blur(color: Color(0x330F172A)),
+          };
+
+          for (final entry in backdrops.entries) {
+            var hits = 0;
+            await tester.pumpWidget(
+              _wrap(
+                Center(
+                  child: EcBackdropContainer(
+                    width: 200,
+                    height: 120,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0F172A),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    clipBehavior: .antiAlias,
+                    background: GestureDetector(
+                      behavior: .opaque,
+                      onTap: () => hits++,
+                      child: const SizedBox.expand(),
+                    ),
+                    backdrop: entry.value,
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+
+            await tester.tapAt(
+              tester.getCenter(find.byType(EcBackdropContainer)),
+            );
+            await tester.pump();
+            expect(
+              hits,
+              1,
+              reason: '${entry.key} must allow hits through to background',
+            );
+          }
+        },
+      );
+
       test('enforces Container assertions', () {
         expect(
           () => EcBackdropContainer(

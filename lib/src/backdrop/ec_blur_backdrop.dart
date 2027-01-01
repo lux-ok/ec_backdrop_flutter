@@ -8,9 +8,12 @@ import 'ec_backdrop.dart';
 
 /// Frosted glass blur backdrop powered by [BackdropFilter].
 ///
-/// Wraps [BackdropFilter] in a [ClipRect] so the blur stays cleanly within the
-/// enclosing bounds (e.g., `EcDrawerScrim.background`, `EcDrawer.background`,
-/// or `EcFlexItem.background`).
+/// Blurs all pixels painted behind it and wraps the [BackdropFilter] in a
+/// [ClipRect] so the blur stays cleanly within the enclosing bounds. Wrapped in
+/// [IgnorePointer] so pointer events pass through to underlying widgets.
+///
+/// To place foreground content cleanly above the frosted glass surface, host
+/// this widget inside `EcBackdropBox` or `EcBackdropContainer` (or a `Stack`).
 ///
 /// ### Basic usage
 /// ```dart
@@ -42,33 +45,24 @@ class const EcBlurBackdrop({
   /// Optional translucent tint painted over the blurred region.
   /// Defaults to `null` (untinted).
   final Color? color,
-
-  /// Optional child widget rendered inside the blurred container.
-  /// Defaults to `null` (expands to fill available bounds).
-  final Widget? child,
 }) extends StatelessWidget implements EcBackdrop {
   this
     : assert(sigmaX >= 0.0, 'sigmaX must be non-negative.'),
       assert(sigmaY == null || sigmaY >= 0.0, 'sigmaY must be non-negative.');
 
   @override
-  Widget build(BuildContext context) {
-    final effectiveChild = switch ((color, child)) {
-      (final c?, final ch?) => ColoredBox(color: c, child: ch),
-      (final c?, null) => ColoredBox(color: c),
-      (null, final ch?) => ch,
-      (null, null) => const SizedBox.expand(),
-    };
-
-    return ClipRect(
+  Widget build(BuildContext context) => IgnorePointer(
+    child: ClipRect(
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(
           sigmaX: sigmaX,
           sigmaY: sigmaY ?? sigmaX,
           tileMode: tileMode,
         ),
-        child: effectiveChild,
+        child: color != null
+            ? ColoredBox(color: color!)
+            : const SizedBox.expand(),
       ),
-    );
-  }
+    ),
+  );
 }

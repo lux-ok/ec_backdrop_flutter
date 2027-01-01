@@ -877,9 +877,7 @@ void main() {
   });
 
   group('EcBlurBackdrop', () {
-    testWidgets('renders default and tinted frosted blur with child', (
-      tester,
-    ) async {
+    testWidgets('renders default and tinted frosted blur', (tester) async {
       await tester.pumpWidget(_wrap(const EcBackdrop.blur()));
       expect(find.byType(EcBlurBackdrop), findsOneWidget);
       await tester.pumpAndSettle();
@@ -890,7 +888,6 @@ void main() {
             sigmaX: 12.0,
             sigmaY: 8.0,
             color: Color(0x330F172A),
-            child: SizedBox.expand(),
           ),
         ),
       );
@@ -919,5 +916,49 @@ void main() {
       );
       await tester.pumpAndSettle();
     });
+  });
+
+  group('Backdrop hit-test passthrough', () {
+    testWidgets(
+      'static and animated backdrops allow taps through to underlying Stack siblings',
+      (tester) async {
+        final backdrops = <String, Widget>{
+          'blur (untinted)': const EcBackdrop.blur(),
+          'blur (tinted)': const EcBackdrop.blur(color: Color(0x330F172A)),
+          'grid': const EcBackdrop.grid(),
+          'vignette': const EcBackdrop.vignette(),
+          'aurora': const EcBackdrop.aurora(speed: 0.0),
+          'snow': const EcBackdrop.snow(speed: 0.0),
+        };
+
+        for (final entry in backdrops.entries) {
+          var taps = 0;
+          await tester.pumpWidget(
+            _wrap(
+              Stack(
+                fit: .expand,
+                children: [
+                  GestureDetector(
+                    behavior: .opaque,
+                    onTap: () => taps++,
+                    child: const SizedBox.expand(),
+                  ),
+                  entry.value,
+                ],
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          await tester.tapAt(tester.getCenter(find.byType(Stack)));
+          await tester.pump();
+          expect(
+            taps,
+            1,
+            reason: '${entry.key} must not block underlying hit-tests',
+          );
+        }
+      },
+    );
   });
 }
