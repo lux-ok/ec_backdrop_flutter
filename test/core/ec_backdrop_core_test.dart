@@ -1,5 +1,7 @@
 // ec_backdrop_core_test.dart
 
+import 'dart:typed_data';
+
 import 'package:flutter_ec_backdrop/src/core/ec_backdrop_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -60,6 +62,23 @@ void main() {
       expect(const EcArgb(0xFF102030).toCssRgba(), 'rgba(16, 32, 48, 1)');
       expect(const EcArgb(0x80102030).toCssRgba(), 'rgba(16, 32, 48, 0.5020)');
     });
+
+    test(
+      'ecAssignColorIndices is deterministic and handles zero colorCount',
+      () {
+        final a = Uint16List(8);
+        final b = Uint16List(8);
+        ecAssignColorIndices(a, count: 8, colorCount: 5, seed: 42);
+        ecAssignColorIndices(b, count: 8, colorCount: 5, seed: 42);
+        expect(a, equals(b));
+        for (final idx in a) {
+          expect(idx, inInclusiveRange(0, 4));
+        }
+
+        ecAssignColorIndices(a, count: 5, colorCount: 0, seed: 42);
+        expect(a.sublist(0, 5), everyElement(0));
+      },
+    );
   });
 
   group('EcBackdropAlignment', () {

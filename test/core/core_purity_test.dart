@@ -24,6 +24,10 @@ void main() {
       'ec_backdrop_alignment.dart',
       'ec_backdrop_enums.dart',
       'ec_backdrop_playback_state.dart',
+      'ec_math_common.dart',
+      'ec_math_marching_squares.dart',
+      'ec_math_noise.dart',
+      'ec_math_spatial_hash.dart',
     ];
 
     test('contains expected pure-Dart foundation files', () {

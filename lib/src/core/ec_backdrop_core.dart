@@ -11,3 +11,7 @@ export 'ec_argb.dart';
 export 'ec_backdrop_alignment.dart';
 export 'ec_backdrop_enums.dart';
 export 'ec_backdrop_playback_state.dart';
+export 'math/ec_math_common.dart';
+export 'math/ec_math_marching_squares.dart';
+export 'math/ec_math_noise.dart';
+export 'math/ec_math_spatial_hash.dart';

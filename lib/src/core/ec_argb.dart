@@ -7,6 +7,8 @@
 /// color types.
 library;
 
+import 'dart:math' as math;
+
 /// Zero-overhead wrapper around a packed 32-bit `0xAARRGGBB` color integer.
 extension type const EcArgb(int value) {
   /// Packs 8-bit [a], [r], [g], and [b] channels into an [EcArgb] value.
@@ -85,4 +87,27 @@ List<EcArgb> ecScaleArgbsOpacity(List<EcArgb> colors, double opacity) {
     (i) => ecScaleArgbOpacity(colors[i], opacity),
     growable: false,
   );
+}
+
+/// Deterministically assigns palette indices in `[0, colorCount)` into
+/// `target[0..count - 1]`.
+///
+/// When [colorCount] is `<= 0`, fills the first [count] slots with `0`.
+void ecAssignColorIndices(
+  List<int> target, {
+  required int count,
+  required int colorCount,
+  required int seed,
+  int salt = 0x27D4EB2D,
+}) {
+  if (colorCount <= 0) {
+    for (var i = 0; i < count; i++) {
+      target[i] = 0;
+    }
+    return;
+  }
+  final rng = math.Random(seed ^ salt);
+  for (var i = 0; i < count; i++) {
+    target[i] = rng.nextInt(colorCount);
+  }
 }
