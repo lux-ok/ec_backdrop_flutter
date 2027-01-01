@@ -10,8 +10,8 @@
 /// Also includes two standalone single-`RenderBox` host widgets —
 /// [EcBackdropBox] (aligned with `SizedBox`) and [EcBackdropContainer]
 /// (aligned with `Container`) — for layering `color`/`decoration`,
-/// `background`, `backdrop`, and `child` without stacking extra wrapper
-/// widgets.
+/// `backChild`, `backdrop`, and `child` with configurable
+/// [EcBackdropSizeBehavior] without stacking extra wrapper widgets.
 library;
 
 export 'src/backdrop/ec_aurora_backdrop.dart';
@@ -47,3 +47,4 @@ export 'src/backdrop/ec_warp_backdrop.dart';
 export 'src/backdrop/ec_wave_backdrop.dart';
 export 'src/widget/ec_backdrop_box.dart';
 export 'src/widget/ec_backdrop_container.dart';
+export 'src/widget/ec_backdrop_size_behavior.dart';

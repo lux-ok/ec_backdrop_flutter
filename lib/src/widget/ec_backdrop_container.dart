@@ -5,32 +5,56 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import 'ec_backdrop_size_behavior.dart';
+
 /// A single-[RenderBox] container mirroring Flutter's [Container] with
-/// dedicated [background] and [backdrop] slots.
+/// dedicated [backChild] and [backdrop] slots.
 ///
-/// Supports all [Container] properties — [alignment], [padding], [color],
+/// Aside from [sizeBehavior] (and the additional [backChild] and [backdrop]
+/// slots), all sizing and layout behavior matches Flutter's native [Container].
+/// It supports all [Container] properties — [alignment], [padding], [color],
 /// [decoration], [foregroundDecoration], [width], [height], [constraints],
 /// [margin], [transform], [transformAlignment], and [clipBehavior] — while
-/// collapsing the core decoration, clipping, background, backdrop, padding,
+/// collapsing the core decoration, clipping, [backChild], [backdrop], padding,
 /// alignment, and child layers into a single [RenderBox]. [margin] and
 /// [transform] only wrap the core box when explicitly provided.
 ///
-/// Layout sizing strictly follows [Container]:
-/// - When [child] is `null`, the container expands to fill bounded loose
-///   constraints and collapses unbounded axes safely.
-/// - When [child] is non-null and [alignment] is `null`, the container wraps
-///   [child] inflated by [padding] (and any [Decoration.padding]).
-/// - When [child] is non-null and [alignment] is non-null, the container
-///   expands on bounded axes and aligns [child] within the padded interior.
+/// - [padding] (including [Decoration.padding]) and [alignment] apply only to
+///   [child], never to [backChild] or [backdrop].
+/// - [backdrop] is always sized passively to fill the resulting container size
+///   (`BoxConstraints.tight(size)`).
+///
+/// ### Effect of [sizeBehavior]
+/// - [EcBackdropSizeBehavior.fallback] (default): uses [child] (including
+///   [padding] and [alignment] expansion on bounded axes) when non-null; falls
+///   back to [backChild] (full-bleed, without [padding]) when [child] is
+///   `null`; falls back to native [Container] empty-box sizing (expands on
+///   bounded axes, collapses unbounded axes safely) when both are `null`.
+/// - [EcBackdropSizeBehavior.child]: strictly uses [child] for sizing. When
+///   [child] is `null`, [backChild] is ignored for sizing and native empty
+///   [Container] sizing is used.
+/// - [EcBackdropSizeBehavior.backChild]: strictly uses [backChild] (full-bleed,
+///   without [padding]) for sizing. When [child] is also provided, it is laid
+///   out inside the resulting box (deflated by [padding] and positioned with
+///   [alignment] if set). When [backChild] is `null`, [child] is ignored for
+///   sizing and native empty [Container] sizing is used.
+///
+/// ### Guaranteeing a visible [backdrop] when empty
+/// Just like [Container], when neither [child] nor [backChild] is provided (or
+/// when the slot selected by [sizeBehavior] is `null`), unbounded axes (such as
+/// height inside a `Column` or `ListView`) collapse to `0` so layout never
+/// throws. To guarantee [backdrop] remains visible without collapsing, provide
+/// explicit dimensions via [width], [height], or [constraints], or place the
+/// container inside bounded/tight parent constraints.
 ///
 /// Painting order from bottom to top: [color] or [decoration] -> (optional clip
-/// using [clipBehavior] and [Decoration.getClipPath]) -> [background] ->
+/// using [clipBehavior] and [Decoration.getClipPath]) -> [backChild] ->
 /// [backdrop] -> [child] -> [foregroundDecoration].
 ///
 /// Because [backdrop] occupies its own child slot rather than being painted
 /// inside a [CustomPaint], any `RepaintBoundary` owned by an `EcBackdrop`
 /// stays intact and high-frequency backdrop animations never force the
-/// decoration, [background], or [child] to repaint.
+/// decoration, [backChild], or [child] to repaint.
 ///
 /// ### Rounded card usage
 /// ```dart
@@ -60,26 +84,28 @@ class const EcBackdropContainer({
 
   /// Aligns [child] within the padded interior of the container.
   ///
-  /// When non-null and [child] is non-null, the container expands to fill
-  /// bounded axes, matching [Container.alignment].
+  /// When non-null and [child] drives sizing, the container expands to fill
+  /// bounded axes, matching [Container.alignment]. Never applied to
+  /// [backChild] or [backdrop].
   final AlignmentGeometry? alignment,
 
   /// Empty space to inscribe inside [decoration] around [child].
   ///
-  /// Combined with [Decoration.padding] when [decoration] is non-null.
+  /// Combined with [Decoration.padding] when [decoration] is non-null. Never
+  /// applied to [backChild] or [backdrop].
   final EdgeInsetsGeometry? padding,
 
-  /// Solid color painted behind [background] and [backdrop].
+  /// Solid color painted behind [backChild] and [backdrop].
   ///
   /// Cannot be provided alongside [decoration].
   final Color? color,
 
-  /// Decoration painted behind [background], [backdrop], and [child].
+  /// Decoration painted behind [backChild], [backdrop], and [child].
   ///
   /// Cannot be provided alongside [color].
   final Decoration? decoration,
 
-  /// Decoration painted in front of [background], [backdrop], and [child].
+  /// Decoration painted in front of [backChild], [backdrop], and [child].
   ///
   /// Painted outside [clipBehavior] so borders are not clipped away.
   final Decoration? foregroundDecoration,
@@ -115,18 +141,27 @@ class const EcBackdropContainer({
   /// [transform].
   final AlignmentGeometry? transformAlignment,
 
-  /// Clip behavior applied to [background], [backdrop], and [child] using
+  /// Clip behavior applied to [backChild], [backdrop], and [child] using
   /// [Decoration.getClipPath] when [decoration] is non-null.
   ///
   /// Defaults to [Clip.none]. Must be [Clip.none] when [decoration] is `null`.
   final Clip clipBehavior = .none,
 
-  /// Optional widget laid out to fill the entire container beneath [backdrop]
-  /// and [child].
-  final Widget? background,
+  /// Controls which slot determines the layout size along axes that are not
+  /// tightly constrained.
+  ///
+  /// Defaults to [EcBackdropSizeBehavior.fallback].
+  final EcBackdropSizeBehavior sizeBehavior = .fallback,
 
-  /// Optional backdrop widget laid out to fill the entire container between
-  /// [background] and [child].
+  /// Optional widget laid out beneath [backdrop] and [child].
+  ///
+  /// Fills the entire container passively when [child] drives sizing, or
+  /// determines the container size full-bleed (without [padding]) when
+  /// selected by [sizeBehavior].
+  final Widget? backChild,
+
+  /// Optional backdrop widget always sized passively to fill the entire
+  /// container between [backChild] and [child].
   final Widget? backdrop,
 
   /// Optional foreground widget laid out inside [padding] (and any
@@ -208,7 +243,8 @@ class const EcBackdropContainer({
       configuration: configuration,
       additionalConstraints: effectiveConstraints,
       clipBehavior: clipBehavior,
-      background: background,
+      sizeBehavior: sizeBehavior,
+      backChild: backChild,
       backdrop: backdrop,
       child: child,
     );
@@ -229,7 +265,9 @@ class const EcBackdropContainer({
   }
 }
 
-enum _EcBackdropContainerSlot { background, backdrop, child }
+enum _EcBackdropContainerSlot { backChild, backdrop, child }
+
+enum _ContainerSizeDriver { child, backChild, none }
 
 class const _EcBackdropContainerRenderWidget({
   required final AlignmentGeometry? alignment,
@@ -241,7 +279,8 @@ class const _EcBackdropContainerRenderWidget({
   required final ImageConfiguration configuration,
   required final BoxConstraints? additionalConstraints,
   required final Clip clipBehavior,
-  required final Widget? background,
+  required final EcBackdropSizeBehavior sizeBehavior,
+  required final Widget? backChild,
   required final Widget? backdrop,
   required final Widget? child,
 }) extends
@@ -252,7 +291,7 @@ class const _EcBackdropContainerRenderWidget({
 
   @override
   Widget? childForSlot(_EcBackdropContainerSlot slot) => switch (slot) {
-    .background => background,
+    .backChild => backChild,
     .backdrop => backdrop,
     .child => child,
   };
@@ -269,6 +308,7 @@ class const _EcBackdropContainerRenderWidget({
         configuration: configuration,
         additionalConstraints: additionalConstraints,
         clipBehavior: clipBehavior,
+        sizeBehavior: sizeBehavior,
       );
 
   @override
@@ -285,7 +325,8 @@ class const _EcBackdropContainerRenderWidget({
       ..foregroundDecoration = foregroundDecoration
       ..configuration = configuration
       ..additionalConstraints = additionalConstraints
-      ..clipBehavior = clipBehavior;
+      ..clipBehavior = clipBehavior
+      ..sizeBehavior = sizeBehavior;
   }
 }
 
@@ -302,6 +343,7 @@ class _RenderEcBackdropContainer extends RenderBox
     required this._configuration,
     required this._additionalConstraints,
     required this._clipBehavior,
+    required this._sizeBehavior,
   });
 
   AlignmentGeometry? _alignment;
@@ -313,6 +355,7 @@ class _RenderEcBackdropContainer extends RenderBox
   ImageConfiguration _configuration;
   BoxConstraints? _additionalConstraints;
   Clip _clipBehavior;
+  EcBackdropSizeBehavior _sizeBehavior;
 
   Paint? _bgPaint;
   BoxPainter? _backgroundPainter;
@@ -391,6 +434,12 @@ class _RenderEcBackdropContainer extends RenderBox
     markNeedsPaint();
   }
 
+  set sizeBehavior(EcBackdropSizeBehavior value) {
+    if (_sizeBehavior == value) return;
+    _sizeBehavior = value;
+    markNeedsLayout();
+  }
+
   EdgeInsets get _resolvedPadding {
     final cached = _resolvedPaddingCache;
     if (cached != null) return cached;
@@ -410,12 +459,19 @@ class _RenderEcBackdropContainer extends RenderBox
     return resolved;
   }
 
-  RenderBox? get _background => childForSlot(.background);
+  RenderBox? get _backChild => childForSlot(.backChild);
   RenderBox? get _backdrop => childForSlot(.backdrop);
   RenderBox? get _child => childForSlot(.child);
 
+  _ContainerSizeDriver get _effectiveSizeDriver => switch (_sizeBehavior) {
+    .fallback =>
+      _child != null ? .child : (_backChild != null ? .backChild : .none),
+    .child => _child != null ? .child : .none,
+    .backChild => _backChild != null ? .backChild : .none,
+  };
+
   @override
-  Iterable<RenderBox> get children => [?_background, ?_backdrop, ?_child];
+  Iterable<RenderBox> get children => [?_backChild, ?_backdrop, ?_child];
 
   @override
   void dispose() {
@@ -440,85 +496,126 @@ class _RenderEcBackdropContainer extends RenderBox
     return boxConstraints.constrain(Size(width, height));
   }
 
+  void _layoutOverlayChild(RenderBox child, BoxConstraints tightSize) {
+    final padding = _resolvedPadding;
+    final alignment = _resolvedAlignment;
+    if (alignment == null) {
+      child.layout(tightSize.deflate(padding), parentUsesSize: false);
+      _childOffset = padding.topLeft;
+      return;
+    }
+    child.layout(tightSize.deflate(padding).loosen(), parentUsesSize: true);
+    final innerRect = Rect.fromLTWH(
+      padding.left,
+      padding.top,
+      math.max(0.0, size.width - padding.horizontal),
+      math.max(0.0, size.height - padding.vertical),
+    );
+    _childOffset = alignment.inscribe(child.size, innerRect).topLeft;
+  }
+
   @override
   Size computeDryLayout(BoxConstraints constraints) {
     final boxConstraints =
         _additionalConstraints?.enforce(constraints) ?? constraints;
-    final child = _child;
-    if (child == null) {
-      return _computeEmptySize(boxConstraints);
-    }
-
-    final padding = _resolvedPadding;
-    final alignment = _resolvedAlignment;
-    if (alignment == null) {
-      final childSize = child.getDryLayout(boxConstraints.deflate(padding));
-      return boxConstraints.constrain(
-        Size(
-          childSize.width + padding.horizontal,
-          childSize.height + padding.vertical,
-        ),
-      );
-    }
-
-    final childSize = child.getDryLayout(
-      boxConstraints.deflate(padding).loosen(),
-    );
-    final targetWidth = boxConstraints.hasBoundedWidth
-        ? boxConstraints.maxWidth
-        : childSize.width + padding.horizontal;
-    final targetHeight = boxConstraints.hasBoundedHeight
-        ? boxConstraints.maxHeight
-        : childSize.height + padding.vertical;
-    return boxConstraints.constrain(Size(targetWidth, targetHeight));
+    return switch (_effectiveSizeDriver) {
+      .child => () {
+        final padding = _resolvedPadding;
+        final alignment = _resolvedAlignment;
+        final child = _child!;
+        if (alignment == null) {
+          final childSize = child.getDryLayout(boxConstraints.deflate(padding));
+          return boxConstraints.constrain(
+            Size(
+              childSize.width + padding.horizontal,
+              childSize.height + padding.vertical,
+            ),
+          );
+        }
+        final childSize = child.getDryLayout(
+          boxConstraints.deflate(padding).loosen(),
+        );
+        final targetWidth = boxConstraints.hasBoundedWidth
+            ? boxConstraints.maxWidth
+            : childSize.width + padding.horizontal;
+        final targetHeight = boxConstraints.hasBoundedHeight
+            ? boxConstraints.maxHeight
+            : childSize.height + padding.vertical;
+        return boxConstraints.constrain(Size(targetWidth, targetHeight));
+      }(),
+      .backChild => boxConstraints.constrain(
+        _backChild!.getDryLayout(boxConstraints),
+      ),
+      .none => _computeEmptySize(boxConstraints),
+    };
   }
 
   @override
   void performLayout() {
     final boxConstraints =
         _additionalConstraints?.enforce(constraints) ?? constraints;
-    final child = _child;
 
-    if (child == null) {
-      _childOffset = Offset.zero;
-      size = _computeEmptySize(boxConstraints);
-    } else {
-      final padding = _resolvedPadding;
-      final alignment = _resolvedAlignment;
-      if (alignment == null) {
-        child.layout(boxConstraints.deflate(padding), parentUsesSize: true);
-        size = boxConstraints.constrain(
-          Size(
-            child.size.width + padding.horizontal,
-            child.size.height + padding.vertical,
-          ),
-        );
-        _childOffset = padding.topLeft;
-      } else {
-        child.layout(
-          boxConstraints.deflate(padding).loosen(),
-          parentUsesSize: true,
-        );
-        final targetWidth = boxConstraints.hasBoundedWidth
-            ? boxConstraints.maxWidth
-            : child.size.width + padding.horizontal;
-        final targetHeight = boxConstraints.hasBoundedHeight
-            ? boxConstraints.maxHeight
-            : child.size.height + padding.vertical;
-        size = boxConstraints.constrain(Size(targetWidth, targetHeight));
-        final innerRect = Rect.fromLTWH(
-          padding.left,
-          padding.top,
-          math.max(0.0, size.width - padding.horizontal),
-          math.max(0.0, size.height - padding.vertical),
-        );
-        _childOffset = alignment.inscribe(child.size, innerRect).topLeft;
-      }
+    switch (_effectiveSizeDriver) {
+      case .child:
+        final padding = _resolvedPadding;
+        final alignment = _resolvedAlignment;
+        final child = _child!;
+        if (alignment == null) {
+          child.layout(boxConstraints.deflate(padding), parentUsesSize: true);
+          size = boxConstraints.constrain(
+            Size(
+              child.size.width + padding.horizontal,
+              child.size.height + padding.vertical,
+            ),
+          );
+          _childOffset = padding.topLeft;
+        } else {
+          child.layout(
+            boxConstraints.deflate(padding).loosen(),
+            parentUsesSize: true,
+          );
+          final targetWidth = boxConstraints.hasBoundedWidth
+              ? boxConstraints.maxWidth
+              : child.size.width + padding.horizontal;
+          final targetHeight = boxConstraints.hasBoundedHeight
+              ? boxConstraints.maxHeight
+              : child.size.height + padding.vertical;
+          size = boxConstraints.constrain(Size(targetWidth, targetHeight));
+          final innerRect = Rect.fromLTWH(
+            padding.left,
+            padding.top,
+            math.max(0.0, size.width - padding.horizontal),
+            math.max(0.0, size.height - padding.vertical),
+          );
+          _childOffset = alignment.inscribe(child.size, innerRect).topLeft;
+        }
+        final tightSize = BoxConstraints.tight(size);
+        _backChild?.layout(tightSize, parentUsesSize: false);
+        _backdrop?.layout(tightSize, parentUsesSize: false);
+
+      case .backChild:
+        final backChild = _backChild!;
+        backChild.layout(boxConstraints, parentUsesSize: true);
+        size = boxConstraints.constrain(backChild.size);
+        final tightSize = BoxConstraints.tight(size);
+        _backdrop?.layout(tightSize, parentUsesSize: false);
+        if (_child case final child?) {
+          _layoutOverlayChild(child, tightSize);
+        } else {
+          _childOffset = Offset.zero;
+        }
+
+      case .none:
+        size = _computeEmptySize(boxConstraints);
+        final tightSize = BoxConstraints.tight(size);
+        _backChild?.layout(tightSize, parentUsesSize: false);
+        _backdrop?.layout(tightSize, parentUsesSize: false);
+        if (_child case final child?) {
+          _layoutOverlayChild(child, tightSize);
+        } else {
+          _childOffset = Offset.zero;
+        }
     }
-
-    final tightSize = BoxConstraints.tight(size);
-    _background?.layout(tightSize, parentUsesSize: false);
-    _backdrop?.layout(tightSize, parentUsesSize: false);
   }
 
   @override
@@ -529,18 +626,20 @@ class _RenderEcBackdropContainer extends RenderBox
         additional.hasTightWidth) {
       return additional.minWidth;
     }
-    final child = _child;
-    final double width;
-    if (child == null) {
-      width = 0.0;
-    } else {
-      final padding = _resolvedPadding;
-      final effectiveHeight = additional?.constrainHeight(height) ?? height;
-      final childHeight = effectiveHeight.isFinite
-          ? math.max(0.0, effectiveHeight - padding.vertical)
-          : effectiveHeight;
-      width = child.getMinIntrinsicWidth(childHeight) + padding.horizontal;
-    }
+    final width = switch (_effectiveSizeDriver) {
+      .child => () {
+        final padding = _resolvedPadding;
+        final effectiveHeight = additional?.constrainHeight(height) ?? height;
+        final childHeight = effectiveHeight.isFinite
+            ? math.max(0.0, effectiveHeight - padding.vertical)
+            : effectiveHeight;
+        return _child!.getMinIntrinsicWidth(childHeight) + padding.horizontal;
+      }(),
+      .backChild => _backChild!.getMinIntrinsicWidth(
+        additional?.constrainHeight(height) ?? height,
+      ),
+      .none => 0.0,
+    };
     return additional?.constrainWidth(width) ?? width;
   }
 
@@ -552,18 +651,20 @@ class _RenderEcBackdropContainer extends RenderBox
         additional.hasTightWidth) {
       return additional.minWidth;
     }
-    final child = _child;
-    final double width;
-    if (child == null) {
-      width = 0.0;
-    } else {
-      final padding = _resolvedPadding;
-      final effectiveHeight = additional?.constrainHeight(height) ?? height;
-      final childHeight = effectiveHeight.isFinite
-          ? math.max(0.0, effectiveHeight - padding.vertical)
-          : effectiveHeight;
-      width = child.getMaxIntrinsicWidth(childHeight) + padding.horizontal;
-    }
+    final width = switch (_effectiveSizeDriver) {
+      .child => () {
+        final padding = _resolvedPadding;
+        final effectiveHeight = additional?.constrainHeight(height) ?? height;
+        final childHeight = effectiveHeight.isFinite
+            ? math.max(0.0, effectiveHeight - padding.vertical)
+            : effectiveHeight;
+        return _child!.getMaxIntrinsicWidth(childHeight) + padding.horizontal;
+      }(),
+      .backChild => _backChild!.getMaxIntrinsicWidth(
+        additional?.constrainHeight(height) ?? height,
+      ),
+      .none => 0.0,
+    };
     return additional?.constrainWidth(width) ?? width;
   }
 
@@ -575,18 +676,20 @@ class _RenderEcBackdropContainer extends RenderBox
         additional.hasTightHeight) {
       return additional.minHeight;
     }
-    final child = _child;
-    final double height;
-    if (child == null) {
-      height = 0.0;
-    } else {
-      final padding = _resolvedPadding;
-      final effectiveWidth = additional?.constrainWidth(width) ?? width;
-      final childWidth = effectiveWidth.isFinite
-          ? math.max(0.0, effectiveWidth - padding.horizontal)
-          : effectiveWidth;
-      height = child.getMinIntrinsicHeight(childWidth) + padding.vertical;
-    }
+    final height = switch (_effectiveSizeDriver) {
+      .child => () {
+        final padding = _resolvedPadding;
+        final effectiveWidth = additional?.constrainWidth(width) ?? width;
+        final childWidth = effectiveWidth.isFinite
+            ? math.max(0.0, effectiveWidth - padding.horizontal)
+            : effectiveWidth;
+        return _child!.getMinIntrinsicHeight(childWidth) + padding.vertical;
+      }(),
+      .backChild => _backChild!.getMinIntrinsicHeight(
+        additional?.constrainWidth(width) ?? width,
+      ),
+      .none => 0.0,
+    };
     return additional?.constrainHeight(height) ?? height;
   }
 
@@ -598,27 +701,33 @@ class _RenderEcBackdropContainer extends RenderBox
         additional.hasTightHeight) {
       return additional.minHeight;
     }
-    final child = _child;
-    final double height;
-    if (child == null) {
-      height = 0.0;
-    } else {
-      final padding = _resolvedPadding;
-      final effectiveWidth = additional?.constrainWidth(width) ?? width;
-      final childWidth = effectiveWidth.isFinite
-          ? math.max(0.0, effectiveWidth - padding.horizontal)
-          : effectiveWidth;
-      height = child.getMaxIntrinsicHeight(childWidth) + padding.vertical;
-    }
+    final height = switch (_effectiveSizeDriver) {
+      .child => () {
+        final padding = _resolvedPadding;
+        final effectiveWidth = additional?.constrainWidth(width) ?? width;
+        final childWidth = effectiveWidth.isFinite
+            ? math.max(0.0, effectiveWidth - padding.horizontal)
+            : effectiveWidth;
+        return _child!.getMaxIntrinsicHeight(childWidth) + padding.vertical;
+      }(),
+      .backChild => _backChild!.getMaxIntrinsicHeight(
+        additional?.constrainWidth(width) ?? width,
+      ),
+      .none => 0.0,
+    };
     return additional?.constrainHeight(height) ?? height;
   }
 
   @override
   double? computeDistanceToActualBaseline(TextBaseline baseline) {
-    final child = _child;
-    if (child == null) return null;
-    final result = child.getDistanceToActualBaseline(baseline);
-    return result == null ? null : result + _childOffset.dy;
+    if (_child case final child?) {
+      final result = child.getDistanceToActualBaseline(baseline);
+      return result == null ? null : result + _childOffset.dy;
+    }
+    if (_backChild case final backChild?) {
+      return backChild.getDistanceToActualBaseline(baseline);
+    }
+    return null;
   }
 
   @override
@@ -626,44 +735,61 @@ class _RenderEcBackdropContainer extends RenderBox
     BoxConstraints constraints,
     TextBaseline baseline,
   ) {
-    final child = _child;
-    if (child == null) return null;
     final boxConstraints =
         _additionalConstraints?.enforce(constraints) ?? constraints;
-    final padding = _resolvedPadding;
-    final alignment = _resolvedAlignment;
-    if (alignment == null) {
-      final result = child.getDryBaseline(
-        boxConstraints.deflate(padding),
-        baseline,
-      );
-      return result == null ? null : result + padding.top;
-    }
+    final driver = _effectiveSizeDriver;
+    if (_child case final child?) {
+      final padding = _resolvedPadding;
+      final alignment = _resolvedAlignment;
+      final availableConstraints = driver == .child
+          ? boxConstraints
+          : BoxConstraints.tight(computeDryLayout(constraints));
 
-    final childConstraints = boxConstraints.deflate(padding).loosen();
-    final result = child.getDryBaseline(childConstraints, baseline);
-    if (result == null) return null;
-    final childSize = child.getDryLayout(childConstraints);
-    final targetWidth = boxConstraints.hasBoundedWidth
-        ? boxConstraints.maxWidth
-        : childSize.width + padding.horizontal;
-    final targetHeight = boxConstraints.hasBoundedHeight
-        ? boxConstraints.maxHeight
-        : childSize.height + padding.vertical;
-    final drySize = boxConstraints.constrain(Size(targetWidth, targetHeight));
-    final innerRect = Rect.fromLTWH(
-      padding.left,
-      padding.top,
-      math.max(0.0, drySize.width - padding.horizontal),
-      math.max(0.0, drySize.height - padding.vertical),
-    );
-    final childOffsetY = alignment.inscribe(childSize, innerRect).topLeft.dy;
-    return result + childOffsetY;
+      if (alignment == null) {
+        final result = child.getDryBaseline(
+          availableConstraints.deflate(padding),
+          baseline,
+        );
+        return result == null ? null : result + padding.top;
+      }
+
+      final childConstraints = availableConstraints.deflate(padding).loosen();
+      final result = child.getDryBaseline(childConstraints, baseline);
+      if (result == null) return null;
+      final childSize = child.getDryLayout(childConstraints);
+      final drySize = driver == .child
+          ? boxConstraints.constrain(
+              Size(
+                boxConstraints.hasBoundedWidth
+                    ? boxConstraints.maxWidth
+                    : childSize.width + padding.horizontal,
+                boxConstraints.hasBoundedHeight
+                    ? boxConstraints.maxHeight
+                    : childSize.height + padding.vertical,
+              ),
+            )
+          : availableConstraints.smallest;
+      final innerRect = Rect.fromLTWH(
+        padding.left,
+        padding.top,
+        math.max(0.0, drySize.width - padding.horizontal),
+        math.max(0.0, drySize.height - padding.vertical),
+      );
+      final childOffsetY = alignment.inscribe(childSize, innerRect).topLeft.dy;
+      return result + childOffsetY;
+    }
+    if (_backChild case final backChild?) {
+      final backConstraints = driver == .backChild
+          ? boxConstraints
+          : BoxConstraints.tight(_computeEmptySize(boxConstraints));
+      return backChild.getDryBaseline(backConstraints, baseline);
+    }
+    return null;
   }
 
   void _paintContents(PaintingContext context, Offset offset) {
-    if (_background case final background?) {
-      context.paintChild(background, offset);
+    if (_backChild case final backChild?) {
+      context.paintChild(backChild, offset);
     }
     if (_backdrop case final backdrop?) {
       context.paintChild(backdrop, offset);
@@ -762,8 +888,8 @@ class _RenderEcBackdropContainer extends RenderBox
       if (backdrop.hitTest(result, position: position)) return true;
     }
 
-    if (_background case final background?) {
-      if (background.hitTest(result, position: position)) return true;
+    if (_backChild case final backChild?) {
+      if (backChild.hitTest(result, position: position)) return true;
     }
 
     return false;

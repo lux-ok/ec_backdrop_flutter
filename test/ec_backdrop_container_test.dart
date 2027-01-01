@@ -18,30 +18,32 @@ Widget _wrap(
 
 void main() {
   group('EcBackdropContainer sizing (Container parity)', () {
-    testWidgets('expands to fill bounded loose parent when child is null', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _wrap(
-          const Center(
-            child: EcBackdropContainer(
-              color: Color(0xFF0B1120),
-              background: SizedBox(key: Key('bg')),
-              backdrop: SizedBox(key: Key('bd')),
+    testWidgets(
+      'expands to fill bounded loose parent when child and backChild are null',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            const Center(
+              child: EcBackdropContainer(
+                color: Color(0xFF0B1120),
+                backdrop: SizedBox(key: Key('bd')),
+              ),
             ),
+            width: 300,
+            height: 180,
           ),
-          width: 300,
-          height: 180,
-        ),
-      );
+        );
 
-      expect(
-        tester.getSize(find.byType(EcBackdropContainer)),
-        const Size(300, 180),
-      );
-      expect(tester.getSize(find.byKey(const Key('bg'))), const Size(300, 180));
-      expect(tester.getSize(find.byKey(const Key('bd'))), const Size(300, 180));
-    });
+        expect(
+          tester.getSize(find.byType(EcBackdropContainer)),
+          const Size(300, 180),
+        );
+        expect(
+          tester.getSize(find.byKey(const Key('bd'))),
+          const Size(300, 180),
+        );
+      },
+    );
 
     testWidgets(
       'collapses unbounded axes safely and fills bounded width in Column',
@@ -155,6 +157,269 @@ void main() {
         const Size(150, 60),
       );
     });
+  });
+
+  group('EcBackdropContainer sizeBehavior', () {
+    testWidgets(
+      'fallback sizes to backChild in Center and Column when child is null',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            const Center(
+              child: EcBackdropContainer(
+                padding: EdgeInsets.all(20),
+                backChild: SizedBox(key: Key('bg'), width: 220, height: 120),
+                backdrop: SizedBox(key: Key('bd')),
+              ),
+            ),
+            width: 360,
+            height: 240,
+          ),
+        );
+
+        expect(
+          tester.getSize(find.byType(EcBackdropContainer)),
+          const Size(220, 120),
+        );
+        expect(
+          tester.getSize(find.byKey(const Key('bg'))),
+          const Size(220, 120),
+        );
+        expect(
+          tester.getSize(find.byKey(const Key('bd'))),
+          const Size(220, 120),
+        );
+
+        await tester.pumpWidget(
+          _wrap(
+            const Column(
+              children: [
+                EcBackdropContainer(
+                  backChild: SizedBox(key: Key('bg'), width: 180, height: 90),
+                  backdrop: SizedBox(key: Key('bd')),
+                ),
+              ],
+            ),
+            width: 320,
+            height: 240,
+          ),
+        );
+
+        expect(
+          tester.getSize(find.byType(EcBackdropContainer)),
+          const Size(180, 90),
+        );
+        expect(
+          tester.getSize(find.byKey(const Key('bd'))),
+          const Size(180, 90),
+        );
+      },
+    );
+
+    testWidgets(
+      'child mode ignores backChild and follows empty Container sizing when child is null',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            const Center(
+              child: EcBackdropContainer(
+                sizeBehavior: .child,
+                backChild: SizedBox(key: Key('bg'), width: 180, height: 90),
+                backdrop: SizedBox(key: Key('bd')),
+              ),
+            ),
+            width: 300,
+            height: 200,
+          ),
+        );
+
+        expect(
+          tester.getSize(find.byType(EcBackdropContainer)),
+          const Size(300, 200),
+        );
+        expect(
+          tester.getSize(find.byKey(const Key('bg'))),
+          const Size(300, 200),
+        );
+
+        await tester.pumpWidget(
+          _wrap(
+            const Column(
+              children: [
+                EcBackdropContainer(
+                  sizeBehavior: .child,
+                  backChild: SizedBox(key: Key('bg'), width: 180, height: 90),
+                ),
+              ],
+            ),
+            width: 320,
+            height: 240,
+          ),
+        );
+
+        expect(
+          tester.getSize(find.byType(EcBackdropContainer)),
+          const Size(320, 0),
+        );
+        expect(tester.getSize(find.byKey(const Key('bg'))), const Size(320, 0));
+      },
+    );
+
+    testWidgets(
+      'backChild mode sizes to backChild and aligns child within padded interior',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            Center(
+              child: EcBackdropContainer(
+                sizeBehavior: .backChild,
+                alignment: AlignmentDirectional.bottomStart,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0F172A),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                clipBehavior: .antiAlias,
+                backChild: const SizedBox(
+                  key: Key('bg'),
+                  width: 300,
+                  height: 180,
+                ),
+                backdrop: const SizedBox(key: Key('bd')),
+                child: const SizedBox(key: Key('child'), width: 60, height: 24),
+              ),
+            ),
+            width: 400,
+            height: 300,
+          ),
+        );
+
+        expect(
+          tester.getSize(find.byType(EcBackdropContainer)),
+          const Size(300, 180),
+        );
+        expect(
+          tester.getSize(find.byKey(const Key('bg'))),
+          const Size(300, 180),
+        );
+        expect(
+          tester.getSize(find.byKey(const Key('bd'))),
+          const Size(300, 180),
+        );
+        expect(
+          tester.getBottomLeft(find.byKey(const Key('child'))) -
+              tester.getTopLeft(find.byType(EcBackdropContainer)),
+          const Offset(16, 180 - 16),
+        );
+      },
+    );
+
+    testWidgets(
+      'backChild mode falls back to empty Container sizing when backChild is null',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            const Center(
+              child: EcBackdropContainer(
+                sizeBehavior: .backChild,
+                alignment: Alignment.center,
+                padding: EdgeInsets.all(10),
+                backdrop: SizedBox(key: Key('bd')),
+                child: SizedBox(key: Key('child'), width: 60, height: 30),
+              ),
+            ),
+            width: 260,
+            height: 160,
+          ),
+        );
+
+        expect(
+          tester.getSize(find.byType(EcBackdropContainer)),
+          const Size(260, 160),
+        );
+        expect(
+          tester.getSize(find.byKey(const Key('bd'))),
+          const Size(260, 160),
+        );
+        expect(
+          tester.getCenter(find.byKey(const Key('child'))),
+          tester.getCenter(find.byType(EcBackdropContainer)),
+        );
+      },
+    );
+
+    testWidgets(
+      'supports intrinsics, dry layout, baseline, and dynamic sizeBehavior updates',
+      (tester) async {
+        final containerKey = GlobalKey();
+        await tester.pumpWidget(
+          _wrap(
+            Center(
+              child: IntrinsicWidth(
+                child: IntrinsicHeight(
+                  child: EcBackdropContainer(
+                    key: containerKey,
+                    sizeBehavior: .backChild,
+                    padding: const EdgeInsets.all(12),
+                    backChild: const SizedBox(width: 180, height: 100),
+                    child: const SizedBox(width: 40, height: 20),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final renderBox =
+            containerKey.currentContext!.findRenderObject()! as RenderBox;
+        expect(renderBox.size, const Size(180, 100));
+        expect(
+          renderBox.getDryLayout(const BoxConstraints(maxWidth: 300)),
+          const Size(180, 100),
+        );
+        expect(renderBox.getMinIntrinsicWidth(double.infinity), 180);
+        expect(renderBox.getMaxIntrinsicWidth(double.infinity), 180);
+        expect(renderBox.getMinIntrinsicHeight(double.infinity), 100);
+        expect(renderBox.getMaxIntrinsicHeight(double.infinity), 100);
+
+        await tester.pumpWidget(
+          _wrap(
+            Center(
+              child: EcBackdropContainer(
+                key: containerKey,
+                sizeBehavior: .child,
+                padding: const EdgeInsets.all(12),
+                backChild: const SizedBox(width: 180, height: 100),
+                child: const SizedBox(width: 40, height: 20),
+              ),
+            ),
+          ),
+        );
+        expect(renderBox.size, const Size(64, 44));
+
+        await tester.pumpWidget(
+          _wrap(
+            const Center(
+              child: Row(
+                crossAxisAlignment: .baseline,
+                textBaseline: .alphabetic,
+                children: [
+                  EcBackdropContainer(
+                    sizeBehavior: .backChild,
+                    alignment: Alignment.bottomCenter,
+                    padding: EdgeInsets.only(bottom: 8),
+                    backChild: SizedBox(width: 80, height: 60),
+                    child: Text('Hi', style: TextStyle(fontSize: 16)),
+                  ),
+                  Text('There', style: TextStyle(fontSize: 16)),
+                ],
+              ),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   group('EcBackdropContainer decoration, clipping, margin, and transform', () {
@@ -383,7 +648,7 @@ void main() {
             _wrap(
               const EcBackdropContainer(
                 color: Color(0xFF0B1120),
-                background: SizedBox(key: Key('bg')),
+                backChild: SizedBox(key: Key('bg')),
                 backdrop: EcBackdrop.aurora(speed: 0.0),
                 child: Text('A'),
               ),

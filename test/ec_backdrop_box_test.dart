@@ -23,7 +23,7 @@ void main() {
         _wrap(
           const EcBackdropBox(
             color: Color(0xFF0B1120),
-            background: SizedBox(key: Key('bg')),
+            backChild: SizedBox(key: Key('bg')),
             backdrop: SizedBox(key: Key('bd')),
             child: SizedBox(key: Key('child'), width: 20, height: 10),
           ),
@@ -50,7 +50,7 @@ void main() {
             child: EcBackdropBox(
               padding: EdgeInsets.fromLTRB(12, 8, 20, 16),
               color: Color(0xFF0B1120),
-              background: SizedBox(key: Key('bg')),
+              backChild: SizedBox(key: Key('bg')),
               backdrop: SizedBox(key: Key('bd')),
               child: SizedBox(key: Key('child'), width: 100, height: 40),
             ),
@@ -69,7 +69,7 @@ void main() {
     });
 
     testWidgets(
-      'collapses to smallest size without inflating by padding when child is null',
+      'collapses to smallest size without inflating by padding when both child and backChild are null',
       (tester) async {
         await tester.pumpWidget(
           _wrap(
@@ -77,7 +77,6 @@ void main() {
               child: EcBackdropBox(
                 padding: EdgeInsets.all(24),
                 color: Color(0xFF0B1120),
-                background: SizedBox(key: Key('bg')),
                 backdrop: EcBackdrop.aurora(speed: 0.0),
               ),
             ),
@@ -87,7 +86,6 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(tester.getSize(find.byType(EcBackdropBox)), Size.zero);
-        expect(tester.getSize(find.byKey(const Key('bg'))), Size.zero);
         expect(tester.getSize(find.byType(EcAuroraBackdrop)), Size.zero);
       },
     );
@@ -102,7 +100,7 @@ void main() {
               width: 160,
               height: 80,
               padding: EdgeInsets.all(16),
-              background: SizedBox(key: Key('bg')),
+              backChild: SizedBox(key: Key('bg')),
               backdrop: SizedBox(key: Key('bd')),
             ),
           ),
@@ -165,6 +163,238 @@ void main() {
     });
   });
 
+  group('EcBackdropBox sizeBehavior', () {
+    testWidgets(
+      'fallback sizes to backChild (without padding) when child is null',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            const Center(
+              child: EcBackdropBox(
+                padding: EdgeInsets.all(24),
+                backChild: SizedBox(key: Key('bg'), width: 200, height: 110),
+                backdrop: SizedBox(key: Key('bd')),
+              ),
+            ),
+          ),
+        );
+
+        expect(
+          tester.getSize(find.byType(EcBackdropBox)),
+          const Size(200, 110),
+        );
+        expect(
+          tester.getSize(find.byKey(const Key('bg'))),
+          const Size(200, 110),
+        );
+        expect(
+          tester.getSize(find.byKey(const Key('bd'))),
+          const Size(200, 110),
+        );
+      },
+    );
+
+    testWidgets(
+      'fallback prefers child plus padding when both child and backChild exist',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            const Center(
+              child: EcBackdropBox(
+                padding: EdgeInsets.all(10),
+                backChild: SizedBox(key: Key('bg'), width: 220, height: 140),
+                backdrop: SizedBox(key: Key('bd')),
+                child: SizedBox(key: Key('child'), width: 80, height: 30),
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.getSize(find.byType(EcBackdropBox)), const Size(100, 50));
+        expect(
+          tester.getSize(find.byKey(const Key('bg'))),
+          const Size(100, 50),
+        );
+        expect(
+          tester.getSize(find.byKey(const Key('bd'))),
+          const Size(100, 50),
+        );
+      },
+    );
+
+    testWidgets(
+      'child mode strictly ignores backChild and collapses when child is null',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            const Center(
+              child: EcBackdropBox(
+                sizeBehavior: .child,
+                padding: EdgeInsets.all(16),
+                backChild: SizedBox(key: Key('bg'), width: 200, height: 120),
+                backdrop: SizedBox(key: Key('bd')),
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.getSize(find.byType(EcBackdropBox)), Size.zero);
+        expect(tester.getSize(find.byKey(const Key('bg'))), Size.zero);
+        expect(tester.getSize(find.byKey(const Key('bd'))), Size.zero);
+      },
+    );
+
+    testWidgets(
+      'backChild mode sizes to backChild without padding and pads overlaid child',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            const Center(
+              child: EcBackdropBox(
+                sizeBehavior: .backChild,
+                padding: EdgeInsets.fromLTRB(12, 8, 20, 16),
+                backChild: SizedBox(key: Key('bg'), width: 220, height: 140),
+                backdrop: SizedBox(key: Key('bd')),
+                child: SizedBox(key: Key('child'), width: 50, height: 20),
+              ),
+            ),
+          ),
+        );
+
+        expect(
+          tester.getSize(find.byType(EcBackdropBox)),
+          const Size(220, 140),
+        );
+        expect(
+          tester.getSize(find.byKey(const Key('bg'))),
+          const Size(220, 140),
+        );
+        expect(
+          tester.getSize(find.byKey(const Key('bd'))),
+          const Size(220, 140),
+        );
+        expect(
+          tester.getSize(find.byKey(const Key('child'))),
+          const Size(188, 116),
+        );
+        expect(
+          tester.getTopLeft(find.byKey(const Key('child'))) -
+              tester.getTopLeft(find.byType(EcBackdropBox)),
+          const Offset(12, 8),
+        );
+      },
+    );
+
+    testWidgets(
+      'backChild mode strictly ignores child and collapses when backChild is null',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            const Center(
+              child: EcBackdropBox(
+                sizeBehavior: .backChild,
+                padding: EdgeInsets.all(10),
+                backdrop: SizedBox(key: Key('bd')),
+                child: SizedBox(key: Key('child'), width: 80, height: 40),
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.getSize(find.byType(EcBackdropBox)), Size.zero);
+        expect(tester.getSize(find.byKey(const Key('bd'))), Size.zero);
+        expect(tester.getSize(find.byKey(const Key('child'))), Size.zero);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'supports intrinsics, dry layout, and baseline when driven by backChild',
+      (tester) async {
+        final boxKey = GlobalKey();
+        await tester.pumpWidget(
+          _wrap(
+            Center(
+              child: IntrinsicWidth(
+                child: IntrinsicHeight(
+                  child: EcBackdropBox(
+                    key: boxKey,
+                    sizeBehavior: .backChild,
+                    padding: const EdgeInsets.all(10),
+                    backChild: const SizedBox(width: 150, height: 90),
+                    child: const SizedBox(width: 40, height: 20),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final renderBox =
+            boxKey.currentContext!.findRenderObject()! as RenderBox;
+        expect(renderBox.size, const Size(150, 90));
+        expect(
+          renderBox.getDryLayout(const BoxConstraints(maxWidth: 300)),
+          const Size(150, 90),
+        );
+        expect(renderBox.getMinIntrinsicWidth(double.infinity), 150);
+        expect(renderBox.getMaxIntrinsicWidth(double.infinity), 150);
+        expect(renderBox.getMinIntrinsicHeight(double.infinity), 90);
+        expect(renderBox.getMaxIntrinsicHeight(double.infinity), 90);
+
+        // Baseline falls back to backChild when child is null.
+        await tester.pumpWidget(
+          _wrap(
+            const Center(
+              child: Row(
+                crossAxisAlignment: .baseline,
+                textBaseline: .alphabetic,
+                children: [
+                  EcBackdropBox(
+                    sizeBehavior: .backChild,
+                    backChild: Text('Back', style: TextStyle(fontSize: 16)),
+                  ),
+                  Text('Ref', style: TextStyle(fontSize: 16)),
+                ],
+              ),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('updates sizeBehavior dynamically', (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const Center(
+            child: EcBackdropBox(
+              sizeBehavior: .child,
+              padding: EdgeInsets.all(10),
+              backChild: SizedBox(width: 200, height: 100),
+              child: SizedBox(width: 60, height: 30),
+            ),
+          ),
+        ),
+      );
+      expect(tester.getSize(find.byType(EcBackdropBox)), const Size(80, 50));
+
+      await tester.pumpWidget(
+        _wrap(
+          const Center(
+            child: EcBackdropBox(
+              sizeBehavior: .backChild,
+              padding: EdgeInsets.all(10),
+              backChild: SizedBox(width: 200, height: 100),
+              child: SizedBox(width: 60, height: 30),
+            ),
+          ),
+        ),
+      );
+      expect(tester.getSize(find.byType(EcBackdropBox)), const Size(200, 100));
+    });
+  });
+
   group('EcBackdropBox directionality, layout protocols, and lifecycle', () {
     testWidgets('resolves EdgeInsetsDirectional for LTR and RTL changes', (
       tester,
@@ -191,7 +421,7 @@ void main() {
       );
     });
 
-    testWidgets('hit-tests child first, then backdrop, then background', (
+    testWidgets('hit-tests child first, then backdrop, then backChild', (
       tester,
     ) async {
       final hits = <String>[];
@@ -201,9 +431,9 @@ void main() {
           Center(
             child: EcBackdropBox(
               padding: const EdgeInsets.all(20),
-              background: GestureDetector(
+              backChild: GestureDetector(
                 behavior: .opaque,
-                onTap: () => hits.add('background'),
+                onTap: () => hits.add('backChild'),
                 child: const SizedBox.expand(),
               ),
               backdrop: GestureDetector(
@@ -237,9 +467,9 @@ void main() {
           Center(
             child: EcBackdropBox(
               padding: const EdgeInsets.all(20),
-              background: GestureDetector(
+              backChild: GestureDetector(
                 behavior: .opaque,
-                onTap: () => hits.add('background'),
+                onTap: () => hits.add('backChild'),
                 child: const SizedBox.expand(),
               ),
               backdrop: const IgnorePointer(child: SizedBox.expand()),
@@ -256,7 +486,7 @@ void main() {
       hits.clear();
       await tester.tapAt(boxTopLeft + const Offset(5, 5));
       await tester.pump();
-      expect(hits, ['background']);
+      expect(hits, ['backChild']);
     });
 
     testWidgets('supports intrinsics, dry layout, and baseline alignment', (
@@ -314,7 +544,7 @@ void main() {
     });
 
     testWidgets(
-      'stopping backdrop controller keeps child, background, and color intact',
+      'stopping backdrop controller keeps child, backChild, and color intact',
       (tester) async {
         final controller = EcBackdropController();
         addTearDown(controller.dispose);
@@ -323,7 +553,7 @@ void main() {
           _wrap(
             EcBackdropBox(
               color: const Color(0xFF111827),
-              background: const SizedBox(key: Key('bg')),
+              backChild: const SizedBox(key: Key('bg')),
               backdrop: EcBackdrop.snow(
                 controller: controller,
                 fadeInDuration: Duration.zero,

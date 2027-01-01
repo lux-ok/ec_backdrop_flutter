@@ -24,7 +24,7 @@ High-performance, zero-allocation procedural animated and static backdrops for F
 - **Automatic `RepaintBoundary` isolation**: Backdrop repaints never trigger rebuilds or repaints of your foreground UI.
 - **Zero idle cost**: Setting `speed: 0` (or calling `pause()` / `stop()`) disposes the `Ticker` completely — 0% CPU when paused.
 - **Unified playback control**: All 25 animated backdrops support optional `EcBackdropController` (`start`, `pause`, `stop`, `restart`) and `autoStart`.
-- **Single-`RenderBox` host widgets**: Built-in `EcBackdropBox` (aligned with `SizedBox`) and `EcBackdropContainer` (aligned with `Container`) layer `color`/`decoration`, `background`, `backdrop`, and `child` without extra `Stack` boilerplate while preserving `RepaintBoundary` isolation.
+- **Single-`RenderBox` host widgets**: Built-in `EcBackdropBox` (aligned with `SizedBox`) and `EcBackdropContainer` (aligned with `Container`) layer `color`/`decoration`, `backChild`, `backdrop`, and `child` with configurable `EcBackdropSizeBehavior` without extra `Stack` boilerplate while preserving `RepaintBoundary` isolation.
 - **Zero third-party dependencies**: The core library (`package:flutter_ec_backdrop/flutter_ec_backdrop.dart`) depends strictly on Flutter's `widgets` layer — not even Material. Official `material_ui` is only pulled in if you explicitly import `demo.dart`.
 - **Interactive demo widgets included**: Opt into `package:flutter_ec_backdrop/demo.dart` to embed live parameter-tuning previews and code generators in your own app or test screens.
 
@@ -178,12 +178,17 @@ Instead of manually composing `SizedBox`, `Padding`, `DecoratedBox`, `ClipRRect`
 
 | Widget | Aligned With | Key Properties |
 | --- | --- | --- |
-| `EcBackdropBox` | `SizedBox` | `width`, `height`, `padding`, `color`, `background`, `backdrop`, `child` (plus `.expand`, `.shrink`, `.square`, `.fromSize`) |
-| `EcBackdropContainer` | `Container` | All `Container` properties (`alignment`, `padding`, `color`, `decoration`, `foregroundDecoration`, `width`, `height`, `constraints`, `margin`, `transform`, `transformAlignment`, `clipBehavior`) plus `background`, `backdrop`, `child` |
+| `EcBackdropBox` | `SizedBox` | `width`, `height`, `padding`, `color`, `sizeBehavior`, `backChild`, `backdrop`, `child` (plus `.expand`, `.shrink`, `.square`, `.fromSize`) |
+| `EcBackdropContainer` | `Container` | All `Container` properties (`alignment`, `padding`, `color`, `decoration`, `foregroundDecoration`, `width`, `height`, `constraints`, `margin`, `transform`, `transformAlignment`, `clipBehavior`) plus `sizeBehavior`, `backChild`, `backdrop`, `child` |
 
-- **Paint order (bottom → top)**: `color` / `decoration` → *(optional `clipBehavior` clip)* → `background` → `backdrop` → `child` → `foregroundDecoration`.
-- **Hit-test order (top → bottom)**: `child` → `backdrop` → `background` (respecting `clipBehavior` when set on `EcBackdropContainer`).
-- **Controller friendly**: Stopping a backdrop via `EcBackdropController.stop()` only hides/unmounts the `backdrop` slot; your `color`, `decoration`, `background`, and `child` stay intact.
+- **Sizing behavior (`EcBackdropSizeBehavior`)**: Aside from `sizeBehavior` (and the `backChild` / `backdrop` slots), layout behavior matches native `SizedBox` / `Container`. `backdrop` is always sized passively to fill the resulting box, and `padding` / `alignment` apply only to `child`.
+  - `.fallback` *(default)*: uses `child` (plus `padding`) when non-null; falls back to `backChild` (full-bleed, without `padding`) when `child` is `null`; falls back to native empty `SizedBox` / `Container` sizing when both are `null`.
+  - `.child`: strictly uses `child` for sizing (ignores `backChild` when `child` is `null`).
+  - `.backChild`: strictly uses `backChild` (full-bleed, without `padding`) for sizing; `child` is laid out inside the padded interior (and aligned when `alignment` is set on `EcBackdropContainer`).
+- **Empty backdrop tip**: Just like `SizedBox` and `Container`, when neither `child` nor `backChild` is provided (or the selected slot is `null`), provide explicit dimensions (`width` / `height` / `constraints`, or tight/bounded parent constraints) to guarantee `backdrop` does not collapse.
+- **Paint order (bottom → top)**: `color` / `decoration` → *(optional `clipBehavior` clip)* → `backChild` → `backdrop` → `child` → `foregroundDecoration`.
+- **Hit-test order (top → bottom)**: `child` → `backdrop` → `backChild` (respecting `clipBehavior` when set on `EcBackdropContainer`).
+- **Controller friendly**: Stopping a backdrop via `EcBackdropController.stop()` only hides/unmounts the `backdrop` slot; your `color`, `decoration`, `backChild`, and `child` stay intact.
 
 ### `EcBackdropBox` (minimal `SizedBox`-aligned host)
 
@@ -213,6 +218,22 @@ EcBackdropContainer(
   padding: const EdgeInsets.all(20),
   backdrop: const EcBackdrop.starfield(starCount: 80),
   child: const Text('Card Content'),
+)
+```
+
+### Full-bleed `backChild` with overlaid `child` (`sizeBehavior: .backChild`)
+
+```dart
+EcBackdropContainer(
+  sizeBehavior: EcBackdropSizeBehavior.backChild,
+  alignment: AlignmentDirectional.bottomStart,
+  padding: const EdgeInsets.all(16),
+  backChild: const AspectRatio(
+    aspectRatio: 16 / 9,
+    child: ColoredBox(color: Color(0xFF1E293B)),
+  ),
+  backdrop: const EcBackdrop.vignette(),
+  child: const Text('Overlay Title'),
 )
 ```
 
