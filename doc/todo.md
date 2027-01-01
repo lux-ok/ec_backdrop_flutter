@@ -13,7 +13,7 @@ Goal: Complete the full pure-Dart `ec_sim` extraction in a pre-1.0 release (`ec_
     - `AlignmentGeometry` (`EcRippleBackdrop.center`, `EcVignetteBackdrop.center`) → `EcSimAlignment` normalized `(x, y)` coordinates in `[-1.0, 1.0]` inside core.
     - `ui.TileMode` (`EcBlurBackdrop.tileMode`) → documented as Flutter-only (HTML/CSS `backdrop-filter` has no `TileMode`).
     - `EcBirdPainter` (`EcBirdsBackdrop.birdPainter`) → documented as platform-specific custom draw hook (`Canvas` in Flutter vs `CanvasRenderingContext2D` in Jaspr).
-  - [ ] Audit `lib/demo.dart` public export surface and decide which demo/settings types carry a `1.0.0` stability commitment.
+  - [x] Audit `lib/demo.dart` public export surface: moved `lib/demo.dart`, `lib/src/demo/`, and `test/ec_backdrop_demo_test.dart` into the standalone `demo/` app and removed `material_ui` from root `pubspec.yaml`.
   - [ ] Clean up external-package references in `EcBackdrop` Dartdoc (`EcDrawerScrim`, `EcDrawer`, `EcFlexItem`).
 - [ ] **Scaffold pure-Dart `ec_sim_dart` core (zero `flutter` / `dart:ui` / `package:web` imports)**:
   - [x] Decide standalone package layout (standalone repo `ec_sim_dart`) and configure CI (`dart analyze`, `dart test`, `dart doc`). *(Migrated to `/home/admin/Projects/Dart/ec_sim_dart` with `test/core_purity_test.dart` layer guards.)*

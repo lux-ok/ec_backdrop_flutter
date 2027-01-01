@@ -18,7 +18,7 @@ screenshots:
     path: doc/screenshots/birds.webp
   - description: "EcMetaballsBackdrop organic merging metaballs"
     path: doc/screenshots/metaballs.webp
-  - description: "Interactive EcBackdropDemoFrame with top surface bar, playback controller, and live settings"
+  - description: "Interactive demo gallery with top surface bar, playback controller, and live settings"
     path: doc/screenshots/demo_panel.webp
 
 environment:
@@ -29,7 +29,6 @@ dependencies:
   ec_sim_dart: ^0.1.0
   flutter:
     sdk: flutter
-  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:

@@ -18,7 +18,7 @@ Key non-negotiables:
 - Wrap animated backdrops in `RepaintBoundary(child: ClipRect(child: CustomPaint(...)))`.
 - Dispose the `Ticker` completely in idle mode (`speed == 0.0`, `autoStart: false`, `pause()`, or `stop()`).
 - Zero allocations in `paint()` and particle hot loops (typed-data SoA buffers, reused `Path`/`Paint`, no `MaskFilter.blur` or `saveLayer` per particle).
-- Core library (`lib/ec_backdrop_flutter.dart`, `lib/src/backdrop/ec_*.dart`) must not import `material_ui`, `flutter/material.dart`, or any third-party package.
+- The package (`lib/`) must not import `material_ui` or `flutter/material.dart` (only the standalone `demo/` app may use `material_ui`).
 - Animated effects accept `EcBackdropController? controller` and `bool autoStart = true` and use `EcBackdropTickerMixin`.
 - Complete `///` Dartdoc with zero warnings, plus widget and lifecycle tests.
 
@@ -26,7 +26,7 @@ Key non-negotiables:
 
 1. Add the core widget in `lib/src/backdrop/ec_<name>_backdrop.dart` using a Dart 3 `class const` primary constructor.
 2. Add an alphabetical `const factory EcBackdrop.<name>(...) = Ec<Name>Backdrop;` in `lib/src/backdrop/ec_backdrop.dart` and export the file alphabetically in `lib/ec_backdrop_flutter.dart`.
-3. Add an interactive demo in `lib/src/demo/widgets/ec_<name>_demo.dart`, export it in `lib/demo.dart`, and register it in `kEcBackdropDemos` (`lib/src/demo/ec_backdrop_demo_catalog.dart`).
+3. Add an interactive demo in `demo/lib/src/demo/widgets/ec_<name>_demo.dart`, export it in `demo/lib/demo.dart`, and register it in `kEcBackdropDemos` (`demo/lib/src/demo/ec_backdrop_demo_catalog.dart`).
 4. Add tests in `test/` covering multi-frame rendering, dynamic parameter/size updates, `speed: 0.0` `pumpAndSettle()`, and (for animated effects) `autoStart: false` + `EcBackdropController` lifecycle.
 5. Update the backdrop table in `README.md`.
 

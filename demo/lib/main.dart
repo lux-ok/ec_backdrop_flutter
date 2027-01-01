@@ -1,6 +1,7 @@
-import 'package:ec_backdrop_flutter/demo.dart';
 import 'package:ec_backdrop_flutter/ec_backdrop_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'demo.dart';
 
 void main() {
   runApp(const EcBackdropExampleApp());
