@@ -1,11 +1,11 @@
 // ec_caustics_backdrop.dart
 
-import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
+import '../core/ec_sim_argb.dart';
+import '../core/sim/ec_sim_caustics.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
@@ -103,7 +103,8 @@ class const EcCausticsBackdrop({
 
 class _EcCausticsBackdropState extends State<EcCausticsBackdrop>
     with TickerProviderStateMixin, EcBackdropTickerMixin {
-  late final _CausticsSim _sim;
+  final EcBackdropRepaintNotifier _repaint = EcBackdropRepaintNotifier();
+  late final EcSimCaustics _sim;
 
   @override
   EcBackdropController? get backdropController => widget.controller;
@@ -126,17 +127,19 @@ class _EcCausticsBackdropState extends State<EcCausticsBackdrop>
   @override
   void onBackdropTick(double dt) {
     _sim.advance(dt * widget.speed);
+    _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
     _sim.reset(cellCount: widget.cellCount, seed: widget.seed);
+    _repaint.notify();
   }
 
   @override
   void initState() {
     super.initState();
-    _sim = _CausticsSim(cellCount: widget.cellCount, seed: widget.seed);
+    _sim = EcSimCaustics(cellCount: widget.cellCount, seed: widget.seed);
     initBackdropPlayback();
   }
 
@@ -146,6 +149,7 @@ class _EcCausticsBackdropState extends State<EcCausticsBackdrop>
     if (oldWidget.cellCount != widget.cellCount ||
         oldWidget.seed != widget.seed) {
       _sim.reallocate(cellCount: widget.cellCount, seed: widget.seed);
+      _repaint.notify();
     }
     updateBackdropPlayback(
       oldController: oldWidget.controller,
@@ -159,7 +163,7 @@ class _EcCausticsBackdropState extends State<EcCausticsBackdrop>
   @override
   void dispose() {
     disposeBackdropPlayback();
-    _sim.dispose();
+    _repaint.dispose();
     super.dispose();
   }
 
@@ -169,6 +173,7 @@ class _EcCausticsBackdropState extends State<EcCausticsBackdrop>
       child: ClipRect(
         child: CustomPaint(
           painter: _EcCausticsPainter(
+            repaint: _repaint,
             sim: _sim,
             color: ecScaleColorOpacity(widget.color, widget.opacity),
             highlightColor: ecScaleColorOpacity(
@@ -184,133 +189,18 @@ class _EcCausticsBackdropState extends State<EcCausticsBackdrop>
   );
 }
 
-class _CausticsSim extends ChangeNotifier {
-  _CausticsSim({required int cellCount, required int seed}) {
-    _initSeeds(cellCount, seed);
-  }
-
-  late int cellCount;
-  late Float64List anchorX;
-  late Float64List anchorY;
-  late Float64List orbitRx;
-  late Float64List orbitRy;
-  late Float64List phase;
-  late Float64List freq;
-  late Float64List seedX;
-  late Float64List seedY;
-
-  double time = 0.0;
-
-  // Cached mesh buffers (reallocated only when viewport size/resolution change).
-  double _width = 0.0;
-  double _height = 0.0;
-  double _resolution = 0.0;
-  int cols = 0;
-  int rows = 0;
-  Float32List positions = Float32List(0);
-  Int32List colors = Int32List(0);
-  Uint16List indices = Uint16List(0);
-
-  void _initSeeds(int n, int seed) {
-    cellCount = n;
-    anchorX = Float64List(n);
-    anchorY = Float64List(n);
-    orbitRx = Float64List(n);
-    orbitRy = Float64List(n);
-    phase = Float64List(n);
-    freq = Float64List(n);
-    seedX = Float64List(n);
-    seedY = Float64List(n);
-
-    final rng = math.Random(seed);
-    for (var i = 0; i < n; i++) {
-      anchorX[i] = rng.nextDouble();
-      anchorY[i] = rng.nextDouble();
-      orbitRx[i] = 0.05 + rng.nextDouble() * 0.09;
-      orbitRy[i] = 0.05 + rng.nextDouble() * 0.09;
-      phase[i] = rng.nextDouble() * math.pi * 2.0;
-      freq[i] = 0.7 + rng.nextDouble() * 0.8;
-    }
-  }
-
-  void reallocate({required int cellCount, required int seed}) {
-    _initSeeds(cellCount, seed);
-    notifyListeners();
-  }
-
-  void reset({required int cellCount, required int seed}) {
-    time = 0.0;
-    _initSeeds(cellCount, seed);
-    notifyListeners();
-  }
-
-  void advance(double dt) {
-    time += dt;
-    notifyListeners();
-  }
-
-  void ensureMesh(Size size, double resolution) {
-    if (size.width == _width &&
-        size.height == _height &&
-        resolution == _resolution) {
-      return;
-    }
-
-    _width = size.width;
-    _height = size.height;
-    _resolution = resolution;
-
-    // Keep vertex count within Uint16 index range (max 65535).
-    cols = math.max(4, (_width / resolution).ceil().clamp(4, 180));
-    rows = math.max(4, (_height / resolution).ceil().clamp(4, 180));
-    final stride = cols + 1;
-    final vCount = stride * (rows + 1);
-    final stepX = _width / cols;
-    final stepY = _height / rows;
-
-    positions = Float32List(vCount * 2);
-    colors = Int32List(vCount);
-    indices = Uint16List(cols * rows * 6);
-
-    var pIdx = 0;
-    for (var r = 0; r <= rows; r++) {
-      final y = r * stepY;
-      for (var c = 0; c <= cols; c++) {
-        positions[pIdx++] = c * stepX;
-        positions[pIdx++] = y;
-      }
-    }
-
-    var iIdx = 0;
-    for (var r = 0; r < rows; r++) {
-      final r0 = r * stride;
-      final r1 = r0 + stride;
-      for (var c = 0; c < cols; c++) {
-        final tl = r0 + c;
-        final tr = tl + 1;
-        final bl = r1 + c;
-        final br = bl + 1;
-        indices[iIdx++] = tl;
-        indices[iIdx++] = tr;
-        indices[iIdx++] = br;
-        indices[iIdx++] = tl;
-        indices[iIdx++] = br;
-        indices[iIdx++] = bl;
-      }
-    }
-  }
-}
-
 class _EcCausticsPainter extends CustomPainter {
   _EcCausticsPainter({
+    required this.repaint,
     required this.sim,
     required this.color,
     required this.highlightColor,
     required this.resolution,
     required this.intensity,
-  }) : super(repaint: sim);
+  }) : super(repaint: repaint);
 
-  final _CausticsSim sim;
+  final EcBackdropRepaintNotifier repaint;
+  final EcSimCaustics sim;
   final Color color;
   final Color highlightColor;
   final double resolution;
@@ -321,82 +211,20 @@ class _EcCausticsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    sim.ensureMesh(size, resolution);
-
-    final w = size.width;
-    final h = size.height;
-    final n = sim.cellCount;
-    final t = sim.time;
-    final seedX = sim.seedX;
-    final seedY = sim.seedY;
-
-    for (var i = 0; i < n; i++) {
-      final a = t * sim.freq[i] + sim.phase[i];
-      seedX[i] = (sim.anchorX[i] + math.cos(a) * sim.orbitRx[i]) * w;
-      seedY[i] = (sim.anchorY[i] + math.sin(a * 1.17) * sim.orbitRy[i]) * h;
-    }
-
-    final cols = sim.cols;
-    final rows = sim.rows;
-    final positions = sim.positions;
-    final colBuf = sim.colors;
-    final vCount = (cols + 1) * (rows + 1);
-
-    // Characteristic cell radius scales sharpness with canvas area & cellCount.
-    final avgCellSpan = math.sqrt((w * h) / n);
-    final invSharpness = 1.0 / (avgCellSpan * 0.24);
-
-    final baseR = color.r * 255.0;
-    final baseG = color.g * 255.0;
-    final baseB = color.b * 255.0;
-    final baseA = color.a;
-
-    final hiR = highlightColor.r * 255.0;
-    final hiG = highlightColor.g * 255.0;
-    final hiB = highlightColor.b * 255.0;
-    final hiA = highlightColor.a;
-
-    for (var v = 0; v < vCount; v++) {
-      final px = positions[v * 2];
-      final py = positions[v * 2 + 1];
-
-      var d1Sq = double.infinity;
-      var d2Sq = double.infinity;
-
-      for (var i = 0; i < n; i++) {
-        final dx = px - seedX[i];
-        final dy = py - seedY[i];
-        final dSq = dx * dx + dy * dy;
-        if (dSq < d1Sq) {
-          d2Sq = d1Sq;
-          d1Sq = dSq;
-        } else if (dSq < d2Sq) {
-          d2Sq = dSq;
-        }
-      }
-
-      // Voronoi ridge proximity: 1.0 on exact cell border, 0.0 inside cells.
-      final edgeDist = math.sqrt(d2Sq) - math.sqrt(d1Sq);
-      final raw = (1.0 - edgeDist * invSharpness).clamp(0.0, 1.0);
-      final ridge = (raw * raw * intensity).clamp(0.0, 1.0);
-
-      // Blend from base water filament color to bright caustic highlight peak.
-      final hiMix = ridge * ridge;
-      final r = (baseR + (hiR - baseR) * hiMix).round().clamp(0, 255);
-      final g = (baseG + (hiG - baseG) * hiMix).round().clamp(0, 255);
-      final b = (baseB + (hiB - baseB) * hiMix).round().clamp(0, 255);
-      final a = ((baseA + (hiA - baseA) * hiMix) * ridge * 255.0).round().clamp(
-        0,
-        255,
-      );
-
-      colBuf[v] = (a << 24) | (r << 16) | (g << 8) | b;
-    }
+    sim.evaluateMesh(
+      width: size.width,
+      height: size.height,
+      resolution: resolution,
+      color: EcSimArgb(color.toARGB32()),
+      highlightColor: EcSimArgb(highlightColor.toARGB32()),
+      intensity: intensity,
+    );
+    if (sim.cols == 0 || sim.rows == 0) return;
 
     final vertices = ui.Vertices.raw(
       ui.VertexMode.triangles,
-      positions,
-      colors: colBuf,
+      sim.positions,
+      colors: sim.colors,
       indices: sim.indices,
     );
     canvas.drawVertices(vertices, ui.BlendMode.dst, _paint);
@@ -404,6 +232,7 @@ class _EcCausticsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_EcCausticsPainter oldDelegate) =>
+      oldDelegate.repaint != repaint ||
       oldDelegate.sim != sim ||
       oldDelegate.color != color ||
       oldDelegate.highlightColor != highlightColor ||

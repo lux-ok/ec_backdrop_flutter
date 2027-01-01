@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 
+import '../core/sim/ec_sim_game_of_life.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
@@ -121,7 +122,8 @@ class const EcGameOfLifeBackdrop({
 
 class _EcGameOfLifeBackdropState extends State<EcGameOfLifeBackdrop>
     with TickerProviderStateMixin, EcBackdropTickerMixin {
-  late final _LifeSim _sim;
+  final EcBackdropRepaintNotifier _repaint = EcBackdropRepaintNotifier();
+  late final EcSimGameOfLife _sim;
 
   @override
   EcBackdropController? get backdropController => widget.controller;
@@ -143,18 +145,20 @@ class _EcGameOfLifeBackdropState extends State<EcGameOfLifeBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _sim.tick(dt: dt, stepRate: widget.stepRate);
+    _sim.step(dt: dt, stepRate: widget.stepRate);
+    _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
     _sim.reset(density: widget.density, seed: widget.seed);
+    _repaint.notify();
   }
 
   @override
   void initState() {
     super.initState();
-    _sim = _LifeSim(
+    _sim = EcSimGameOfLife(
       density: widget.density,
       seed: widget.seed,
       autoReseed: widget.autoReseed,
@@ -172,6 +176,7 @@ class _EcGameOfLifeBackdropState extends State<EcGameOfLifeBackdrop>
         oldWidget.density != widget.density ||
         oldWidget.seed != widget.seed) {
       _sim.reset(density: widget.density, seed: widget.seed);
+      _repaint.notify();
     }
     updateBackdropPlayback(
       oldController: oldWidget.controller,
@@ -185,7 +190,7 @@ class _EcGameOfLifeBackdropState extends State<EcGameOfLifeBackdrop>
   @override
   void dispose() {
     disposeBackdropPlayback();
-    _sim.dispose();
+    _repaint.dispose();
     super.dispose();
   }
 
@@ -195,6 +200,7 @@ class _EcGameOfLifeBackdropState extends State<EcGameOfLifeBackdrop>
       child: ClipRect(
         child: CustomPaint(
           painter: _EcGameOfLifePainter(
+            repaint: _repaint,
             sim: _sim,
             cellSize: widget.cellSize,
             aliveColor: ecScaleColorOpacity(widget.aliveColor, widget.opacity),
@@ -208,207 +214,16 @@ class _EcGameOfLifeBackdropState extends State<EcGameOfLifeBackdrop>
   );
 }
 
-class _LifeSim extends ChangeNotifier {
-  _LifeSim({
-    required this._density,
-    required this._seed,
-    required this.autoReseed,
-  }) : _rng = math.Random(_seed);
-
-  // Pair of Conway Gliders (SE + NW phase 1) verified in all 4 mirror
-  // orientations to collide head-on and bloom to ~123 cells for ~298 steps.
-  static const List<int> _kGliderA = <int>[1, 0, 2, 1, 0, 2, 1, 2, 2, 2];
-  static const List<int> _kGliderB = <int>[9, 4, 8, 5, 9, 5, 8, 6, 10, 6];
-
-  double _density;
-  int _seed;
-  bool autoReseed;
-  math.Random _rng;
-
-  int cols = 0;
-  int rows = 0;
-  Uint8List curr = Uint8List(0);
-  Uint8List next = Uint8List(0);
-  Float32List fade = Float32List(0);
-
-  double _accum = 0.0;
-  int _stagnantSteps = 0;
-  int _genCount = 0;
-
-  void reset({required double density, required int seed}) {
-    _density = density;
-    _seed = seed;
-    _rng = math.Random(seed);
-    cols = 0;
-    rows = 0;
-    _accum = 0.0;
-    _stagnantSteps = 0;
-    _genCount = 0;
-    notifyListeners();
-  }
-
-  void ensureGrid(Size size, double cellSize) {
-    final newCols = math.max(4, (size.width / cellSize).ceil());
-    final newRows = math.max(4, (size.height / cellSize).ceil());
-    if (newCols == cols && newRows == rows) return;
-
-    cols = newCols;
-    rows = newRows;
-    final total = cols * rows;
-    curr = Uint8List(total);
-    next = Uint8List(total);
-    fade = Float32List(total);
-    _rng = math.Random(_seed);
-
-    for (var i = 0; i < total; i++) {
-      final alive = _rng.nextDouble() < _density ? 1 : 0;
-      curr[i] = alive;
-      fade[i] = alive == 1 ? 1.0 : 0.0;
-    }
-    _stagnantSteps = 0;
-    _genCount = 0;
-  }
-
-  void tick({required double dt, required double stepRate}) {
-    if (cols == 0 || rows == 0) return;
-
-    final total = cols * rows;
-    final fadeRate = math.max(2.5, stepRate * 0.75) * dt;
-
-    _accum += dt * stepRate;
-    if (_accum >= 1.0) {
-      _accum -= _accum.floorToDouble();
-      _stepGeneration();
-    }
-
-    for (var i = 0; i < total; i++) {
-      if (curr[i] == 1) {
-        final v = fade[i] + fadeRate * 2.2;
-        fade[i] = v > 1.0 ? 1.0 : v;
-      } else if (fade[i] > 0.0) {
-        final v = fade[i] - fadeRate;
-        fade[i] = v < 0.0 ? 0.0 : v;
-      }
-    }
-
-    notifyListeners();
-  }
-
-  void _stepGeneration() {
-    final c = cols;
-    final r = rows;
-    final canCheckPrev2 = _genCount >= 2;
-    var changed = 0;
-    var changedPrev2 = 0;
-    var aliveTotal = 0;
-
-    for (var y = 0; y < r; y++) {
-      final ym = (y == 0 ? r - 1 : y - 1) * c;
-      final y0 = y * c;
-      final yp = (y == r - 1 ? 0 : y + 1) * c;
-
-      for (var x = 0; x < c; x++) {
-        final xm = x == 0 ? c - 1 : x - 1;
-        final xp = x == c - 1 ? 0 : x + 1;
-
-        final neighbors =
-            curr[ym + xm] +
-            curr[ym + x] +
-            curr[ym + xp] +
-            curr[y0 + xm] +
-            curr[y0 + xp] +
-            curr[yp + xm] +
-            curr[yp + x] +
-            curr[yp + xp];
-
-        final idx = y0 + x;
-        final wasAlive = curr[idx];
-        final isAlive =
-            (wasAlive == 1 && (neighbors == 2 || neighbors == 3)) ||
-                (wasAlive == 0 && neighbors == 3)
-            ? 1
-            : 0;
-        if (isAlive != wasAlive) changed++;
-        // Before overwriting, `next` holds generation t - 2.
-        if (canCheckPrev2 && isAlive != next[idx]) changedPrev2++;
-        next[idx] = isAlive;
-        aliveTotal += isAlive;
-      }
-    }
-
-    // Swap double buffers without allocation.
-    final tmp = curr;
-    curr = next;
-    next = tmp;
-    _genCount++;
-
-    if (!autoReseed) {
-      _stagnantSteps = 0;
-      return;
-    }
-
-    // Launch colliding Gliders if the board dies out or locks in period 1/2.
-    if (aliveTotal < 6 ||
-        changed <= 2 ||
-        (canCheckPrev2 && changedPrev2 == 0)) {
-      _stagnantSteps++;
-      if (_stagnantSteps >= 8) {
-        _stagnantSteps = 0;
-        _genCount = 0;
-        _injectGliders(c, r);
-      }
-    } else {
-      _stagnantSteps = 0;
-    }
-  }
-
-  void _injectGliders(int c, int r) {
-    final cx = _rng.nextInt(c);
-    final cy = _rng.nextInt(r);
-    final fx = _rng.nextBool() ? 1 : -1;
-    final fy = _rng.nextBool() ? 1 : -1;
-
-    // Clear a 1-cell border around Glider A and stamp it cleanly.
-    for (var dy = -1; dy <= 3; dy++) {
-      final ny = (cy + fy * dy) % r;
-      final rowOffset = ny * c;
-      for (var dx = -1; dx <= 3; dx++) {
-        curr[rowOffset + ((cx + fx * dx) % c)] = 0;
-      }
-    }
-    for (var i = 0; i < _kGliderA.length; i += 2) {
-      final nx = (cx + fx * _kGliderA[i]) % c;
-      final ny = (cy + fy * _kGliderA[i + 1]) % r;
-      curr[ny * c + nx] = 1;
-    }
-
-    // Stamp Glider B on a head-on collision course when the board is large enough.
-    if (c >= 14 && r >= 10) {
-      for (var dy = 3; dy <= 7; dy++) {
-        final ny = (cy + fy * dy) % r;
-        final rowOffset = ny * c;
-        for (var dx = 7; dx <= 11; dx++) {
-          curr[rowOffset + ((cx + fx * dx) % c)] = 0;
-        }
-      }
-      for (var i = 0; i < _kGliderB.length; i += 2) {
-        final nx = (cx + fx * _kGliderB[i]) % c;
-        final ny = (cy + fy * _kGliderB[i + 1]) % r;
-        curr[ny * c + nx] = 1;
-      }
-    }
-  }
-}
-
 class _EcGameOfLifePainter extends CustomPainter {
   _EcGameOfLifePainter({
+    required this.repaint,
     required this.sim,
     required this.cellSize,
     required this.aliveColor,
     required this.trailColor,
     required this.cellPadding,
     required this.borderRadius,
-  }) : super(repaint: sim) {
+  }) : super(repaint: repaint) {
     final baseAliveAlpha = aliveColor.a;
     final baseTrailAlpha = trailColor.a;
     _aliveColors = List<Color>.generate(_fadeBuckets, (b) {
@@ -428,7 +243,8 @@ class _EcGameOfLifePainter extends CustomPainter {
 
   static const int _fadeBuckets = 4;
 
-  final _LifeSim sim;
+  final EcBackdropRepaintNotifier repaint;
+  final EcSimGameOfLife sim;
   final double cellSize;
   final Color aliveColor;
   final Color trailColor;
@@ -484,7 +300,7 @@ class _EcGameOfLifePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    sim.ensureGrid(size, cellSize);
+    sim.ensureGrid(size.width, size.height, cellSize);
 
     final cols = sim.cols;
     final rows = sim.rows;
@@ -546,6 +362,7 @@ class _EcGameOfLifePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_EcGameOfLifePainter oldDelegate) =>
+      oldDelegate.repaint != repaint ||
       oldDelegate.sim != sim ||
       oldDelegate.cellSize != cellSize ||
       oldDelegate.aliveColor != aliveColor ||

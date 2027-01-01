@@ -24,7 +24,6 @@ void main() {
       'ec_sim_argb.dart',
       'ec_sim_axis.dart',
       'ec_sim_motion.dart',
-      'ec_sim_shapes.dart',
       'ec_math_common.dart',
       'ec_math_marching_squares.dart',
       'ec_math_noise.dart',
@@ -32,21 +31,30 @@ void main() {
       'ec_sim_aurora.dart',
       'ec_sim_birds.dart',
       'ec_sim_blur.dart',
+      'ec_sim_bokeh.dart',
+      'ec_sim_caustics.dart',
       'ec_sim_dna_helix.dart',
+      'ec_sim_fireflies.dart',
       'ec_sim_flow_field.dart',
+      'ec_sim_game_of_life.dart',
       'ec_sim_grid.dart',
       'ec_sim_halftone.dart',
+      'ec_sim_lightning.dart',
       'ec_sim_lissajous.dart',
+      'ec_sim_low_poly.dart',
       'ec_sim_matrix_rain.dart',
       'ec_sim_metaballs.dart',
+      'ec_sim_petals.dart',
       'ec_sim_plexus.dart',
       'ec_sim_radar.dart',
+      'ec_sim_rain.dart',
       'ec_sim_ripple.dart',
       'ec_sim_snow.dart',
       'ec_sim_starfield.dart',
       'ec_sim_topographic.dart',
       'ec_sim_tv_noise.dart',
       'ec_sim_vignette.dart',
+      'ec_sim_warp.dart',
       'ec_sim_wave.dart',
     ];
 
@@ -70,13 +78,11 @@ void main() {
       expect(dartFiles, isNotEmpty);
 
       final names = dartFiles.map((file) => file.uri.pathSegments.last).toSet();
-      for (final expected in expectedFiles) {
-        expect(
-          names,
-          contains(expected),
-          reason: 'Missing expected core file $expected in lib/src/core/.',
-        );
-      }
+      expect(
+        names,
+        unorderedEquals(expectedFiles),
+        reason: 'lib/src/core/ must match the exact expected ec_sim file set.',
+      );
     });
 
     test('contains zero filenames with "backdrop"', () {

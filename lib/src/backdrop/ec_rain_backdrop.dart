@@ -1,10 +1,10 @@
 // ec_rain_backdrop.dart
 
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 
+import '../core/sim/ec_sim_rain.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
@@ -102,7 +102,8 @@ class const EcRainBackdrop({
 
 class _EcRainBackdropState extends State<EcRainBackdrop>
     with TickerProviderStateMixin, EcBackdropTickerMixin {
-  late final _RainSim _sim;
+  final EcBackdropRepaintNotifier _repaint = EcBackdropRepaintNotifier();
+  late final EcSimRain _sim;
 
   @override
   EcBackdropController? get backdropController => widget.controller;
@@ -130,17 +131,19 @@ class _EcRainBackdropState extends State<EcRainBackdrop>
       angle: widget.angle,
       showSplashes: widget.showSplashes,
     );
+    _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
     _sim.reallocate(count: widget.dropCount, seed: widget.seed);
+    _repaint.notify();
   }
 
   @override
   void initState() {
     super.initState();
-    _sim = _RainSim(count: widget.dropCount, seed: widget.seed);
+    _sim = EcSimRain(count: widget.dropCount, seed: widget.seed);
     initBackdropPlayback();
   }
 
@@ -150,6 +153,7 @@ class _EcRainBackdropState extends State<EcRainBackdrop>
     if (oldWidget.dropCount != widget.dropCount ||
         oldWidget.seed != widget.seed) {
       _sim.reallocate(count: widget.dropCount, seed: widget.seed);
+      _repaint.notify();
     }
     updateBackdropPlayback(
       oldController: oldWidget.controller,
@@ -163,7 +167,7 @@ class _EcRainBackdropState extends State<EcRainBackdrop>
   @override
   void dispose() {
     disposeBackdropPlayback();
-    _sim.dispose();
+    _repaint.dispose();
     super.dispose();
   }
 
@@ -173,6 +177,7 @@ class _EcRainBackdropState extends State<EcRainBackdrop>
       child: ClipRect(
         child: CustomPaint(
           painter: _EcRainPainter(
+            repaint: _repaint,
             sim: _sim,
             color: ecScaleColorOpacity(widget.color, widget.opacity),
             splashColor: ecScaleColorOpacity(
@@ -189,152 +194,19 @@ class _EcRainBackdropState extends State<EcRainBackdrop>
   );
 }
 
-class _RainSim extends ChangeNotifier {
-  _RainSim({required int count, required int seed}) {
-    _initBuffers(count, seed);
-  }
-
-  static const int splashPoolSize = 24;
-
-  late int count;
-  late math.Random _rng;
-  late Float64List x;
-  late Float64List y;
-  late Float64List depth;
-  late Float64List length;
-
-  // Fixed ring-buffer pool for ground splashes.
-  final Float64List splashX = Float64List(splashPoolSize);
-  final Float64List splashY = Float64List(splashPoolSize);
-  final Float64List splashAge = Float64List(splashPoolSize);
-  int _splashCursor = 0;
-
-  double _width = 0.0;
-  double _height = 0.0;
-  bool _initialized = false;
-
-  void _initBuffers(int n, int seed) {
-    count = n;
-    _splashCursor = 0;
-    _rng = math.Random(seed);
-    x = Float64List(n);
-    y = Float64List(n);
-    depth = Float64List(n);
-    length = Float64List(n);
-
-    for (var i = 0; i < n; i++) {
-      x[i] = _rng.nextDouble();
-      y[i] = _rng.nextDouble();
-      final d = 0.3 + _rng.nextDouble() * 0.7;
-      depth[i] = d;
-      length[i] = 10.0 + d * 18.0;
-    }
-    for (var s = 0; s < splashPoolSize; s++) {
-      splashAge[s] = 1.0; // Inactive
-    }
-
-    if (_width > 0.0 && _height > 0.0) {
-      for (var i = 0; i < n; i++) {
-        x[i] *= _width;
-        y[i] *= _height;
-      }
-      _initialized = true;
-    } else {
-      _initialized = false;
-    }
-  }
-
-  void reallocate({required int count, required int seed}) {
-    _initBuffers(count, seed);
-    notifyListeners();
-  }
-
-  void ensureSize(Size size) {
-    if (size.isEmpty) return;
-    final w = size.width;
-    final h = size.height;
-    if (!_initialized) {
-      for (var i = 0; i < count; i++) {
-        x[i] *= w;
-        y[i] *= h;
-      }
-      _width = w;
-      _height = h;
-      _initialized = true;
-      return;
-    }
-    if (w == _width && h == _height) return;
-    final sx = w / _width;
-    final sy = h / _height;
-    for (var i = 0; i < count; i++) {
-      x[i] *= sx;
-      y[i] *= sy;
-    }
-    _width = w;
-    _height = h;
-  }
-
-  void step({
-    required double dt,
-    required double speed,
-    required double angle,
-    required bool showSplashes,
-  }) {
-    if (!_initialized || _width <= 0.0 || _height <= 0.0) return;
-
-    final w = _width;
-    final h = _height;
-    final dxFactor = math.sin(angle);
-    final dyFactor = math.cos(angle);
-
-    for (var i = 0; i < count; i++) {
-      final d = depth[i];
-      final v = (360.0 + 420.0 * d) * speed;
-      var nx = x[i] + dxFactor * v * dt;
-      var ny = y[i] + dyFactor * v * dt;
-
-      if (ny > h + length[i]) {
-        if (showSplashes && d > 0.55) {
-          splashX[_splashCursor] = nx.clamp(0.0, w);
-          splashY[_splashCursor] = h - 4.0 - _rng.nextDouble() * 14.0;
-          splashAge[_splashCursor] = 0.0;
-          _splashCursor = (_splashCursor + 1) % splashPoolSize;
-        }
-        ny = -length[i] - _rng.nextDouble() * 30.0;
-        nx = _rng.nextDouble() * (w + 120.0) - 60.0;
-      } else if (nx < -60.0) {
-        nx += w + 120.0;
-      } else if (nx > w + 60.0) {
-        nx -= w + 120.0;
-      }
-
-      x[i] = nx;
-      y[i] = ny;
-    }
-
-    if (showSplashes) {
-      for (var s = 0; s < splashPoolSize; s++) {
-        if (splashAge[s] < 1.0) {
-          splashAge[s] += dt * (2.6 * speed);
-        }
-      }
-    }
-
-    notifyListeners();
-  }
-}
-
 class _EcRainPainter extends CustomPainter {
   _EcRainPainter({
+    required this.repaint,
     required this.sim,
     required this.color,
     required this.splashColor,
     required this.angle,
     required this.strokeWidth,
     required this.showSplashes,
-  }) : super(repaint: sim);
+  }) : super(repaint: repaint);
 
-  final _RainSim sim;
+  final EcBackdropRepaintNotifier repaint;
+  final EcSimRain sim;
   final Color color;
   final Color splashColor;
   final double angle;
@@ -351,7 +223,7 @@ class _EcRainPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    sim.ensureSize(size);
+    sim.ensureSize(size.width, size.height);
 
     final dx = math.sin(angle);
     final dy = math.cos(angle);
@@ -387,7 +259,7 @@ class _EcRainPainter extends CustomPainter {
     if (showSplashes) {
       _paint.strokeWidth = strokeWidth * 0.85;
       final baseAlpha = splashColor.a;
-      for (var s = 0; s < _RainSim.splashPoolSize; s++) {
+      for (var s = 0; s < EcSimRain.splashPoolSize; s++) {
         final age = sim.splashAge[s];
         if (age >= 1.0) continue;
         final rx = 2.0 + age * 11.0;
@@ -408,6 +280,7 @@ class _EcRainPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_EcRainPainter oldDelegate) =>
+      oldDelegate.repaint != repaint ||
       oldDelegate.sim != sim ||
       oldDelegate.color != color ||
       oldDelegate.splashColor != splashColor ||

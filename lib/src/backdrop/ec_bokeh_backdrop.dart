@@ -1,15 +1,14 @@
 // ec_bokeh_backdrop.dart
 
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 
-import '../core/ec_sim_shapes.dart';
+import '../core/sim/ec_sim_bokeh.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
-export '../core/ec_sim_shapes.dart' show EcBokehShape;
+export '../core/sim/ec_sim_bokeh.dart' show EcBokehShape;
 
 /// Shallow depth-of-field lens bokeh backdrop with gently drifting soft-rim
 /// light discs or hexagons.
@@ -108,7 +107,8 @@ class const EcBokehBackdrop({
 
 class _EcBokehBackdropState extends State<EcBokehBackdrop>
     with TickerProviderStateMixin, EcBackdropTickerMixin {
-  late final _BokehSim _sim;
+  final EcBackdropRepaintNotifier _repaint = EcBackdropRepaintNotifier();
+  late final EcSimBokeh _sim;
 
   @override
   EcBackdropController? get backdropController => widget.controller;
@@ -131,6 +131,7 @@ class _EcBokehBackdropState extends State<EcBokehBackdrop>
   @override
   void onBackdropTick(double dt) {
     _sim.step(dt: dt, speed: widget.speed);
+    _repaint.notify();
   }
 
   @override
@@ -142,12 +143,13 @@ class _EcBokehBackdropState extends State<EcBokehBackdrop>
       maxRadius: widget.maxRadius,
       seed: widget.seed,
     );
+    _repaint.notify();
   }
 
   @override
   void initState() {
     super.initState();
-    _sim = _BokehSim(
+    _sim = EcSimBokeh(
       count: widget.count,
       colorCount: widget.colors.length,
       minRadius: widget.minRadius,
@@ -171,8 +173,10 @@ class _EcBokehBackdropState extends State<EcBokehBackdrop>
         maxRadius: widget.maxRadius,
         seed: widget.seed,
       );
+      _repaint.notify();
     } else if (oldWidget.colors.length != widget.colors.length) {
       _sim.reassignColors(widget.colors.length, widget.seed);
+      _repaint.notify();
     }
     updateBackdropPlayback(
       oldController: oldWidget.controller,
@@ -186,7 +190,7 @@ class _EcBokehBackdropState extends State<EcBokehBackdrop>
   @override
   void dispose() {
     disposeBackdropPlayback();
-    _sim.dispose();
+    _repaint.dispose();
     super.dispose();
   }
 
@@ -196,6 +200,7 @@ class _EcBokehBackdropState extends State<EcBokehBackdrop>
       child: ClipRect(
         child: CustomPaint(
           painter: _EcBokehPainter(
+            repaint: _repaint,
             sim: _sim,
             colors: ecScaleColorsOpacity(widget.colors, widget.opacity),
             shape: widget.shape,
@@ -206,147 +211,16 @@ class _EcBokehBackdropState extends State<EcBokehBackdrop>
   );
 }
 
-class _BokehSim extends ChangeNotifier {
-  _BokehSim({
-    required int count,
-    required int colorCount,
-    required double minRadius,
-    required double maxRadius,
-    required int seed,
-  }) {
-    _initBuffers(count, colorCount, minRadius, maxRadius, seed);
-  }
-
-  late int count;
-  late Float64List x;
-  late Float64List y;
-  late Float64List vx;
-  late Float64List vy;
-  late Float64List radius;
-  late Float64List phase;
-  late Float64List rotation;
-  late Uint16List colorIndex;
-
-  double _width = 0.0;
-  double _height = 0.0;
-  bool _initialized = false;
-
-  void _initBuffers(int n, int colorCount, double minR, double maxR, int seed) {
-    count = n;
-    x = Float64List(n);
-    y = Float64List(n);
-    vx = Float64List(n);
-    vy = Float64List(n);
-    radius = Float64List(n);
-    phase = Float64List(n);
-    rotation = Float64List(n);
-    colorIndex = Uint16List(n);
-
-    final rng = math.Random(seed);
-    for (var i = 0; i < n; i++) {
-      x[i] = rng.nextDouble();
-      y[i] = rng.nextDouble();
-      final angle = rng.nextDouble() * math.pi * 2.0;
-      final spd = 6.0 + rng.nextDouble() * 14.0;
-      vx[i] = math.cos(angle) * spd;
-      vy[i] = math.sin(angle) * spd;
-      radius[i] = minR + rng.nextDouble() * (maxR - minR);
-      phase[i] = rng.nextDouble() * math.pi * 2.0;
-      rotation[i] = rng.nextDouble() * math.pi;
-      colorIndex[i] = colorCount > 0 ? rng.nextInt(colorCount) : 0;
-    }
-
-    if (_width > 0.0 && _height > 0.0) {
-      for (var i = 0; i < n; i++) {
-        x[i] *= _width;
-        y[i] *= _height;
-      }
-      _initialized = true;
-    } else {
-      _initialized = false;
-    }
-  }
-
-  void reallocate({
-    required int count,
-    required int colorCount,
-    required double minRadius,
-    required double maxRadius,
-    required int seed,
-  }) {
-    _initBuffers(count, colorCount, minRadius, maxRadius, seed);
-    notifyListeners();
-  }
-
-  void reassignColors(int colorCount, int seed) {
-    final rng = math.Random(seed ^ 0x45D9F3B);
-    for (var i = 0; i < count; i++) {
-      colorIndex[i] = colorCount > 0 ? rng.nextInt(colorCount) : 0;
-    }
-    notifyListeners();
-  }
-
-  void ensureSize(Size size) {
-    if (size.isEmpty) return;
-    final w = size.width;
-    final h = size.height;
-    if (!_initialized) {
-      for (var i = 0; i < count; i++) {
-        x[i] *= w;
-        y[i] *= h;
-      }
-      _width = w;
-      _height = h;
-      _initialized = true;
-      return;
-    }
-    if (w == _width && h == _height) return;
-    final sx = w / _width;
-    final sy = h / _height;
-    for (var i = 0; i < count; i++) {
-      x[i] *= sx;
-      y[i] *= sy;
-    }
-    _width = w;
-    _height = h;
-  }
-
-  void step({required double dt, required double speed}) {
-    if (!_initialized || _width <= 0.0 || _height <= 0.0) return;
-
-    final w = _width;
-    final h = _height;
-    for (var i = 0; i < count; i++) {
-      final r = radius[i];
-      var nx = x[i] + vx[i] * speed * dt;
-      var ny = y[i] + vy[i] * speed * dt;
-      if (nx < -r) {
-        nx += w + r * 2.0;
-      } else if (nx > w + r) {
-        nx -= w + r * 2.0;
-      }
-      if (ny < -r) {
-        ny += h + r * 2.0;
-      } else if (ny > h + r) {
-        ny -= h + r * 2.0;
-      }
-      x[i] = nx;
-      y[i] = ny;
-      phase[i] += dt * speed * 1.1;
-    }
-
-    notifyListeners();
-  }
-}
-
 class _EcBokehPainter extends CustomPainter {
   _EcBokehPainter({
+    required this.repaint,
     required this.sim,
     required this.colors,
     required this.shape,
-  }) : super(repaint: sim);
+  }) : super(repaint: repaint);
 
-  final _BokehSim sim;
+  final EcBackdropRepaintNotifier repaint;
+  final EcSimBokeh sim;
   final List<Color> colors;
   final EcBokehShape shape;
 
@@ -361,7 +235,7 @@ class _EcBokehPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || colors.isEmpty) return;
-    sim.ensureSize(size);
+    sim.ensureSize(size.width, size.height);
 
     final n = sim.count;
     final x = sim.x;
@@ -413,6 +287,7 @@ class _EcBokehPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_EcBokehPainter oldDelegate) =>
+      oldDelegate.repaint != repaint ||
       oldDelegate.sim != sim ||
       oldDelegate.colors != colors ||
       oldDelegate.shape != shape;
