@@ -8,46 +8,46 @@ import 'package:flutter/widgets.dart';
 import 'ec_backdrop_size_behavior.dart';
 
 /// A lightweight single-[RenderBox] host that layers a solid [color], an
-/// optional [backChild], an optional [backdrop], and a padded [child].
+/// optional [background], an optional [backdrop], and a padded [child].
 ///
-/// Aside from [sizeBehavior] (and the additional [backChild] and [backdrop]
+/// Aside from [sizeBehavior] (and the additional [background] and [backdrop]
 /// slots), all sizing and layout behavior matches Flutter's native [SizedBox]:
 /// - When [width] or [height] is provided, the corresponding axis is tightly
 ///   constrained (clamped to incoming parent constraints).
-/// - [padding] applies only to [child], never to [backChild] or [backdrop].
+/// - [padding] applies only to [child], never to [background] or [backdrop].
 /// - [backdrop] is always sized passively to fill the resulting box size
 ///   (`BoxConstraints.tight(size)`).
 ///
 /// ### Effect of [sizeBehavior]
 /// - [EcBackdropSizeBehavior.fallback] (default): sizes to [child] (plus
-///   [padding]) when non-null; falls back to [backChild] (full-bleed, without
+///   [padding]) when non-null; falls back to [background] (full-bleed, without
 ///   [padding]) when [child] is `null`; falls back to native [SizedBox]
 ///   empty-box sizing (`childConstraints.smallest`) when both are `null`.
 /// - [EcBackdropSizeBehavior.child]: strictly uses [child] (plus [padding])
-///   for sizing. When [child] is `null`, [backChild] is ignored for sizing and
+///   for sizing. When [child] is `null`, [background] is ignored for sizing and
 ///   the box collapses to `childConstraints.smallest`.
-/// - [EcBackdropSizeBehavior.backChild]: strictly uses [backChild]
+/// - [EcBackdropSizeBehavior.background]: strictly uses [background]
 ///   (full-bleed, without [padding]) for sizing. When [child] is also
 ///   provided, it is laid out inside the box deflated by [padding]. When
-///   [backChild] is `null`, [child] is ignored for sizing and the box
+///   [background] is `null`, [child] is ignored for sizing and the box
 ///   collapses to `childConstraints.smallest`.
 ///
 /// ### Guaranteeing a visible [backdrop] when empty
-/// Just like [SizedBox], when neither [child] nor [backChild] is provided (or
+/// Just like [SizedBox], when neither [child] nor [background] is provided (or
 /// when the slot selected by [sizeBehavior] is `null`), this box collapses to
 /// `0×0` under loose parent constraints. To guarantee [backdrop] remains
 /// visible without collapsing, provide explicit dimensions via [width] /
 /// [height], use [EcBackdropBox.expand], [EcBackdropBox.square], or
 /// [EcBackdropBox.fromSize], or place the box inside tight parent constraints.
 ///
-/// Painting order from bottom to top: [color] -> [backChild] -> [backdrop] ->
+/// Painting order from bottom to top: [color] -> [background] -> [backdrop] ->
 /// [child]. Hit-testing runs in reverse order: [child] -> [backdrop] ->
-/// [backChild].
+/// [background].
 ///
 /// Because [backdrop] occupies its own child slot rather than being painted
 /// inside a [CustomPaint], any `RepaintBoundary` owned by an `EcBackdrop`
 /// stays intact and high-frequency backdrop animations never force [color],
-/// [backChild], or [child] to repaint.
+/// [background], or [child] to repaint.
 ///
 /// ### Basic usage
 /// ```dart
@@ -77,12 +77,13 @@ class const EcBackdropBox({
 
   /// Empty space to inscribe around [child].
   ///
+  /// Serves **only [child]** — never applied to [background] or [backdrop].
   /// Supports directional padding such as [EdgeInsetsDirectional] using the
-  /// ambient [Directionality]. Never applied to [backChild] or [backdrop], and
-  /// ignored for sizing when [child] does not drive the box size.
+  /// ambient [Directionality], and is ignored for sizing when [child] does not
+  /// drive the box size.
   final EdgeInsetsGeometry? padding,
 
-  /// Solid background color painted beneath [backChild] and [backdrop].
+  /// Solid background color painted beneath [background] and [backdrop].
   final Color? color,
 
   /// Controls which slot determines the layout size along axes that are not
@@ -96,10 +97,10 @@ class const EcBackdropBox({
   /// Fills the entire box passively when [child] drives sizing, or determines
   /// the box size full-bleed (without [padding]) when selected by
   /// [sizeBehavior].
-  final Widget? backChild,
+  final Widget? background,
 
   /// Optional backdrop widget always sized passively to fill the entire box
-  /// between [backChild] and [child].
+  /// between [background] and [child].
   final Widget? backdrop,
 
   /// Optional foreground widget laid out inside [padding] above [backdrop].
@@ -117,7 +118,7 @@ class const EcBackdropBox({
     EdgeInsetsGeometry? padding,
     Color? color,
     EcBackdropSizeBehavior sizeBehavior = .fallback,
-    Widget? backChild,
+    Widget? background,
     Widget? backdrop,
     Widget? child,
   }) : this(
@@ -127,7 +128,7 @@ class const EcBackdropBox({
          padding: padding,
          color: color,
          sizeBehavior: sizeBehavior,
-         backChild: backChild,
+         background: background,
          backdrop: backdrop,
          child: child,
        );
@@ -140,7 +141,7 @@ class const EcBackdropBox({
     EdgeInsetsGeometry? padding,
     Color? color,
     EcBackdropSizeBehavior sizeBehavior = .fallback,
-    Widget? backChild,
+    Widget? background,
     Widget? backdrop,
     Widget? child,
   }) : this(
@@ -150,7 +151,7 @@ class const EcBackdropBox({
          padding: padding,
          color: color,
          sizeBehavior: sizeBehavior,
-         backChild: backChild,
+         background: background,
          backdrop: backdrop,
          child: child,
        );
@@ -164,7 +165,7 @@ class const EcBackdropBox({
     EdgeInsetsGeometry? padding,
     Color? color,
     EcBackdropSizeBehavior sizeBehavior = .fallback,
-    Widget? backChild,
+    Widget? background,
     Widget? backdrop,
     Widget? child,
   }) : this(
@@ -174,7 +175,7 @@ class const EcBackdropBox({
          padding: padding,
          color: color,
          sizeBehavior: sizeBehavior,
-         backChild: backChild,
+         background: background,
          backdrop: backdrop,
          child: child,
        );
@@ -188,7 +189,7 @@ class const EcBackdropBox({
     EdgeInsetsGeometry? padding,
     Color? color,
     EcBackdropSizeBehavior sizeBehavior = .fallback,
-    Widget? backChild,
+    Widget? background,
     Widget? backdrop,
     Widget? child,
   }) : this(
@@ -198,7 +199,7 @@ class const EcBackdropBox({
          padding: padding,
          color: color,
          sizeBehavior: sizeBehavior,
-         backChild: backChild,
+         background: background,
          backdrop: backdrop,
          child: child,
        );
@@ -220,16 +221,16 @@ class const EcBackdropBox({
       textDirection: textDirection,
       color: color,
       sizeBehavior: sizeBehavior,
-      backChild: backChild,
+      background: background,
       backdrop: backdrop,
       child: child,
     );
   }
 }
 
-enum _EcBackdropBoxSlot { backChild, backdrop, child }
+enum _EcBackdropBoxSlot { background, backdrop, child }
 
-enum _BoxSizeDriver { child, backChild, none }
+enum _BoxSizeDriver { child, background, none }
 
 class const _EcBackdropBoxRenderWidget({
   required final double? width,
@@ -238,7 +239,7 @@ class const _EcBackdropBoxRenderWidget({
   required final TextDirection? textDirection,
   required final Color? color,
   required final EcBackdropSizeBehavior sizeBehavior,
-  required final Widget? backChild,
+  required final Widget? background,
   required final Widget? backdrop,
   required final Widget? child,
 }) extends SlottedMultiChildRenderObjectWidget<_EcBackdropBoxSlot, RenderBox> {
@@ -247,7 +248,7 @@ class const _EcBackdropBoxRenderWidget({
 
   @override
   Widget? childForSlot(_EcBackdropBoxSlot slot) => switch (slot) {
-    .backChild => backChild,
+    .background => background,
     .backdrop => backdrop,
     .child => child,
   };
@@ -360,19 +361,19 @@ class _RenderEcBackdropBox extends RenderBox
     return resolved;
   }
 
-  RenderBox? get _backChild => childForSlot(.backChild);
+  RenderBox? get _background => childForSlot(.background);
   RenderBox? get _backdrop => childForSlot(.backdrop);
   RenderBox? get _child => childForSlot(.child);
 
   _BoxSizeDriver get _effectiveSizeDriver => switch (_sizeBehavior) {
     .fallback =>
-      _child != null ? .child : (_backChild != null ? .backChild : .none),
+      _child != null ? .child : (_background != null ? .background : .none),
     .child => _child != null ? .child : .none,
-    .backChild => _backChild != null ? .backChild : .none,
+    .background => _background != null ? .background : .none,
   };
 
   @override
-  Iterable<RenderBox> get children => [?_backChild, ?_backdrop, ?_child];
+  Iterable<RenderBox> get children => [?_background, ?_backdrop, ?_child];
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {
@@ -390,8 +391,8 @@ class _RenderEcBackdropBox extends RenderBox
           ),
         );
       }(),
-      .backChild => childConstraints.constrain(
-        _backChild!.getDryLayout(childConstraints),
+      .background => childConstraints.constrain(
+        _background!.getDryLayout(childConstraints),
       ),
       .none => childConstraints.smallest,
     };
@@ -412,13 +413,13 @@ class _RenderEcBackdropBox extends RenderBox
           ),
         );
         final tightSize = BoxConstraints.tight(size);
-        _backChild?.layout(tightSize, parentUsesSize: false);
+        _background?.layout(tightSize, parentUsesSize: false);
         _backdrop?.layout(tightSize, parentUsesSize: false);
 
-      case .backChild:
-        final backChild = _backChild!;
-        backChild.layout(childConstraints, parentUsesSize: true);
-        size = childConstraints.constrain(backChild.size);
+      case .background:
+        final background = _background!;
+        background.layout(childConstraints, parentUsesSize: true);
+        size = childConstraints.constrain(background.size);
         final tightSize = BoxConstraints.tight(size);
         _backdrop?.layout(tightSize, parentUsesSize: false);
         if (_child case final child?) {
@@ -431,7 +432,7 @@ class _RenderEcBackdropBox extends RenderBox
       case .none:
         size = childConstraints.smallest;
         final tightSize = BoxConstraints.tight(size);
-        _backChild?.layout(tightSize, parentUsesSize: false);
+        _background?.layout(tightSize, parentUsesSize: false);
         _backdrop?.layout(tightSize, parentUsesSize: false);
         if (_child case final child?) {
           child.layout(
@@ -457,7 +458,7 @@ class _RenderEcBackdropBox extends RenderBox
             : effectiveHeight;
         return _child!.getMinIntrinsicWidth(childHeight) + padding.horizontal;
       }(),
-      .backChild => _backChild!.getMinIntrinsicWidth(
+      .background => _background!.getMinIntrinsicWidth(
         _additionalConstraints.constrainHeight(height),
       ),
       .none => 0.0,
@@ -480,7 +481,7 @@ class _RenderEcBackdropBox extends RenderBox
             : effectiveHeight;
         return _child!.getMaxIntrinsicWidth(childHeight) + padding.horizontal;
       }(),
-      .backChild => _backChild!.getMaxIntrinsicWidth(
+      .background => _background!.getMaxIntrinsicWidth(
         _additionalConstraints.constrainHeight(height),
       ),
       .none => 0.0,
@@ -503,7 +504,7 @@ class _RenderEcBackdropBox extends RenderBox
             : effectiveWidth;
         return _child!.getMinIntrinsicHeight(childWidth) + padding.vertical;
       }(),
-      .backChild => _backChild!.getMinIntrinsicHeight(
+      .background => _background!.getMinIntrinsicHeight(
         _additionalConstraints.constrainWidth(width),
       ),
       .none => 0.0,
@@ -526,7 +527,7 @@ class _RenderEcBackdropBox extends RenderBox
             : effectiveWidth;
         return _child!.getMaxIntrinsicHeight(childWidth) + padding.vertical;
       }(),
-      .backChild => _backChild!.getMaxIntrinsicHeight(
+      .background => _background!.getMaxIntrinsicHeight(
         _additionalConstraints.constrainWidth(width),
       ),
       .none => 0.0,
@@ -540,8 +541,8 @@ class _RenderEcBackdropBox extends RenderBox
       final result = child.getDistanceToActualBaseline(baseline);
       return result == null ? null : result + _resolvedPadding.top;
     }
-    if (_backChild case final backChild?) {
-      return backChild.getDistanceToActualBaseline(baseline);
+    if (_background case final background?) {
+      return background.getDistanceToActualBaseline(baseline);
     }
     return null;
   }
@@ -561,11 +562,11 @@ class _RenderEcBackdropBox extends RenderBox
       final result = child.getDryBaseline(childConstraints, baseline);
       return result == null ? null : result + padding.top;
     }
-    if (_backChild case final backChild?) {
-      final backConstraints = driver == .backChild
+    if (_background case final background?) {
+      final backConstraints = driver == .background
           ? _additionalConstraints.enforce(constraints)
           : BoxConstraints.tight(computeDryLayout(constraints));
-      return backChild.getDryBaseline(backConstraints, baseline);
+      return background.getDryBaseline(backConstraints, baseline);
     }
     return null;
   }
@@ -576,8 +577,8 @@ class _RenderEcBackdropBox extends RenderBox
       final paint = (_bgPaint ??= Paint())..color = color;
       context.canvas.drawRect(offset & size, paint);
     }
-    if (_backChild case final backChild?) {
-      context.paintChild(backChild, offset);
+    if (_background case final background?) {
+      context.paintChild(background, offset);
     }
     if (_backdrop case final backdrop?) {
       context.paintChild(backdrop, offset);
@@ -611,8 +612,8 @@ class _RenderEcBackdropBox extends RenderBox
       if (backdrop.hitTest(result, position: position)) return true;
     }
 
-    if (_backChild case final backChild?) {
-      if (backChild.hitTest(result, position: position)) return true;
+    if (_background case final background?) {
+      if (background.hitTest(result, position: position)) return true;
     }
 
     return false;

@@ -19,7 +19,7 @@ Widget _wrap(
 void main() {
   group('EcBackdropContainer sizing (Container parity)', () {
     testWidgets(
-      'expands to fill bounded loose parent when child and backChild are null',
+      'expands to fill bounded loose parent when child and background are null',
       (tester) async {
         await tester.pumpWidget(
           _wrap(
@@ -161,14 +161,14 @@ void main() {
 
   group('EcBackdropContainer sizeBehavior', () {
     testWidgets(
-      'fallback sizes to backChild in Center and Column when child is null',
+      'fallback sizes to background in Center and Column when child is null',
       (tester) async {
         await tester.pumpWidget(
           _wrap(
             const Center(
               child: EcBackdropContainer(
                 padding: EdgeInsets.all(20),
-                backChild: SizedBox(key: Key('bg'), width: 220, height: 120),
+                background: SizedBox(key: Key('bg'), width: 220, height: 120),
                 backdrop: SizedBox(key: Key('bd')),
               ),
             ),
@@ -195,7 +195,7 @@ void main() {
             const Column(
               children: [
                 EcBackdropContainer(
-                  backChild: SizedBox(key: Key('bg'), width: 180, height: 90),
+                  background: SizedBox(key: Key('bg'), width: 180, height: 90),
                   backdrop: SizedBox(key: Key('bd')),
                 ),
               ],
@@ -217,14 +217,14 @@ void main() {
     );
 
     testWidgets(
-      'child mode ignores backChild and follows empty Container sizing when child is null',
+      'child mode ignores background and follows empty Container sizing when child is null',
       (tester) async {
         await tester.pumpWidget(
           _wrap(
             const Center(
               child: EcBackdropContainer(
                 sizeBehavior: .child,
-                backChild: SizedBox(key: Key('bg'), width: 180, height: 90),
+                background: SizedBox(key: Key('bg'), width: 180, height: 90),
                 backdrop: SizedBox(key: Key('bd')),
               ),
             ),
@@ -248,7 +248,7 @@ void main() {
               children: [
                 EcBackdropContainer(
                   sizeBehavior: .child,
-                  backChild: SizedBox(key: Key('bg'), width: 180, height: 90),
+                  background: SizedBox(key: Key('bg'), width: 180, height: 90),
                 ),
               ],
             ),
@@ -266,13 +266,13 @@ void main() {
     );
 
     testWidgets(
-      'backChild mode sizes to backChild and aligns child within padded interior',
+      'background mode sizes to background and aligns child within padded interior',
       (tester) async {
         await tester.pumpWidget(
           _wrap(
             Center(
               child: EcBackdropContainer(
-                sizeBehavior: .backChild,
+                sizeBehavior: .background,
                 alignment: AlignmentDirectional.bottomStart,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -280,7 +280,7 @@ void main() {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 clipBehavior: .antiAlias,
-                backChild: const SizedBox(
+                background: const SizedBox(
                   key: Key('bg'),
                   width: 300,
                   height: 180,
@@ -315,13 +315,13 @@ void main() {
     );
 
     testWidgets(
-      'backChild mode falls back to empty Container sizing when backChild is null',
+      'background mode falls back to empty Container sizing when background is null',
       (tester) async {
         await tester.pumpWidget(
           _wrap(
             const Center(
               child: EcBackdropContainer(
-                sizeBehavior: .backChild,
+                sizeBehavior: .background,
                 alignment: Alignment.center,
                 padding: EdgeInsets.all(10),
                 backdrop: SizedBox(key: Key('bd')),
@@ -359,9 +359,9 @@ void main() {
                 child: IntrinsicHeight(
                   child: EcBackdropContainer(
                     key: containerKey,
-                    sizeBehavior: .backChild,
+                    sizeBehavior: .background,
                     padding: const EdgeInsets.all(12),
-                    backChild: const SizedBox(width: 180, height: 100),
+                    background: const SizedBox(width: 180, height: 100),
                     child: const SizedBox(width: 40, height: 20),
                   ),
                 ),
@@ -389,7 +389,7 @@ void main() {
                 key: containerKey,
                 sizeBehavior: .child,
                 padding: const EdgeInsets.all(12),
-                backChild: const SizedBox(width: 180, height: 100),
+                background: const SizedBox(width: 180, height: 100),
                 child: const SizedBox(width: 40, height: 20),
               ),
             ),
@@ -405,10 +405,10 @@ void main() {
                 textBaseline: .alphabetic,
                 children: [
                   EcBackdropContainer(
-                    sizeBehavior: .backChild,
+                    sizeBehavior: .background,
                     alignment: Alignment.bottomCenter,
                     padding: EdgeInsets.only(bottom: 8),
-                    backChild: SizedBox(width: 80, height: 60),
+                    background: SizedBox(width: 80, height: 60),
                     child: Text('Hi', style: TextStyle(fontSize: 16)),
                   ),
                   Text('There', style: TextStyle(fontSize: 16)),
@@ -648,7 +648,7 @@ void main() {
             _wrap(
               const EcBackdropContainer(
                 color: Color(0xFF0B1120),
-                backChild: SizedBox(key: Key('bg')),
+                background: SizedBox(key: Key('bg')),
                 backdrop: EcBackdrop.aurora(speed: 0.0),
                 child: Text('A'),
               ),

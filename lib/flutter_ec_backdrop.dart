@@ -10,7 +10,7 @@
 /// Also includes two standalone single-`RenderBox` host widgets —
 /// [EcBackdropBox] (aligned with `SizedBox`) and [EcBackdropContainer]
 /// (aligned with `Container`) — for layering `color`/`decoration`,
-/// `backChild`, `backdrop`, and `child` with configurable
+/// `background`, `backdrop`, and `child` with configurable
 /// [EcBackdropSizeBehavior] without stacking extra wrapper widgets.
 library;
 

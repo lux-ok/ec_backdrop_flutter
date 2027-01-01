@@ -23,7 +23,7 @@ void main() {
         _wrap(
           const EcBackdropBox(
             color: Color(0xFF0B1120),
-            backChild: SizedBox(key: Key('bg')),
+            background: SizedBox(key: Key('bg')),
             backdrop: SizedBox(key: Key('bd')),
             child: SizedBox(key: Key('child'), width: 20, height: 10),
           ),
@@ -50,7 +50,7 @@ void main() {
             child: EcBackdropBox(
               padding: EdgeInsets.fromLTRB(12, 8, 20, 16),
               color: Color(0xFF0B1120),
-              backChild: SizedBox(key: Key('bg')),
+              background: SizedBox(key: Key('bg')),
               backdrop: SizedBox(key: Key('bd')),
               child: SizedBox(key: Key('child'), width: 100, height: 40),
             ),
@@ -69,7 +69,7 @@ void main() {
     });
 
     testWidgets(
-      'collapses to smallest size without inflating by padding when both child and backChild are null',
+      'collapses to smallest size without inflating by padding when both child and background are null',
       (tester) async {
         await tester.pumpWidget(
           _wrap(
@@ -100,7 +100,7 @@ void main() {
               width: 160,
               height: 80,
               padding: EdgeInsets.all(16),
-              backChild: SizedBox(key: Key('bg')),
+              background: SizedBox(key: Key('bg')),
               backdrop: SizedBox(key: Key('bd')),
             ),
           ),
@@ -165,14 +165,14 @@ void main() {
 
   group('EcBackdropBox sizeBehavior', () {
     testWidgets(
-      'fallback sizes to backChild (without padding) when child is null',
+      'fallback sizes to background (without padding) when child is null',
       (tester) async {
         await tester.pumpWidget(
           _wrap(
             const Center(
               child: EcBackdropBox(
                 padding: EdgeInsets.all(24),
-                backChild: SizedBox(key: Key('bg'), width: 200, height: 110),
+                background: SizedBox(key: Key('bg'), width: 200, height: 110),
                 backdrop: SizedBox(key: Key('bd')),
               ),
             ),
@@ -195,14 +195,14 @@ void main() {
     );
 
     testWidgets(
-      'fallback prefers child plus padding when both child and backChild exist',
+      'fallback prefers child plus padding when both child and background exist',
       (tester) async {
         await tester.pumpWidget(
           _wrap(
             const Center(
               child: EcBackdropBox(
                 padding: EdgeInsets.all(10),
-                backChild: SizedBox(key: Key('bg'), width: 220, height: 140),
+                background: SizedBox(key: Key('bg'), width: 220, height: 140),
                 backdrop: SizedBox(key: Key('bd')),
                 child: SizedBox(key: Key('child'), width: 80, height: 30),
               ),
@@ -223,7 +223,7 @@ void main() {
     );
 
     testWidgets(
-      'child mode strictly ignores backChild and collapses when child is null',
+      'child mode strictly ignores background and collapses when child is null',
       (tester) async {
         await tester.pumpWidget(
           _wrap(
@@ -231,7 +231,7 @@ void main() {
               child: EcBackdropBox(
                 sizeBehavior: .child,
                 padding: EdgeInsets.all(16),
-                backChild: SizedBox(key: Key('bg'), width: 200, height: 120),
+                background: SizedBox(key: Key('bg'), width: 200, height: 120),
                 backdrop: SizedBox(key: Key('bd')),
               ),
             ),
@@ -245,15 +245,15 @@ void main() {
     );
 
     testWidgets(
-      'backChild mode sizes to backChild without padding and pads overlaid child',
+      'background mode sizes to background without padding and pads overlaid child',
       (tester) async {
         await tester.pumpWidget(
           _wrap(
             const Center(
               child: EcBackdropBox(
-                sizeBehavior: .backChild,
+                sizeBehavior: .background,
                 padding: EdgeInsets.fromLTRB(12, 8, 20, 16),
-                backChild: SizedBox(key: Key('bg'), width: 220, height: 140),
+                background: SizedBox(key: Key('bg'), width: 220, height: 140),
                 backdrop: SizedBox(key: Key('bd')),
                 child: SizedBox(key: Key('child'), width: 50, height: 20),
               ),
@@ -286,13 +286,13 @@ void main() {
     );
 
     testWidgets(
-      'backChild mode strictly ignores child and collapses when backChild is null',
+      'background mode strictly ignores child and collapses when background is null',
       (tester) async {
         await tester.pumpWidget(
           _wrap(
             const Center(
               child: EcBackdropBox(
-                sizeBehavior: .backChild,
+                sizeBehavior: .background,
                 padding: EdgeInsets.all(10),
                 backdrop: SizedBox(key: Key('bd')),
                 child: SizedBox(key: Key('child'), width: 80, height: 40),
@@ -309,7 +309,7 @@ void main() {
     );
 
     testWidgets(
-      'supports intrinsics, dry layout, and baseline when driven by backChild',
+      'supports intrinsics, dry layout, and baseline when driven by background',
       (tester) async {
         final boxKey = GlobalKey();
         await tester.pumpWidget(
@@ -319,9 +319,9 @@ void main() {
                 child: IntrinsicHeight(
                   child: EcBackdropBox(
                     key: boxKey,
-                    sizeBehavior: .backChild,
+                    sizeBehavior: .background,
                     padding: const EdgeInsets.all(10),
-                    backChild: const SizedBox(width: 150, height: 90),
+                    background: const SizedBox(width: 150, height: 90),
                     child: const SizedBox(width: 40, height: 20),
                   ),
                 ),
@@ -342,7 +342,7 @@ void main() {
         expect(renderBox.getMinIntrinsicHeight(double.infinity), 90);
         expect(renderBox.getMaxIntrinsicHeight(double.infinity), 90);
 
-        // Baseline falls back to backChild when child is null.
+        // Baseline falls back to background when child is null.
         await tester.pumpWidget(
           _wrap(
             const Center(
@@ -351,8 +351,8 @@ void main() {
                 textBaseline: .alphabetic,
                 children: [
                   EcBackdropBox(
-                    sizeBehavior: .backChild,
-                    backChild: Text('Back', style: TextStyle(fontSize: 16)),
+                    sizeBehavior: .background,
+                    background: Text('Back', style: TextStyle(fontSize: 16)),
                   ),
                   Text('Ref', style: TextStyle(fontSize: 16)),
                 ],
@@ -371,7 +371,7 @@ void main() {
             child: EcBackdropBox(
               sizeBehavior: .child,
               padding: EdgeInsets.all(10),
-              backChild: SizedBox(width: 200, height: 100),
+              background: SizedBox(width: 200, height: 100),
               child: SizedBox(width: 60, height: 30),
             ),
           ),
@@ -383,9 +383,9 @@ void main() {
         _wrap(
           const Center(
             child: EcBackdropBox(
-              sizeBehavior: .backChild,
+              sizeBehavior: .background,
               padding: EdgeInsets.all(10),
-              backChild: SizedBox(width: 200, height: 100),
+              background: SizedBox(width: 200, height: 100),
               child: SizedBox(width: 60, height: 30),
             ),
           ),
@@ -421,7 +421,7 @@ void main() {
       );
     });
 
-    testWidgets('hit-tests child first, then backdrop, then backChild', (
+    testWidgets('hit-tests child first, then backdrop, then background', (
       tester,
     ) async {
       final hits = <String>[];
@@ -431,9 +431,9 @@ void main() {
           Center(
             child: EcBackdropBox(
               padding: const EdgeInsets.all(20),
-              backChild: GestureDetector(
+              background: GestureDetector(
                 behavior: .opaque,
-                onTap: () => hits.add('backChild'),
+                onTap: () => hits.add('background'),
                 child: const SizedBox.expand(),
               ),
               backdrop: GestureDetector(
@@ -467,9 +467,9 @@ void main() {
           Center(
             child: EcBackdropBox(
               padding: const EdgeInsets.all(20),
-              backChild: GestureDetector(
+              background: GestureDetector(
                 behavior: .opaque,
-                onTap: () => hits.add('backChild'),
+                onTap: () => hits.add('background'),
                 child: const SizedBox.expand(),
               ),
               backdrop: const IgnorePointer(child: SizedBox.expand()),
@@ -486,7 +486,7 @@ void main() {
       hits.clear();
       await tester.tapAt(boxTopLeft + const Offset(5, 5));
       await tester.pump();
-      expect(hits, ['backChild']);
+      expect(hits, ['background']);
     });
 
     testWidgets('supports intrinsics, dry layout, and baseline alignment', (
@@ -544,7 +544,7 @@ void main() {
     });
 
     testWidgets(
-      'stopping backdrop controller keeps child, backChild, and color intact',
+      'stopping backdrop controller keeps child, background, and color intact',
       (tester) async {
         final controller = EcBackdropController();
         addTearDown(controller.dispose);
@@ -553,7 +553,7 @@ void main() {
           _wrap(
             EcBackdropBox(
               color: const Color(0xFF111827),
-              backChild: const SizedBox(key: Key('bg')),
+              background: const SizedBox(key: Key('bg')),
               backdrop: EcBackdrop.snow(
                 controller: controller,
                 fadeInDuration: Duration.zero,

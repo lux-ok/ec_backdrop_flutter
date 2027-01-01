@@ -10,26 +10,26 @@ library;
 ///
 /// The `backdrop` slot is always sized passively to match the resulting box
 /// size. `padding` (and [EcBackdropContainer.alignment]) always apply only to
-/// `child`, never to `backChild`.
+/// `child`, never to `background` or `backdrop`.
 enum EcBackdropSizeBehavior {
   /// Default behavior: uses `child` (including `padding`) as the size
-  /// reference when non-null; falls back to `backChild` (full-bleed, without
+  /// reference when non-null; falls back to `background` (full-bleed, without
   /// `padding`) when `child` is `null`; falls back to native [SizedBox] or
   /// [Container] empty-box sizing when both are `null`.
   fallback,
 
   /// Strictly uses `child` (including `padding`) as the size reference.
   ///
-  /// When `child` is `null`, `backChild` is ignored for sizing and native
+  /// When `child` is `null`, `background` is ignored for sizing and native
   /// [SizedBox] or [Container] empty-box sizing is used instead.
   child,
 
-  /// Strictly uses `backChild` (full-bleed, without `padding`) as the size
+  /// Strictly uses `background` (full-bleed, without `padding`) as the size
   /// reference.
   ///
   /// When `child` is also provided, it is laid out within the resulting box
   /// size (deflated by `padding` and positioned with
-  /// [EcBackdropContainer.alignment] if set). When `backChild` is `null`,
+  /// [EcBackdropContainer.alignment] if set). When `background` is `null`,
   /// `child` is ignored for sizing and native empty-box sizing is used.
-  backChild,
+  background,
 }
