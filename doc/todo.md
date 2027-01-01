@@ -27,9 +27,9 @@ Goal: Complete the full pure-Dart `ec_sim` extraction in a pre-1.0 release (`ec_
   - [x] Do **not** abstract a generic Canvas wrapper; keep platform rendering thin and idiomatic (`Canvas` in Flutter, `CanvasRenderingContext2D` / CSS in Jaspr) while reading flat buffers directly from core.
   - [x] Add comprehensive pure-Dart `dart test` / `flutter test` coverage in `test/core/` (determinism via `seed`, `ensureSize`, `step(dt)`, `computeFrame`, `reset`, edge dimensions `0×0` & resize).
 - [ ] **Re-wire `ec_backdrop_flutter` onto `ec_sim_dart` & release `0.11.0`**:
-  - [x] Update all 28 Flutter backdrops and `EcBackdropController` to consume `package:ec_sim_dart/ec_sim_dart.dart` (currently wired via local `path: ../ec_sim_dart` pending `ec_sim_dart` `0.1.0` pub.dev publication).
+  - [x] Update all 28 Flutter backdrops and `EcBackdropController` to consume `package:ec_sim_dart/ec_sim_dart.dart` (`^0.1.0` from pub.dev).
   - [x] Audit and deduplicate simulation and renderer logic (`EcMathViewport2D`, `EcMathSegmentBuffer`, unified `step`/`computeFrame`/`reset`/`reallocate`, rendering math moved into core, aligned `EcSim*Defaults` as single source of truth).
-  - [ ] Publish `ec_sim_dart` `0.1.0` and switch `ec_backdrop_flutter` to pub.dev constraint for `0.11.0`.
+  - [ ] Publish `ec_backdrop_flutter` `0.11.0` (depends on published `ec_sim_dart` `0.1.0`).
 
 ### Phase 2: `ec_backdrop_jaspr` `v0.0.1` & Cross-Platform Friction Testing
 

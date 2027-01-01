@@ -59,9 +59,10 @@ packages:
   ec_sim_dart:
     dependency: transitive
     description:
-      path: "../../ec_sim_dart"
-      relative: true
-    source: path
+      name: ec_sim_dart
+      sha256: "42100002eb33c759949ea1d64b8df3ce07f3c6313143ef6383e702edf162f861"
+      url: "https://pub.dev"
+    source: hosted
     version: "0.1.0"
   fake_async:
     dependency: transitive
