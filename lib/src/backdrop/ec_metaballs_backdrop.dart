@@ -1,11 +1,11 @@
 // ec_metaballs_backdrop.dart
 
-import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
+import '../core/math/ec_math_marching_squares.dart';
+import '../core/sim/ec_sim_metaballs.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
@@ -123,7 +123,8 @@ class const EcMetaballsBackdrop({
 
 class _EcMetaballsBackdropState extends State<EcMetaballsBackdrop>
     with TickerProviderStateMixin, EcBackdropTickerMixin {
-  late final _MetaballsSim _sim;
+  final EcBackdropRepaintNotifier _repaint = EcBackdropRepaintNotifier();
+  late final EcSimMetaballs _sim;
 
   @override
   EcBackdropController? get backdropController => widget.controller;
@@ -146,6 +147,7 @@ class _EcMetaballsBackdropState extends State<EcMetaballsBackdrop>
   @override
   void onBackdropTick(double dt) {
     _sim.step(dt: dt, speed: widget.speed);
+    _repaint.notify();
   }
 
   @override
@@ -156,12 +158,13 @@ class _EcMetaballsBackdropState extends State<EcMetaballsBackdrop>
       maxRadius: widget.maxRadius,
       seed: widget.seed,
     );
+    _repaint.notify();
   }
 
   @override
   void initState() {
     super.initState();
-    _sim = _MetaballsSim(
+    _sim = EcSimMetaballs(
       count: widget.ballCount,
       minRadius: widget.minRadius,
       maxRadius: widget.maxRadius,
@@ -183,6 +186,7 @@ class _EcMetaballsBackdropState extends State<EcMetaballsBackdrop>
         maxRadius: widget.maxRadius,
         seed: widget.seed,
       );
+      _repaint.notify();
     }
     updateBackdropPlayback(
       oldController: oldWidget.controller,
@@ -196,7 +200,7 @@ class _EcMetaballsBackdropState extends State<EcMetaballsBackdrop>
   @override
   void dispose() {
     disposeBackdropPlayback();
-    _sim.dispose();
+    _repaint.dispose();
     super.dispose();
   }
 
@@ -206,6 +210,7 @@ class _EcMetaballsBackdropState extends State<EcMetaballsBackdrop>
       child: ClipRect(
         child: CustomPaint(
           painter: _EcMetaballsPainter(
+            repaint: _repaint,
             sim: _sim,
             colors: ecScaleColorsOpacity(widget.colors, widget.opacity),
             resolution: widget.resolution,
@@ -219,139 +224,16 @@ class _EcMetaballsBackdropState extends State<EcMetaballsBackdrop>
   );
 }
 
-class _MetaballsSim extends ChangeNotifier {
-  _MetaballsSim({
-    required int count,
-    required double minRadius,
-    required double maxRadius,
-    required int seed,
-  }) {
-    _initBuffers(count, minRadius, maxRadius, seed);
-  }
-
-  late int count;
-  late Float64List x;
-  late Float64List y;
-  late Float64List vx;
-  late Float64List vy;
-  late Float64List rSq;
-
-  Float32List field = Float32List(0);
-  double _width = 0.0;
-  double _height = 0.0;
-  bool _initialized = false;
-
-  void _initBuffers(int n, double minR, double maxR, int seed) {
-    count = n;
-    x = Float64List(n);
-    y = Float64List(n);
-    vx = Float64List(n);
-    vy = Float64List(n);
-    rSq = Float64List(n);
-
-    final rng = math.Random(seed);
-    for (var i = 0; i < n; i++) {
-      x[i] = 0.15 + rng.nextDouble() * 0.7;
-      y[i] = 0.15 + rng.nextDouble() * 0.7;
-      final angle = rng.nextDouble() * math.pi * 2.0;
-      final spd = 28.0 + rng.nextDouble() * 36.0;
-      vx[i] = math.cos(angle) * spd;
-      vy[i] = math.sin(angle) * spd;
-      final r = minR + rng.nextDouble() * (maxR - minR);
-      rSq[i] = r * r;
-    }
-
-    if (_width > 0.0 && _height > 0.0) {
-      for (var i = 0; i < n; i++) {
-        x[i] *= _width;
-        y[i] *= _height;
-      }
-      _initialized = true;
-    } else {
-      _initialized = false;
-    }
-  }
-
-  void reallocate({
-    required int count,
-    required double minRadius,
-    required double maxRadius,
-    required int seed,
-  }) {
-    _initBuffers(count, minRadius, maxRadius, seed);
-    notifyListeners();
-  }
-
-  void ensureSize(Size size) {
-    if (size.isEmpty) return;
-    final w = size.width;
-    final h = size.height;
-    if (!_initialized) {
-      for (var i = 0; i < count; i++) {
-        x[i] *= w;
-        y[i] *= h;
-      }
-      _width = w;
-      _height = h;
-      _initialized = true;
-      return;
-    }
-    if (w == _width && h == _height) return;
-    final sx = w / _width;
-    final sy = h / _height;
-    for (var i = 0; i < count; i++) {
-      x[i] *= sx;
-      y[i] *= sy;
-    }
-    _width = w;
-    _height = h;
-  }
-
-  void step({required double dt, required double speed}) {
-    if (!_initialized || _width <= 0.0 || _height <= 0.0) return;
-
-    final w = _width;
-    final h = _height;
-    for (var i = 0; i < count; i++) {
-      final pad = math.sqrt(rSq[i]) * 0.55;
-      final minX = math.min(pad, w * 0.45);
-      final maxX = math.max(w - pad, w * 0.55);
-      final minY = math.min(pad, h * 0.45);
-      final maxY = math.max(h - pad, h * 0.55);
-
-      var nx = x[i] + vx[i] * speed * dt;
-      var ny = y[i] + vy[i] * speed * dt;
-      if (nx < minX) {
-        nx = minX;
-        vx[i] = vx[i].abs();
-      } else if (nx > maxX) {
-        nx = maxX;
-        vx[i] = -vx[i].abs();
-      }
-      if (ny < minY) {
-        ny = minY;
-        vy[i] = vy[i].abs();
-      } else if (ny > maxY) {
-        ny = maxY;
-        vy[i] = -vy[i].abs();
-      }
-      x[i] = nx;
-      y[i] = ny;
-    }
-
-    notifyListeners();
-  }
-}
-
 class _EcMetaballsPainter extends CustomPainter {
   _EcMetaballsPainter({
+    required this.repaint,
     required this.sim,
     required this.colors,
     required this.resolution,
     required this.threshold,
     required this.filled,
     required this.strokeWidth,
-  }) : super(repaint: sim) {
+  }) : super(repaint: repaint) {
     _stops = colors.length > 2
         ? List<double>.generate(
             colors.length,
@@ -361,7 +243,8 @@ class _EcMetaballsPainter extends CustomPainter {
         : null;
   }
 
-  final _MetaballsSim sim;
+  final EcBackdropRepaintNotifier repaint;
+  final EcSimMetaballs sim;
   final List<Color> colors;
   final double resolution;
   final double threshold;
@@ -374,10 +257,6 @@ class _EcMetaballsPainter extends CustomPainter {
   Size _cachedSize = Size.zero;
   ui.Shader? _gradientShader;
 
-  // Scratch polygon vertices for filled Marching Squares cell clipping (max 6).
-  final Float64List _polyX = Float64List(8);
-  final Float64List _polyY = Float64List(8);
-
   void _ensureGradientShader(Size size) {
     if (_cachedSize == size && _gradientShader != null) return;
     _cachedSize = size;
@@ -389,52 +268,27 @@ class _EcMetaballsPainter extends CustomPainter {
     );
   }
 
-  static double _interp(double a, double b, double va, double vb, double thr) {
-    final denom = vb - va;
-    if (denom.abs() < 1e-6) return (a + b) * 0.5;
-    final t = ((thr - va) / denom).clamp(0.0, 1.0);
-    return a + (b - a) * t;
-  }
-
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || colors.isEmpty) return;
-    sim.ensureSize(size);
 
-    final cols = math.max(4, (size.width / resolution).ceil());
-    final rows = math.max(4, (size.height / resolution).ceil());
-    final stepX = size.width / cols;
-    final stepY = size.height / rows;
-    final stride = cols + 1;
-    final totalPts = stride * (rows + 1);
+    sim.evaluateField(
+      width: size.width,
+      height: size.height,
+      resolution: resolution,
+    );
 
-    if (sim.field.length < totalPts) {
-      sim.field = Float32List(totalPts);
-    }
+    final cols = sim.cols;
+    final rows = sim.rows;
+    final stride = sim.stride;
+    final stepX = sim.stepX;
+    final stepY = sim.stepY;
     final field = sim.field;
-    final n = sim.count;
-    final bx = sim.x;
-    final by = sim.y;
-    final brSq = sim.rSq;
-
-    // Evaluate scalar potential field at every grid corner.
-    var fIdx = 0;
-    for (var r = 0; r <= rows; r++) {
-      final py = r * stepY;
-      for (var c = 0; c <= cols; c++) {
-        final px = c * stepX;
-        var sum = 0.0;
-        for (var i = 0; i < n; i++) {
-          final dx = px - bx[i];
-          final dy = py - by[i];
-          sum += brSq[i] / (dx * dx + dy * dy + 1.0);
-        }
-        field[fIdx++] = sum;
-      }
-    }
+    final polyX = sim.polyX;
+    final polyY = sim.polyY;
+    final thr = threshold;
 
     _path.reset();
-    final thr = threshold;
 
     for (var r = 0; r < rows; r++) {
       final y0 = r * stepY;
@@ -443,103 +297,57 @@ class _EcMetaballsPainter extends CustomPainter {
       final row1 = row0 + stride;
 
       for (var c = 0; c < cols; c++) {
+        final x0 = c * stepX;
+        final x1 = x0 + stepX;
         final v00 = field[row0 + c];
         final v10 = field[row0 + c + 1];
         final v11 = field[row1 + c + 1];
         final v01 = field[row1 + c];
 
-        final b0 = v00 >= thr ? 1 : 0;
-        final b1 = v10 >= thr ? 2 : 0;
-        final b2 = v11 >= thr ? 4 : 0;
-        final b3 = v01 >= thr ? 8 : 0;
-        final mask = b0 | b1 | b2 | b3;
-        if (mask == 0) continue;
-
-        final x0 = c * stepX;
-        final x1 = x0 + stepX;
-
         if (filled) {
-          if (mask == 15) {
-            _path
-              ..moveTo(x0, y0)
-              ..lineTo(x1, y0)
-              ..lineTo(x1, y1)
-              ..lineTo(x0, y1)
-              ..close();
-            continue;
-          }
-          // Walk cell perimeter clockwise, collecting inside corners and edge
-          // threshold crossings to build a clean clipped polygon.
-          var pCount = 0;
-          if (b0 != 0) {
-            _polyX[pCount] = x0;
-            _polyY[pCount++] = y0;
-          }
-          if ((b0 != 0) != (b1 != 0)) {
-            _polyX[pCount] = _interp(x0, x1, v00, v10, thr);
-            _polyY[pCount++] = y0;
-          }
-          if (b1 != 0) {
-            _polyX[pCount] = x1;
-            _polyY[pCount++] = y0;
-          }
-          if ((b1 != 0) != (b2 != 0)) {
-            _polyX[pCount] = x1;
-            _polyY[pCount++] = _interp(y0, y1, v10, v11, thr);
-          }
-          if (b2 != 0) {
-            _polyX[pCount] = x1;
-            _polyY[pCount++] = y1;
-          }
-          if ((b2 != 0) != (b3 != 0)) {
-            _polyX[pCount] = _interp(x1, x0, v11, v01, thr);
-            _polyY[pCount++] = y1;
-          }
-          if (b3 != 0) {
-            _polyX[pCount] = x0;
-            _polyY[pCount++] = y1;
-          }
-          if ((b3 != 0) != (b0 != 0)) {
-            _polyX[pCount] = x0;
-            _polyY[pCount++] = _interp(y1, y0, v01, v00, thr);
-          }
-
+          final pCount = ecMathMarchingCellPolygon(
+            x0: x0,
+            y0: y0,
+            x1: x1,
+            y1: y1,
+            v00: v00,
+            v10: v10,
+            v11: v11,
+            v01: v01,
+            threshold: thr,
+            outX: polyX,
+            outY: polyY,
+          );
           if (pCount >= 3) {
-            _path.moveTo(_polyX[0], _polyY[0]);
+            _path.moveTo(polyX[0], polyY[0]);
             for (var k = 1; k < pCount; k++) {
-              _path.lineTo(_polyX[k], _polyY[k]);
+              _path.lineTo(polyX[k], polyY[k]);
             }
             _path.close();
           }
         } else {
-          if (mask == 15) continue;
-          // Emit contour line segment(s) between edge crossings.
-          var eCount = 0;
-          if ((b0 != 0) != (b1 != 0)) {
-            _polyX[eCount] = _interp(x0, x1, v00, v10, thr);
-            _polyY[eCount++] = y0;
-          }
-          if ((b1 != 0) != (b2 != 0)) {
-            _polyX[eCount] = x1;
-            _polyY[eCount++] = _interp(y0, y1, v10, v11, thr);
-          }
-          if ((b2 != 0) != (b3 != 0)) {
-            _polyX[eCount] = _interp(x1, x0, v11, v01, thr);
-            _polyY[eCount++] = y1;
-          }
-          if ((b3 != 0) != (b0 != 0)) {
-            _polyX[eCount] = x0;
-            _polyY[eCount++] = _interp(y1, y0, v01, v00, thr);
-          }
+          final eCount = ecMathMarchingCellSegments(
+            x0: x0,
+            y0: y0,
+            x1: x1,
+            y1: y1,
+            v00: v00,
+            v10: v10,
+            v11: v11,
+            v01: v01,
+            threshold: thr,
+            outX: polyX,
+            outY: polyY,
+          );
           if (eCount >= 2) {
             _path
-              ..moveTo(_polyX[0], _polyY[0])
-              ..lineTo(_polyX[1], _polyY[1]);
+              ..moveTo(polyX[0], polyY[0])
+              ..lineTo(polyX[1], polyY[1]);
           }
           if (eCount == 4) {
             _path
-              ..moveTo(_polyX[2], _polyY[2])
-              ..lineTo(_polyX[3], _polyY[3]);
+              ..moveTo(polyX[2], polyY[2])
+              ..lineTo(polyX[3], polyY[3]);
           }
         }
       }
@@ -566,6 +374,7 @@ class _EcMetaballsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_EcMetaballsPainter oldDelegate) =>
+      oldDelegate.repaint != repaint ||
       oldDelegate.sim != sim ||
       oldDelegate.colors != colors ||
       oldDelegate.resolution != resolution ||
