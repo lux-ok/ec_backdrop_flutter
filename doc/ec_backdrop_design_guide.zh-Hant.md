@@ -48,6 +48,6 @@
 - **預設透明**：除全覆蓋網格（如 `lowPoly`）外，預設背景為透明，方便疊加於任意背景之上。
 - **點擊事件穿透（Hit-test passthrough）**：純裝飾性背景必須忽略指標事件，確保點擊能穿透至底層元件（`EcBackdropBox.background`、`EcBackdropContainer.background` 或 `Stack` 下層元件）。動態特效透過 `EcBackdropTickerMixin.buildBackdropLayer` 自動包覆 `IgnorePointer`（`backdropIgnoresPointer` 預設 `true`）；靜態特效須於根部包覆 `IgnorePointer`。未來互動型特效可覆寫 `backdropIgnoresPointer => false`（若希望底層同時接收事件，建議使用 `HitTestBehavior.translucent`）。
 - **安全 `const` 斷言**：禁止在 `const` 建構子 `assert` 呼叫非 const 屬性（如 `colors.isNotEmpty`）；空色盤於執行期安全略過。
-- **互動 Demo**：新增特效須於 `demo/lib/src/demo/widgets/ec_<name>_demo.dart` 補上互動示範與設定模型，匯出至 `demo/lib/demo.dart`，並註冊至 `kEcBackdropDemos`（`demo/lib/src/demo/ec_backdrop_demo_catalog.dart`）。
+- **互動 Demo**：新增特效須於 `demo/lib/widgets/ec_<name>_demo.dart` 補上互動示範與設定模型，匯出至 `demo/lib/widgets.dart`，並註冊至 `kEcBackdropDemos`（`demo/lib/ec_backdrop_demo_catalog.dart`）。
 - **Dartdoc**：類別、enum、typedef 與所有參數須撰寫 `///` 文件（含預設值、範圍與範例）。
 - **必備測試**：每個特效至少包含「多幀渲染 + 參數/尺寸動態更新」、「`speed: 0.0` 下 `pumpAndSettle()` 立即完成」，以及動態特效的 `autoStart: false` 與 `EcBackdropController` 生命週期測試。

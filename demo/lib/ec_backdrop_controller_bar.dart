@@ -177,7 +177,7 @@ class const EcBackdropStatusIndicator({
 /// Composes [EcBackdropPlayPauseButton], [EcBackdropStopButton],
 /// [EcBackdropRestartButton], and optionally [EcBackdropStatusIndicator].
 /// Each sub-widget can also be imported and used independently from
-/// `package:ec_backdrop_flutter_demo/demo.dart`.
+/// `package:ec_backdrop_flutter_demo/widgets.dart`.
 class const EcBackdropControllerBar({
   super.key,
 

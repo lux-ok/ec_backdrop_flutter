@@ -26,7 +26,7 @@ Key non-negotiables:
 
 1. Add the core widget in `lib/src/backdrop/ec_<name>_backdrop.dart` using a Dart 3 `class const` primary constructor.
 2. Add an alphabetical `const factory EcBackdrop.<name>(...) = Ec<Name>Backdrop;` in `lib/src/backdrop/ec_backdrop.dart` and export the file alphabetically in `lib/ec_backdrop_flutter.dart`.
-3. Add an interactive demo in `demo/lib/src/demo/widgets/ec_<name>_demo.dart`, export it in `demo/lib/demo.dart`, and register it in `kEcBackdropDemos` (`demo/lib/src/demo/ec_backdrop_demo_catalog.dart`).
+3. Add an interactive demo in `demo/lib/widgets/ec_<name>_demo.dart`, export it in `demo/lib/widgets.dart`, and register it in `kEcBackdropDemos` (`demo/lib/ec_backdrop_demo_catalog.dart`).
 4. Add tests in `test/` covering multi-frame rendering, dynamic parameter/size updates, `speed: 0.0` `pumpAndSettle()`, and (for animated effects) `autoStart: false` + `EcBackdropController` lifecycle.
 5. Update the backdrop table in `README.md`.
 

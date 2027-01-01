@@ -1,7 +1,7 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:ec_backdrop_flutter/ec_backdrop_flutter.dart';
-import 'package:ec_backdrop_flutter_demo/demo.dart';
+import 'package:ec_backdrop_flutter_demo/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
