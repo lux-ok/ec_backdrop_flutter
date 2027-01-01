@@ -1,9 +1,8 @@
 // ec_dna_helix_backdrop.dart
 
+import 'package:ec_sim_dart/ec_sim_dart.dart';
 import 'package:flutter/widgets.dart';
 
-import '../core/ec_sim_axis.dart';
-import '../core/sim/ec_sim_dna_helix.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 

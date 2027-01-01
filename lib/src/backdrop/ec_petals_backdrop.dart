@@ -1,12 +1,12 @@
 // ec_petals_backdrop.dart
 
+import 'package:ec_sim_dart/ec_sim_dart.dart';
 import 'package:flutter/widgets.dart';
 
-import '../core/sim/ec_sim_petals.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
-export '../core/sim/ec_sim_petals.dart' show EcPetalShape;
+export 'package:ec_sim_dart/ec_sim_dart.dart' show EcPetalShape;
 
 /// 3D tumbling falling petals / leaves backdrop with wind gusts.
 ///

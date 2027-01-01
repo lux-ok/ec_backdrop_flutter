@@ -26,6 +26,8 @@ environment:
   flutter: ">=3.50.0"
 
 dependencies:
+  ec_sim_dart:
+    path: ../ec_sim_dart
   flutter:
     sdk: flutter
   material_ui: ^1.14.0

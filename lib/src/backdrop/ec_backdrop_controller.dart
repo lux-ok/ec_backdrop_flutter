@@ -1,10 +1,9 @@
 // ec_backdrop_controller.dart
 
+import 'package:ec_sim_dart/ec_sim_dart.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
-
-import '../core/ec_sim_motion.dart';
 
 /// Playback state reported by an [EcBackdropController].
 enum EcBackdropStatus {

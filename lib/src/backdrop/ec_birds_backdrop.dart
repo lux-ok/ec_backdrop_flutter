@@ -2,13 +2,13 @@
 
 import 'dart:math' as math;
 
+import 'package:ec_sim_dart/ec_sim_dart.dart';
 import 'package:flutter/widgets.dart';
 
-import '../core/sim/ec_sim_birds.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
-export '../core/sim/ec_sim_birds.dart' show EcBirdShape, EcBirdsBoundary;
+export 'package:ec_sim_dart/ec_sim_dart.dart' show EcBirdShape, EcBirdsBoundary;
 
 /// Custom bird drawing callback for [EcBirdsBackdrop].
 ///

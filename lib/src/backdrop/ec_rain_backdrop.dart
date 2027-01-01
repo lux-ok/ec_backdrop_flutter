@@ -1,8 +1,8 @@
 // ec_rain_backdrop.dart
 
+import 'package:ec_sim_dart/ec_sim_dart.dart';
 import 'package:flutter/widgets.dart';
 
-import '../core/sim/ec_sim_rain.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 

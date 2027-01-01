@@ -2,10 +2,9 @@
 
 import 'dart:ui' as ui;
 
+import 'package:ec_sim_dart/ec_sim_dart.dart';
 import 'package:flutter/widgets.dart';
 
-import '../core/ec_sim_argb.dart';
-import '../core/sim/ec_sim_low_poly.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
