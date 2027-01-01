@@ -1,8 +1,8 @@
 // ec_wave_backdrop.dart
 
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:ec_sim_dart/ec_sim_dart.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
@@ -37,31 +37,31 @@ class const EcWaveBackdrop({
   /// Color palette for the layered waves from back to front. If empty, nothing
   /// is painted.
   final List<Color> colors = const [
-    Color(0x4538BDF8),
-    Color(0x38818CF8),
-    Color(0x30C084FC),
+    Color(EcSimWaveDefaults.color0),
+    Color(EcSimWaveDefaults.color1),
+    Color(EcSimWaveDefaults.color2),
   ],
 
   /// Horizontal wave phase speed multiplier. Must be `>= 0.0`. Set to `0.0`
   /// for static waves with no active [Ticker]. Defaults to `0.8`.
-  final double speed = 0.8,
+  final double speed = EcSimWaveDefaults.speed,
 
   /// Vertical crest amplitude in logical pixels. Must be `>= 0.0`.
   /// Defaults to `26.0`.
-  final double amplitude = 26.0,
+  final double amplitude = EcSimWaveDefaults.amplitude,
 
   /// Vertical height occupied by the wave baseline as a fraction of viewport
   /// height. Must be in `[0.0, 1.0]`. Defaults to `0.45`.
-  final double heightFactor = 0.45,
+  final double heightFactor = EcSimWaveDefaults.heightFactor,
 
   /// Number of primary wave cycles spanning the viewport width. Must be
   /// positive. Defaults to `1.5`.
-  final double frequency = 1.5,
+  final double frequency = EcSimWaveDefaults.frequency,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimWaveDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -101,7 +101,8 @@ class const EcWaveBackdrop({
 
 class _EcWaveBackdropState extends State<EcWaveBackdrop>
     with TickerProviderStateMixin, EcBackdropTickerMixin {
-  final ValueNotifier<double> _time = ValueNotifier<double>(0.0);
+  final EcBackdropRepaintNotifier _repaint = EcBackdropRepaintNotifier();
+  final EcSimWave _sim = EcSimWave();
 
   @override
   EcBackdropController? get backdropController => widget.controller;
@@ -123,12 +124,14 @@ class _EcWaveBackdropState extends State<EcWaveBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _time.value += dt * widget.speed;
+    _sim.step(dt, speed: widget.speed);
+    _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
-    _time.value = 0.0;
+    _sim.reset();
+    _repaint.notify();
   }
 
   @override
@@ -152,7 +155,7 @@ class _EcWaveBackdropState extends State<EcWaveBackdrop>
   @override
   void dispose() {
     disposeBackdropPlayback();
-    _time.dispose();
+    _repaint.dispose();
     super.dispose();
   }
 
@@ -162,7 +165,8 @@ class _EcWaveBackdropState extends State<EcWaveBackdrop>
       child: ClipRect(
         child: CustomPaint(
           painter: _EcWavePainter(
-            time: _time,
+            repaint: _repaint,
+            sim: _sim,
             colors: ecScaleColorsOpacity(widget.colors, widget.opacity),
             amplitude: widget.amplitude,
             heightFactor: widget.heightFactor,
@@ -174,20 +178,15 @@ class _EcWaveBackdropState extends State<EcWaveBackdrop>
   );
 }
 
-class _EcWavePainter extends CustomPainter {
-  _EcWavePainter({
-    required this.time,
-    required this.colors,
-    required this.amplitude,
-    required this.heightFactor,
-    required this.frequency,
-  }) : super(repaint: time);
-
-  final ValueNotifier<double> time;
-  final List<Color> colors;
-  final double amplitude;
-  final double heightFactor;
-  final double frequency;
+class _EcWavePainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimWave sim,
+  required final List<Color> colors,
+  required final double amplitude,
+  required final double heightFactor,
+  required final double frequency,
+}) extends CustomPainter {
+  this : super(repaint: repaint);
 
   final Path _path = Path();
   final Paint _paint = Paint()..isAntiAlias = true;
@@ -197,12 +196,20 @@ class _EcWavePainter extends CustomPainter {
   void _ensureShaders(Size size) {
     if (_cachedSize == size && _shaders != null) return;
     _cachedSize = size;
-    final baseY = size.height * (1.0 - heightFactor);
     final count = colors.length;
     _shaders = List<ui.Shader>.generate(count, (i) {
-      final layerRatio = count > 1 ? i / (count - 1) : 0.0;
-      final layerY = baseY + layerRatio * amplitude * 1.1;
-      final layerAmp = amplitude * (0.75 + 0.35 * (1.0 - layerRatio));
+      final layerY = EcSimWave.layerBaselineY(
+        height: size.height,
+        heightFactor: heightFactor,
+        amplitude: amplitude,
+        layerIndex: i,
+        layerCount: count,
+      );
+      final layerAmp = EcSimWave.layerAmplitude(
+        amplitude: amplitude,
+        layerIndex: i,
+        layerCount: count,
+      );
       final topY = layerY - layerAmp;
       final c = colors[i];
       return ui.Gradient.linear(
@@ -218,32 +225,30 @@ class _EcWavePainter extends CustomPainter {
     if (size.isEmpty || colors.isEmpty) return;
     _ensureShaders(size);
 
-    final t = time.value;
+    sim.computeFrame(
+      width: size.width,
+      height: size.height,
+      layerCount: colors.length,
+      amplitude: amplitude,
+      heightFactor: heightFactor,
+      frequency: frequency,
+    );
+
     final width = size.width;
     final height = size.height;
-    final invWidth = 1.0 / width;
-    final baseY = height * (1.0 - heightFactor);
-    final step = math.max(6.0, width / 80.0);
-    final count = colors.length;
+    final count = sim.layerCount;
+    final samples = sim.sampleCount;
+    final wx = sim.waveX;
+    final wy = sim.waveY;
     final shaders = _shaders!;
 
     for (var i = 0; i < count; i++) {
-      final layerRatio = count > 1 ? i / (count - 1) : 0.0;
-      final layerY = baseY + layerRatio * amplitude * 1.1;
-      final layerAmp = amplitude * (0.75 + 0.35 * (1.0 - layerRatio));
-      final layerFreq = frequency * (0.85 + i * 0.22);
-      final layerSpeed = (i.isEven ? 1.0 : -0.8) * (1.0 + i * 0.25);
-      final phase = t * layerSpeed + i * 1.4;
-      final omega = math.pi * 2.0 * layerFreq;
-
+      final base = i * samples;
       _path
         ..reset()
         ..moveTo(0.0, height);
-      for (var x = 0.0; x <= width + step; x += step) {
-        final nx = x * invWidth;
-        final wave1 = math.sin(nx * omega + phase);
-        final wave2 = math.sin(nx * omega * 0.5 - phase * 0.7) * 0.4;
-        _path.lineTo(x, layerY + (wave1 + wave2) * layerAmp);
+      for (var s = 0; s < samples; s++) {
+        _path.lineTo(wx[base + s], wy[base + s]);
       }
       _path
         ..lineTo(width, height)
@@ -256,7 +261,8 @@ class _EcWavePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_EcWavePainter oldDelegate) =>
-      oldDelegate.time != time ||
+      oldDelegate.repaint != repaint ||
+      oldDelegate.sim != sim ||
       oldDelegate.colors != colors ||
       oldDelegate.amplitude != amplitude ||
       oldDelegate.heightFactor != heightFactor ||

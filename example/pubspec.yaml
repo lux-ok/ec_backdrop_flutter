@@ -1,5 +1,5 @@
-name: flutter_ec_backdrop_example
-description: "Minimal usage example for flutter_ec_backdrop."
+name: ec_backdrop_flutter_example
+description: "Minimal usage example for ec_backdrop_flutter."
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -10,7 +10,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_ec_backdrop:
+  ec_backdrop_flutter:
     path: ../
   material_ui: ^1.14.0
 

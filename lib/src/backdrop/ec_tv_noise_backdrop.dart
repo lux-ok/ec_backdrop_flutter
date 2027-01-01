@@ -1,8 +1,8 @@
 // ec_tv_noise_backdrop.dart
 
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:ec_sim_dart/ec_sim_dart.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
@@ -37,38 +37,38 @@ class const EcTvNoiseBackdrop({
 
   /// Target noise refresh rate in frames per second. Must be `>= 0.0`.
   /// Set to `0.0` for static noise with no active [Ticker]. Defaults to `20.0`.
-  final double fps = 20.0,
+  final double fps = EcSimTvNoiseDefaults.fps,
 
   /// Noise point density multiplier relative to viewport area. Must be
   /// positive. Defaults to `1.0`.
-  final double density = 1.0,
+  final double density = EcSimTvNoiseDefaults.density,
 
   /// Diameter of each noise speck in logical pixels. Must be positive.
   /// Defaults to `1.6`.
-  final double pointSize = 1.6,
+  final double pointSize = EcSimTvNoiseDefaults.pointSize,
 
   /// Color of bright static speckles. Defaults to translucent white.
-  final Color brightColor = const Color(0x40FFFFFF),
+  final Color brightColor = const Color(EcSimTvNoiseDefaults.brightColor),
 
   /// Color of dark static speckles. Defaults to translucent black.
-  final Color dimColor = const Color(0x38000000),
+  final Color dimColor = const Color(EcSimTvNoiseDefaults.dimColor),
 
   /// Color of horizontal CRT scanlines when [showScanlines] is `true`.
   /// Defaults to subtle translucent black.
-  final Color scanlineColor = const Color(0x18000000),
+  final Color scanlineColor = const Color(EcSimTvNoiseDefaults.scanlineColor),
 
   /// Vertical distance between consecutive scanlines in logical pixels.
   /// Must be positive. Defaults to `3.0`.
-  final double scanlineSpacing = 3.0,
+  final double scanlineSpacing = EcSimTvNoiseDefaults.scanlineSpacing,
 
   /// Whether to draw horizontal CRT scanlines over the noise.
   /// Defaults to `true`.
-  final bool showScanlines = true,
+  final bool showScanlines = EcSimTvNoiseDefaults.showScanlines,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimTvNoiseDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -103,22 +103,10 @@ class const EcTvNoiseBackdrop({
   State<EcTvNoiseBackdrop> createState() => _EcTvNoiseBackdropState();
 }
 
-class _TvNoiseBuffers {
-  Float32List brightPoints = Float32List(0);
-  Float32List dimPoints = Float32List(0);
-
-  void ensureLength(int len) {
-    if (brightPoints.length == len) return;
-    brightPoints = Float32List(len);
-    dimPoints = Float32List(len);
-  }
-}
-
 class _EcTvNoiseBackdropState extends State<EcTvNoiseBackdrop>
     with TickerProviderStateMixin, EcBackdropTickerMixin {
-  double _accum = 0.0;
-  final ValueNotifier<int> _seed = ValueNotifier<int>(0);
-  final _TvNoiseBuffers _buffers = _TvNoiseBuffers();
+  final EcBackdropRepaintNotifier _repaint = EcBackdropRepaintNotifier();
+  final EcSimTvNoise _sim = EcSimTvNoise();
 
   @override
   EcBackdropController? get backdropController => widget.controller;
@@ -140,17 +128,15 @@ class _EcTvNoiseBackdropState extends State<EcTvNoiseBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    final interval = 1.0 / widget.fps;
-    _accum += dt;
-    if (_accum < interval) return;
-    _accum %= interval;
-    _seed.value++;
+    if (_sim.step(dt, fps: widget.fps)) {
+      _repaint.notify();
+    }
   }
 
   @override
   void onBackdropReset() {
-    _accum = 0.0;
-    _seed.value = 0;
+    _sim.reset();
+    _repaint.notify();
   }
 
   @override
@@ -174,7 +160,7 @@ class _EcTvNoiseBackdropState extends State<EcTvNoiseBackdrop>
   @override
   void dispose() {
     disposeBackdropPlayback();
-    _seed.dispose();
+    _repaint.dispose();
     super.dispose();
   }
 
@@ -184,8 +170,8 @@ class _EcTvNoiseBackdropState extends State<EcTvNoiseBackdrop>
       child: ClipRect(
         child: CustomPaint(
           painter: _EcTvNoisePainter(
-            seed: _seed,
-            buffers: _buffers,
+            repaint: _repaint,
+            sim: _sim,
             density: widget.density,
             pointSize: widget.pointSize,
             brightColor: ecScaleColorOpacity(
@@ -206,18 +192,18 @@ class _EcTvNoiseBackdropState extends State<EcTvNoiseBackdrop>
   );
 }
 
-class _EcTvNoisePainter extends CustomPainter {
-  _EcTvNoisePainter({
-    required this.seed,
-    required this.buffers,
-    required this.density,
-    required this.pointSize,
-    required this.brightColor,
-    required this.dimColor,
-    required this.scanlineColor,
-    required this.scanlineSpacing,
-    required this.showScanlines,
-  }) : super(repaint: seed) {
+class _EcTvNoisePainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimTvNoise sim,
+  required final double density,
+  required final double pointSize,
+  required final Color brightColor,
+  required final Color dimColor,
+  required final Color scanlineColor,
+  required final double scanlineSpacing,
+  required final bool showScanlines,
+}) extends CustomPainter {
+  this : super(repaint: repaint) {
     _brightPaint
       ..color = brightColor
       ..strokeWidth = pointSize;
@@ -226,16 +212,6 @@ class _EcTvNoisePainter extends CustomPainter {
       ..strokeWidth = pointSize;
     _scanlinePaint.color = scanlineColor;
   }
-
-  final ValueNotifier<int> seed;
-  final _TvNoiseBuffers buffers;
-  final double density;
-  final double pointSize;
-  final Color brightColor;
-  final Color dimColor;
-  final Color scanlineColor;
-  final double scanlineSpacing;
-  final bool showScanlines;
 
   final Paint _brightPaint = Paint();
   final Paint _dimPaint = Paint();
@@ -249,52 +225,10 @@ class _EcTvNoisePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
 
-    final count = ((size.width * size.height) / 140 * density)
-        .clamp(200, 6000)
-        .toInt();
-    final len = count * 2;
-    buffers.ensureLength(len);
+    sim.computeFrame(width: size.width, height: size.height, density: density);
 
-    final brightPoints = buffers.brightPoints;
-    final dimPoints = buffers.dimPoints;
-
-    // 32-bit xorshift PRNG keeps noise generation allocation-free per frame.
-    var rng = (seed.value ^ 0x6D2B79F5) & 0xFFFFFFFF;
-    if (rng == 0) rng = 0x9E3779B9;
-    for (var w = 0; w < 2; w++) {
-      rng ^= (rng << 13) & 0xFFFFFFFF;
-      rng ^= rng >>> 17;
-      rng ^= (rng << 5) & 0xFFFFFFFF;
-    }
-
-    const inv24 = 1.0 / 16777216.0;
-    final scaleW = size.width * inv24;
-    final scaleH = size.height * inv24;
-
-    for (var i = 0; i < len; i += 2) {
-      rng ^= (rng << 13) & 0xFFFFFFFF;
-      rng ^= rng >>> 17;
-      rng ^= (rng << 5) & 0xFFFFFFFF;
-      brightPoints[i] = (rng >>> 8) * scaleW;
-
-      rng ^= (rng << 13) & 0xFFFFFFFF;
-      rng ^= rng >>> 17;
-      rng ^= (rng << 5) & 0xFFFFFFFF;
-      brightPoints[i + 1] = (rng >>> 8) * scaleH;
-
-      rng ^= (rng << 13) & 0xFFFFFFFF;
-      rng ^= rng >>> 17;
-      rng ^= (rng << 5) & 0xFFFFFFFF;
-      dimPoints[i] = (rng >>> 8) * scaleW;
-
-      rng ^= (rng << 13) & 0xFFFFFFFF;
-      rng ^= rng >>> 17;
-      rng ^= (rng << 5) & 0xFFFFFFFF;
-      dimPoints[i + 1] = (rng >>> 8) * scaleH;
-    }
-
-    canvas.drawRawPoints(ui.PointMode.points, brightPoints, _brightPaint);
-    canvas.drawRawPoints(ui.PointMode.points, dimPoints, _dimPaint);
+    canvas.drawRawPoints(ui.PointMode.points, sim.brightPoints, _brightPaint);
+    canvas.drawRawPoints(ui.PointMode.points, sim.dimPoints, _dimPaint);
 
     if (showScanlines) {
       if (_cachedScanlineSize != size) {
@@ -312,8 +246,8 @@ class _EcTvNoisePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_EcTvNoisePainter oldDelegate) =>
-      oldDelegate.seed != seed ||
-      oldDelegate.buffers != buffers ||
+      oldDelegate.repaint != repaint ||
+      oldDelegate.sim != sim ||
       oldDelegate.density != density ||
       oldDelegate.pointSize != pointSize ||
       oldDelegate.brightColor != brightColor ||

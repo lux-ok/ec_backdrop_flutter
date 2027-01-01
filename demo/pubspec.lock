@@ -49,6 +49,21 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.8"
+  ec_backdrop_flutter:
+    dependency: "direct main"
+    description:
+      path: ".."
+      relative: true
+    source: path
+    version: "0.11.0"
+  ec_sim_dart:
+    dependency: transitive
+    description:
+      name: ec_sim_dart
+      sha256: "42100002eb33c759949ea1d64b8df3ce07f3c6313143ef6383e702edf162f861"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
   fake_async:
     dependency: transitive
     description:
@@ -62,13 +77,6 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
-  flutter_ec_backdrop:
-    dependency: "direct main"
-    description:
-      path: ".."
-      relative: true
-    source: path
-    version: "0.9.2"
   flutter_lints:
     dependency: "direct dev"
     description:

@@ -279,29 +279,19 @@ class const _EcBackdropBoxRenderWidget({
   }
 }
 
-class _RenderEcBackdropBox extends RenderBox
+class _RenderEcBackdropBox({
+  required var double? _width,
+  required var double? _height,
+  required var EdgeInsetsGeometry? _padding,
+  required var TextDirection? _textDirection,
+  required var Color? _color,
+  required var EcBackdropSizeBehavior _sizeBehavior,
+}) extends RenderBox
     with SlottedContainerRenderObjectMixin<_EcBackdropBoxSlot, RenderBox> {
-  _RenderEcBackdropBox({
-    required double? width,
-    required double? height,
-    required this._padding,
-    required this._textDirection,
-    required this._color,
-    required this._sizeBehavior,
-  }) : _width = width,
-       _height = height,
-       _additionalConstraints = BoxConstraints.tightFor(
-         width: width,
-         height: height,
-       );
-
-  double? _width;
-  double? _height;
-  BoxConstraints _additionalConstraints;
-  EdgeInsetsGeometry? _padding;
-  TextDirection? _textDirection;
-  Color? _color;
-  EcBackdropSizeBehavior _sizeBehavior;
+  BoxConstraints _additionalConstraints = BoxConstraints.tightFor(
+    width: _width,
+    height: _height,
+  );
 
   EdgeInsets? _resolvedPaddingCache;
   Paint? _bgPaint;

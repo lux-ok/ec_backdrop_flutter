@@ -1,8 +1,8 @@
 // ec_aurora_backdrop.dart
 
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:ec_sim_dart/ec_sim_dart.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
@@ -35,23 +35,23 @@ class const EcAuroraBackdrop({
 
   /// Color palette for the drifting glow orbs. If empty, nothing is painted.
   final List<Color> colors = const [
-    Color(0xFF38BDF8),
-    Color(0xFFA855F7),
-    Color(0xFFF472B6),
+    Color(EcSimAuroraDefaults.color0),
+    Color(EcSimAuroraDefaults.color1),
+    Color(EcSimAuroraDefaults.color2),
   ],
 
   /// Global opacity multiplier applied to every orb color. Must be in
   /// `[0.0, 1.0]`. Defaults to `0.35`.
-  @override final double opacity = 0.35,
+  @override final double opacity = EcSimAuroraDefaults.opacity,
 
   /// Orbital drift speed multiplier. Must be `>= 0.0`. Set to `0.0` for a
   /// static ambient glow with no active [Ticker]. Defaults to `0.6`.
-  final double speed = 0.6,
+  final double speed = EcSimAuroraDefaults.speed,
 
   /// Soft feather radius controlling the radial-gradient falloff around each
   /// orb. Must be `>= 0.0`. Set to `0.0` for crisp solid discs.
   /// Defaults to `56.0`.
-  final double blurSigma = 56.0,
+  final double blurSigma = EcSimAuroraDefaults.blurSigma,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -86,7 +86,8 @@ class const EcAuroraBackdrop({
 
 class _EcAuroraBackdropState extends State<EcAuroraBackdrop>
     with TickerProviderStateMixin, EcBackdropTickerMixin {
-  final ValueNotifier<double> _time = ValueNotifier<double>(0.0);
+  final EcBackdropRepaintNotifier _repaint = EcBackdropRepaintNotifier();
+  final EcSimAurora _sim = EcSimAurora();
 
   @override
   EcBackdropController? get backdropController => widget.controller;
@@ -108,12 +109,14 @@ class _EcAuroraBackdropState extends State<EcAuroraBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _time.value += dt * widget.speed;
+    _sim.step(dt, speed: widget.speed);
+    _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
-    _time.value = 0.0;
+    _sim.reset();
+    _repaint.notify();
   }
 
   @override
@@ -137,7 +140,7 @@ class _EcAuroraBackdropState extends State<EcAuroraBackdrop>
   @override
   void dispose() {
     disposeBackdropPlayback();
-    _time.dispose();
+    _repaint.dispose();
     super.dispose();
   }
 
@@ -147,7 +150,8 @@ class _EcAuroraBackdropState extends State<EcAuroraBackdrop>
       child: ClipRect(
         child: CustomPaint(
           painter: _EcAuroraPainter(
-            time: _time,
+            repaint: _repaint,
+            sim: _sim,
             colors: widget.colors,
             opacity: widget.opacity,
             blurSigma: widget.blurSigma,
@@ -158,25 +162,16 @@ class _EcAuroraBackdropState extends State<EcAuroraBackdrop>
   );
 }
 
-class _EcAuroraPainter extends CustomPainter {
-  _EcAuroraPainter({
-    required this.time,
-    required this.colors,
-    required this.opacity,
-    required this.blurSigma,
-  }) : super(repaint: time) {
-    _solidColors = List<Color>.generate(
-      colors.length,
-      (i) =>
-          colors[i].withValues(alpha: (colors[i].a * opacity).clamp(0.0, 1.0)),
-      growable: false,
-    );
+class _EcAuroraPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimAurora sim,
+  required final List<Color> colors,
+  required final double opacity,
+  required final double blurSigma,
+}) extends CustomPainter {
+  this : super(repaint: repaint) {
+    _solidColors = ecScaleColorsOpacity(colors, opacity);
   }
-
-  final ValueNotifier<double> time;
-  final List<Color> colors;
-  final double opacity;
-  final double blurSigma;
 
   late final List<Color> _solidColors;
   final Paint _paint = Paint()..isAntiAlias = true;
@@ -187,25 +182,20 @@ class _EcAuroraPainter extends CustomPainter {
   void _ensureShaders(Size size, double orbRadius) {
     if (_cachedSize == size && _shaders != null) return;
     _cachedSize = size;
-    final glowRadius = orbRadius + blurSigma * 2.2;
+    final glowRadius = EcSimAurora.glowRadiusFor(orbRadius, blurSigma);
     _cachedGlowRadius = glowRadius;
-    final edgeStop = (orbRadius / glowRadius).clamp(0.05, 0.98);
-    final coreStop = ((orbRadius - blurSigma * 0.8) / glowRadius).clamp(
-      0.0,
-      edgeStop,
-    );
-    final featherStop = edgeStop + (1.0 - edgeStop) * 0.48;
-    final stops = <double>[0.0, coreStop, edgeStop, featherStop, 1.0];
+    final stops = EcSimAurora.gradientStops(orbRadius, blurSigma);
+    const mult = EcSimAuroraDefaults.gradientAlphaMultipliers;
 
     _shaders = List<ui.Shader>.generate(colors.length, (i) {
       final base = _solidColors[i];
       final a = base.a;
       return ui.Gradient.radial(Offset.zero, glowRadius, [
         base,
-        base.withValues(alpha: (a * 0.88).clamp(0.0, 1.0)),
-        base.withValues(alpha: (a * 0.45).clamp(0.0, 1.0)),
-        base.withValues(alpha: (a * 0.12).clamp(0.0, 1.0)),
-        base.withValues(alpha: 0.0),
+        base.withValues(alpha: (a * mult[1]).clamp(0.0, 1.0)),
+        base.withValues(alpha: (a * mult[2]).clamp(0.0, 1.0)),
+        base.withValues(alpha: (a * mult[3]).clamp(0.0, 1.0)),
+        base.withValues(alpha: mult[4]),
       ], stops);
     }, growable: false);
   }
@@ -214,11 +204,15 @@ class _EcAuroraPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || colors.isEmpty || opacity == 0.0) return;
 
-    final minSide = math.min(size.width, size.height);
-    final orbRadius = minSide * 0.42;
-    final t = time.value;
-    final count = colors.length;
-    final phaseStep = (2.0 * math.pi) / count;
+    sim.computeFrame(
+      width: size.width,
+      height: size.height,
+      count: colors.length,
+    );
+    final orbRadius = sim.orbRadius;
+    final count = sim.orbCount;
+    final orbX = sim.orbX;
+    final orbY = sim.orbY;
 
     if (blurSigma > 0.0) {
       _ensureShaders(size, orbRadius);
@@ -228,12 +222,8 @@ class _EcAuroraPainter extends CustomPainter {
     var prevX = 0.0;
     var prevY = 0.0;
     for (var i = 0; i < count; i++) {
-      final phase = i * phaseStep;
-      final cx =
-          size.width * (0.5 + 0.32 * math.cos(t * (0.7 + i * 0.17) + phase));
-      final cy =
-          size.height *
-          (0.5 + 0.30 * math.sin(t * (0.55 + i * 0.13) + phase * 1.3));
+      final cx = orbX[i];
+      final cy = orbY[i];
       canvas.translate(cx - prevX, cy - prevY);
       prevX = cx;
       prevY = cy;
@@ -253,7 +243,8 @@ class _EcAuroraPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_EcAuroraPainter oldDelegate) =>
-      oldDelegate.time != time ||
+      oldDelegate.repaint != repaint ||
+      oldDelegate.sim != sim ||
       oldDelegate.colors != colors ||
       oldDelegate.opacity != opacity ||
       oldDelegate.blurSigma != blurSigma;

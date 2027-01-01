@@ -2,7 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_ec_backdrop/flutter_ec_backdrop.dart';
+import 'package:ec_backdrop_flutter/ec_backdrop_flutter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _wrap(Widget child, {double width = 360, double height = 240}) =>

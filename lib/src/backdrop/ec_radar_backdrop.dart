@@ -1,9 +1,9 @@
 // ec_radar_backdrop.dart
 
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:ec_sim_dart/ec_sim_dart.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
@@ -36,34 +36,34 @@ class const EcRadarBackdrop({
   super.key,
 
   /// Primary radar phosphor tint color. Defaults to emerald green.
-  final Color color = const Color(0xFF34D399),
+  final Color color = const Color(EcSimRadarDefaults.color),
 
   /// Number of concentric range rings. Must be positive. Defaults to `4`.
-  final int ringCount = 4,
+  final int ringCount = EcSimRadarDefaults.ringCount,
 
   /// Number of radar target blips inside the sweep radius. Must be `>= 0`.
   /// Defaults to `12`.
-  final int blipCount = 12,
+  final int blipCount = EcSimRadarDefaults.blipCount,
 
   /// Angular width of the trailing sweep wedge in radians. Must be in
   /// `(0.0, 2 * pi)`. Defaults to `0.85`.
-  final double sweepAngle = 0.85,
+  final double sweepAngle = EcSimRadarDefaults.sweepAngle,
 
   /// Sweep rotation speed in radians per second. Set to `0.0` for a static
   /// radar with no active [Ticker]. Defaults to `1.1`.
-  final double speed = 1.1,
+  final double speed = EcSimRadarDefaults.speed,
 
   /// Whether to draw subtle horizontal and vertical reticle crosshairs.
   /// Defaults to `true`.
-  final bool showCrosshair = true,
+  final bool showCrosshair = EcSimRadarDefaults.showCrosshair,
 
   /// Deterministic random seed for blip placement. Defaults to `127`.
-  final int seed = 127,
+  final int seed = EcSimRadarDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimRadarDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -103,25 +103,8 @@ class const EcRadarBackdrop({
 
 class _EcRadarBackdropState extends State<EcRadarBackdrop>
     with TickerProviderStateMixin, EcBackdropTickerMixin {
-  final ValueNotifier<double> _angle = ValueNotifier<double>(0.0);
-  late Float64List _blipUnitX;
-  late Float64List _blipUnitY;
-  late Float64List _blipAngle;
-
-  void _generateBlips() {
-    final n = widget.blipCount;
-    _blipUnitX = Float64List(n);
-    _blipUnitY = Float64List(n);
-    _blipAngle = Float64List(n);
-    final rng = math.Random(widget.seed);
-    for (var i = 0; i < n; i++) {
-      final r = 0.16 + math.sqrt(rng.nextDouble()) * 0.78;
-      final a = rng.nextDouble() * math.pi * 2.0;
-      _blipAngle[i] = a;
-      _blipUnitX[i] = r * math.cos(a);
-      _blipUnitY[i] = r * math.sin(a);
-    }
-  }
+  final EcBackdropRepaintNotifier _repaint = EcBackdropRepaintNotifier();
+  late EcSimRadar _sim;
 
   @override
   EcBackdropController? get backdropController => widget.controller;
@@ -143,18 +126,20 @@ class _EcRadarBackdropState extends State<EcRadarBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _angle.value = (_angle.value + dt * widget.speed) % (math.pi * 2.0);
+    _sim.step(dt, speed: widget.speed);
+    _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
-    _angle.value = 0.0;
+    _sim.reset();
+    _repaint.notify();
   }
 
   @override
   void initState() {
     super.initState();
-    _generateBlips();
+    _sim = EcSimRadar(blipCount: widget.blipCount, seed: widget.seed);
     initBackdropPlayback();
   }
 
@@ -163,7 +148,8 @@ class _EcRadarBackdropState extends State<EcRadarBackdrop>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.blipCount != widget.blipCount ||
         oldWidget.seed != widget.seed) {
-      _generateBlips();
+      _sim.reallocate(blipCount: widget.blipCount, seed: widget.seed);
+      _repaint.notify();
     }
     updateBackdropPlayback(
       oldController: oldWidget.controller,
@@ -177,7 +163,7 @@ class _EcRadarBackdropState extends State<EcRadarBackdrop>
   @override
   void dispose() {
     disposeBackdropPlayback();
-    _angle.dispose();
+    _repaint.dispose();
     super.dispose();
   }
 
@@ -187,14 +173,14 @@ class _EcRadarBackdropState extends State<EcRadarBackdrop>
       child: ClipRect(
         child: CustomPaint(
           painter: _EcRadarPainter(
-            angle: _angle,
+            repaint: _repaint,
+            sim: _sim,
             color: ecScaleColorOpacity(widget.color, widget.opacity),
             ringCount: widget.ringCount,
-            blipUnitX: _blipUnitX,
-            blipUnitY: _blipUnitY,
-            blipAngle: _blipAngle,
+            blipCount: widget.blipCount,
             sweepAngle: widget.sweepAngle,
             showCrosshair: widget.showCrosshair,
+            seed: widget.seed,
           ),
         ),
       ),
@@ -202,17 +188,17 @@ class _EcRadarBackdropState extends State<EcRadarBackdrop>
   );
 }
 
-class _EcRadarPainter extends CustomPainter {
-  _EcRadarPainter({
-    required this.angle,
-    required this.color,
-    required this.ringCount,
-    required this.blipUnitX,
-    required this.blipUnitY,
-    required this.blipAngle,
-    required this.sweepAngle,
-    required this.showCrosshair,
-  }) : super(repaint: angle) {
+class _EcRadarPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimRadar sim,
+  required final Color color,
+  required final int ringCount,
+  required final int blipCount,
+  required final double sweepAngle,
+  required final bool showCrosshair,
+  required final int seed,
+}) extends CustomPainter {
+  this : super(repaint: repaint) {
     final baseAlpha = color.a;
     _ringColor = color.withValues(alpha: (baseAlpha * 0.24).clamp(0.0, 1.0));
     _crosshairColor = color.withValues(
@@ -231,15 +217,6 @@ class _EcRadarPainter extends CustomPainter {
       sweepAngle,
     );
   }
-
-  final ValueNotifier<double> angle;
-  final Color color;
-  final int ringCount;
-  final Float64List blipUnitX;
-  final Float64List blipUnitY;
-  final Float64List blipAngle;
-  final double sweepAngle;
-  final bool showCrosshair;
 
   late final Color _ringColor;
   late final Color _crosshairColor;
@@ -260,16 +237,14 @@ class _EcRadarPainter extends CustomPainter {
   final Path _ringsPath = Path();
   final Path _crosshairPath = Path();
   Rect _localArcRect = Rect.zero;
-  double _cachedMaxR = 0.0;
 
   void _ensureGeometry(Size size) {
     if (_cachedSize == size) return;
     _cachedSize = size;
-    final cx = size.width * 0.5;
-    final cy = size.height * 0.5;
+    final cx = sim.centerX;
+    final cy = sim.centerY;
     final center = Offset(cx, cy);
-    final maxR = math.min(size.width, size.height) * 0.46;
-    _cachedMaxR = maxR;
+    final maxR = sim.maxRadius;
     _localArcRect = Rect.fromCircle(center: Offset.zero, radius: maxR);
 
     _ringsPath.reset();
@@ -292,12 +267,11 @@ class _EcRadarPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
+    sim.computeFrame(width: size.width, height: size.height);
     _ensureGeometry(size);
 
-    final cx = size.width * 0.5;
-    final cy = size.height * 0.5;
-    final maxR = _cachedMaxR;
-    final beam = angle.value;
+    final cx = sim.centerX;
+    final cy = sim.centerY;
     final baseAlpha = color.a;
 
     // Concentric range rings (batched single draw call).
@@ -313,7 +287,7 @@ class _EcRadarPainter extends CustomPainter {
     }
 
     // Trailing phosphor sweep wedge reusing cached origin-centered shader.
-    final startAngle = beam - sweepAngle;
+    final startAngle = sim.angle - sweepAngle;
     canvas.save();
     canvas.translate(cx, cy);
     canvas.rotate(startAngle);
@@ -326,28 +300,28 @@ class _EcRadarPainter extends CustomPainter {
       ..strokeWidth = 1.5;
     canvas.drawLine(
       Offset(cx, cy),
-      Offset(cx + math.cos(beam) * maxR, cy + math.sin(beam) * maxR),
+      Offset(sim.beamEndX, sim.beamEndY),
       _linePaint,
     );
 
     // Phosphor blips: bright immediately after beam passes, then fade smoothly.
-    const twoPi = math.pi * 2.0;
-    for (var i = 0; i < blipUnitX.length; i++) {
-      var delta = (beam - blipAngle[i]) % twoPi;
-      if (delta < 0.0) delta += twoPi;
-      final persistence = (1.0 - delta / (twoPi * 0.72)).clamp(0.0, 1.0);
-      if (persistence <= 0.02) continue;
-
-      final glow = persistence * persistence;
-      final pos = Offset(cx + blipUnitX[i] * maxR, cy + blipUnitY[i] * maxR);
+    final n = sim.blipCount;
+    final bx = sim.blipX;
+    final by = sim.blipY;
+    final glow = sim.blipGlow;
+    final haloRadius = sim.blipHaloRadius;
+    for (var i = 0; i < n; i++) {
+      final g = glow[i];
+      if (g <= 0.0) continue;
+      final pos = Offset(bx[i], by[i]);
 
       _fillPaint.color = color.withValues(
-        alpha: (baseAlpha * glow * 0.28).clamp(0.0, 1.0),
+        alpha: (baseAlpha * g * 0.28).clamp(0.0, 1.0),
       );
-      canvas.drawCircle(pos, 7.5 * (0.6 + 0.4 * glow), _fillPaint);
+      canvas.drawCircle(pos, haloRadius[i], _fillPaint);
 
       _fillPaint.color = color.withValues(
-        alpha: (baseAlpha * glow).clamp(0.0, 1.0),
+        alpha: (baseAlpha * g).clamp(0.0, 1.0),
       );
       canvas.drawCircle(pos, 2.6, _fillPaint);
     }
@@ -355,12 +329,12 @@ class _EcRadarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_EcRadarPainter oldDelegate) =>
-      oldDelegate.angle != angle ||
+      oldDelegate.repaint != repaint ||
+      oldDelegate.sim != sim ||
       oldDelegate.color != color ||
       oldDelegate.ringCount != ringCount ||
-      oldDelegate.blipUnitX != blipUnitX ||
-      oldDelegate.blipUnitY != blipUnitY ||
-      oldDelegate.blipAngle != blipAngle ||
+      oldDelegate.blipCount != blipCount ||
       oldDelegate.sweepAngle != sweepAngle ||
-      oldDelegate.showCrosshair != showCrosshair;
+      oldDelegate.showCrosshair != showCrosshair ||
+      oldDelegate.seed != seed;
 }

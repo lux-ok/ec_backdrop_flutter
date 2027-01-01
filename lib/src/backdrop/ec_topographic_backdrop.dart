@@ -1,8 +1,6 @@
 // ec_topographic_backdrop.dart
 
-import 'dart:math' as math;
-import 'dart:typed_data';
-
+import 'package:ec_sim_dart/ec_sim_dart.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
@@ -36,39 +34,39 @@ class const EcTopographicBackdrop({
   super.key,
 
   /// Color of standard elevation contour lines.
-  final Color color = const Color(0x6694A3B8),
+  final Color color = const Color(EcSimTopographicDefaults.color),
 
   /// Accent color of major index contours (every 3rd elevation band).
-  final Color indexColor = const Color(0x9938BDF8),
+  final Color indexColor = const Color(EcSimTopographicDefaults.indexColor),
 
   /// Number of elevation contour bands between `0.15` and `0.85`. Must be
   /// positive. Defaults to `7`.
-  final int levelCount = 7,
+  final int levelCount = EcSimTopographicDefaults.levelCount,
 
   /// Marching Squares sampling cell size in logical pixels. Smaller values
   /// produce smoother curves at higher CPU cost. Must be `>= 8.0`.
   /// Defaults to `18.0`.
-  final double resolution = 18.0,
+  final double resolution = EcSimTopographicDefaults.resolution,
 
   /// Spatial frequency of the 2D elevation noise field. Must be positive.
   /// Defaults to `0.0045`.
-  final double noiseScale = 0.0045,
+  final double noiseScale = EcSimTopographicDefaults.noiseScale,
 
   /// Base stroke width of minor contour lines in logical pixels. Must be
   /// positive. Defaults to `1.0`.
-  final double strokeWidth = 1.0,
+  final double strokeWidth = EcSimTopographicDefaults.strokeWidth,
 
   /// Drift speed multiplier of the elevation field. Set to `0.0` for static
   /// contours with no active [Ticker]. Defaults to `0.35`.
-  final double speed = 0.35,
+  final double speed = EcSimTopographicDefaults.speed,
 
   /// Deterministic random seed for the elevation field offset. Defaults to `97`.
-  final int seed = 97,
+  final int seed = EcSimTopographicDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimTopographicDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -106,7 +104,8 @@ class const EcTopographicBackdrop({
 
 class _EcTopographicBackdropState extends State<EcTopographicBackdrop>
     with TickerProviderStateMixin, EcBackdropTickerMixin {
-  final ValueNotifier<double> _time = ValueNotifier<double>(0.0);
+  final EcBackdropRepaintNotifier _repaint = EcBackdropRepaintNotifier();
+  final EcSimTopographic _sim = EcSimTopographic();
 
   @override
   EcBackdropController? get backdropController => widget.controller;
@@ -128,12 +127,14 @@ class _EcTopographicBackdropState extends State<EcTopographicBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _time.value += dt * widget.speed;
+    _sim.step(dt, speed: widget.speed);
+    _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
-    _time.value = 0.0;
+    _sim.reset();
+    _repaint.notify();
   }
 
   @override
@@ -157,7 +158,7 @@ class _EcTopographicBackdropState extends State<EcTopographicBackdrop>
   @override
   void dispose() {
     disposeBackdropPlayback();
-    _time.dispose();
+    _repaint.dispose();
     super.dispose();
   }
 
@@ -167,7 +168,8 @@ class _EcTopographicBackdropState extends State<EcTopographicBackdrop>
       child: ClipRect(
         child: CustomPaint(
           painter: _EcTopographicPainter(
-            time: _time,
+            repaint: _repaint,
+            sim: _sim,
             color: ecScaleColorOpacity(widget.color, widget.opacity),
             indexColor: ecScaleColorOpacity(widget.indexColor, widget.opacity),
             levelCount: widget.levelCount,
@@ -182,30 +184,19 @@ class _EcTopographicBackdropState extends State<EcTopographicBackdrop>
   );
 }
 
-class _EcTopographicPainter extends CustomPainter {
-  _EcTopographicPainter({
-    required this.time,
-    required this.color,
-    required this.indexColor,
-    required this.levelCount,
-    required this.resolution,
-    required this.noiseScale,
-    required this.strokeWidth,
-    required this.seed,
-  }) : super(repaint: time);
+class _EcTopographicPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimTopographic sim,
+  required final Color color,
+  required final Color indexColor,
+  required final int levelCount,
+  required final double resolution,
+  required final double noiseScale,
+  required final double strokeWidth,
+  required final int seed,
+}) extends CustomPainter {
+  this : super(repaint: repaint);
 
-  final ValueNotifier<double> time;
-  final Color color;
-  final Color indexColor;
-  final int levelCount;
-  final double resolution;
-  final double noiseScale;
-  final double strokeWidth;
-  final int seed;
-
-  Float32List _field = Float32List(0);
-  final Float64List _ex = Float64List(4);
-  final Float64List _ey = Float64List(4);
   final Path _minorPath = Path();
   final Path _indexPath = Path();
   final Paint _paint = Paint()
@@ -213,122 +204,35 @@ class _EcTopographicPainter extends CustomPainter {
     ..strokeCap = .round
     ..isAntiAlias = true;
 
-  static double _hash2D(int ix, int iy) {
-    var n = ix * 374761393 + iy * 668265263;
-    n = (n ^ (n >> 13)) * 1274126177;
-    return ((n ^ (n >> 16)) & 0x7FFFFFFF) / 2147483647.0;
-  }
-
-  static double _noise2D(double x, double y) {
-    final ix = x.floor();
-    final iy = y.floor();
-    final fx = x - ix;
-    final fy = y - iy;
-    final u = fx * fx * fx * (fx * (fx * 6.0 - 15.0) + 10.0);
-    final v = fy * fy * fy * (fy * (fy * 6.0 - 15.0) + 10.0);
-    final a = _hash2D(ix, iy);
-    final b = _hash2D(ix + 1, iy);
-    final c = _hash2D(ix, iy + 1);
-    final d = _hash2D(ix + 1, iy + 1);
-    final ab = a + (b - a) * u;
-    final cd = c + (d - c) * u;
-    return ab + (cd - ab) * v;
-  }
-
-  static double _interp(double a, double b, double va, double vb, double thr) {
-    final d = vb - va;
-    if (d.abs() < 1e-6) return (a + b) * 0.5;
-    return a + (b - a) * ((thr - va) / d).clamp(0.0, 1.0);
-  }
-
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
 
-    final cols = math.max(4, (size.width / resolution).ceil());
-    final rows = math.max(4, (size.height / resolution).ceil());
-    final stepX = size.width / cols;
-    final stepY = size.height / rows;
-    final stride = cols + 1;
-    final total = stride * (rows + 1);
-    if (_field.length < total) {
-      _field = Float32List(total);
-    }
-
-    final t = time.value;
-    final ox = (seed & 0xFF) * 0.37 + t * 0.22;
-    final oy = ((seed >> 8) & 0xFF) * 0.41 + t * 0.16;
-
-    // Two-octave fBm height field for organic ridges and valleys.
-    var idx = 0;
-    for (var r = 0; r <= rows; r++) {
-      final ny = r * stepY * noiseScale + oy;
-      for (var c = 0; c <= cols; c++) {
-        final nx = c * stepX * noiseScale + ox;
-        final n1 = _noise2D(nx, ny);
-        final n2 = _noise2D(nx * 2.1 + 11.3 - t * 0.14, ny * 2.1 + 7.9);
-        _field[idx++] = n1 * 0.68 + n2 * 0.32;
-      }
-    }
+    sim.computeFrame(
+      width: size.width,
+      height: size.height,
+      levelCount: levelCount,
+      resolution: resolution,
+      noiseScale: noiseScale,
+      seed: seed,
+    );
 
     _minorPath.reset();
+    final minorSegs = sim.minorSegments;
+    final minorCount = sim.minorFloatCount;
+    for (var i = 0; i < minorCount; i += 4) {
+      _minorPath
+        ..moveTo(minorSegs[i], minorSegs[i + 1])
+        ..lineTo(minorSegs[i + 2], minorSegs[i + 3]);
+    }
+
     _indexPath.reset();
-
-    for (var l = 0; l < levelCount; l++) {
-      final thr = 0.16 + (0.68 * (l + 0.5)) / levelCount;
-      final targetPath = (l % 3 == 1) ? _indexPath : _minorPath;
-
-      for (var r = 0; r < rows; r++) {
-        final y0 = r * stepY;
-        final y1 = y0 + stepY;
-        final row0 = r * stride;
-        final row1 = row0 + stride;
-
-        for (var c = 0; c < cols; c++) {
-          final v00 = _field[row0 + c];
-          final v10 = _field[row0 + c + 1];
-          final v11 = _field[row1 + c + 1];
-          final v01 = _field[row1 + c];
-
-          final b0 = v00 >= thr;
-          final b1 = v10 >= thr;
-          final b2 = v11 >= thr;
-          final b3 = v01 >= thr;
-          if (b0 == b1 && b1 == b2 && b2 == b3) continue;
-
-          final x0 = c * stepX;
-          final x1 = x0 + stepX;
-          var eCount = 0;
-
-          if (b0 != b1) {
-            _ex[eCount] = _interp(x0, x1, v00, v10, thr);
-            _ey[eCount++] = y0;
-          }
-          if (b1 != b2) {
-            _ex[eCount] = x1;
-            _ey[eCount++] = _interp(y0, y1, v10, v11, thr);
-          }
-          if (b2 != b3) {
-            _ex[eCount] = _interp(x1, x0, v11, v01, thr);
-            _ey[eCount++] = y1;
-          }
-          if (b3 != b0) {
-            _ex[eCount] = x0;
-            _ey[eCount++] = _interp(y1, y0, v01, v00, thr);
-          }
-
-          if (eCount >= 2) {
-            targetPath
-              ..moveTo(_ex[0], _ey[0])
-              ..lineTo(_ex[1], _ey[1]);
-          }
-          if (eCount == 4) {
-            targetPath
-              ..moveTo(_ex[2], _ey[2])
-              ..lineTo(_ex[3], _ey[3]);
-          }
-        }
-      }
+    final indexSegs = sim.indexSegments;
+    final indexCount = sim.indexFloatCount;
+    for (var i = 0; i < indexCount; i += 4) {
+      _indexPath
+        ..moveTo(indexSegs[i], indexSegs[i + 1])
+        ..lineTo(indexSegs[i + 2], indexSegs[i + 3]);
     }
 
     _paint
@@ -344,7 +248,8 @@ class _EcTopographicPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_EcTopographicPainter oldDelegate) =>
-      oldDelegate.time != time ||
+      oldDelegate.repaint != repaint ||
+      oldDelegate.sim != sim ||
       oldDelegate.color != color ||
       oldDelegate.indexColor != indexColor ||
       oldDelegate.levelCount != levelCount ||

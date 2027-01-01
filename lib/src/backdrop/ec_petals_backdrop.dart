@@ -1,24 +1,12 @@
 // ec_petals_backdrop.dart
 
-import 'dart:math' as math;
-import 'dart:typed_data';
-
+import 'package:ec_sim_dart/ec_sim_dart.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
-/// Built-in petal / leaf shapes rendered by [EcPetalsBackdrop].
-enum EcPetalShape {
-  /// Soft notched sakura cherry-blossom petal.
-  sakura,
-
-  /// Tapered organic autumn leaf.
-  leaf,
-
-  /// Crisp geometric diamond confetti petal.
-  diamond,
-}
+export 'package:ec_sim_dart/ec_sim_dart.dart' show EcPetalShape;
 
 /// 3D tumbling falling petals / leaves backdrop with wind gusts.
 ///
@@ -47,41 +35,41 @@ class const EcPetalsBackdrop({
   super.key,
 
   /// Number of falling petals. Must be positive. Defaults to `42`.
-  final int petalCount = 42,
+  final int petalCount = EcSimPetalsDefaults.petalCount,
 
   /// Color palette assigned across petals. Built-in rendering batches all
   /// petals of the same color into one `canvas.drawPath` call per frame.
   /// If empty, nothing is painted.
   final List<Color> colors = const [
-    Color(0xE6FBCFE8),
-    Color(0xD9F9A8D4),
-    Color(0xCCF472B6),
+    Color(EcSimPetalsDefaults.color0),
+    Color(EcSimPetalsDefaults.color1),
+    Color(EcSimPetalsDefaults.color2),
   ],
 
   /// Petal silhouette shape. See [EcPetalShape]. Defaults to
   /// [EcPetalShape.sakura].
-  final EcPetalShape shape = .sakura,
+  final EcPetalShape shape = EcSimPetalsDefaults.shape,
 
   /// Base petal length in logical pixels before per-petal depth scaling.
   /// Must be positive. Defaults to `9.0`.
-  final double petalSize = 9.0,
+  final double petalSize = EcSimPetalsDefaults.petalSize,
 
   /// Fall and tumble speed multiplier. Set to `0.0` for static petals with no
   /// active [Ticker]. Defaults to `1.0`.
-  final double speed = 1.0,
+  final double speed = EcSimPetalsDefaults.speed,
 
   /// Horizontal wind strength (negative blows left, positive blows right).
   /// Defaults to `0.45`.
-  final double wind = 0.45,
+  final double wind = EcSimPetalsDefaults.wind,
 
   /// Deterministic random seed for initial layout, tumble phases, and colors.
   /// Defaults to `37`.
-  final int seed = 37,
+  final int seed = EcSimPetalsDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimPetalsDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -117,7 +105,8 @@ class const EcPetalsBackdrop({
 
 class _EcPetalsBackdropState extends State<EcPetalsBackdrop>
     with TickerProviderStateMixin, EcBackdropTickerMixin {
-  late final _PetalsSim _sim;
+  final EcBackdropRepaintNotifier _repaint = EcBackdropRepaintNotifier();
+  late final EcSimPetals _sim;
 
   @override
   EcBackdropController? get backdropController => widget.controller;
@@ -139,22 +128,24 @@ class _EcPetalsBackdropState extends State<EcPetalsBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _sim.step(dt: dt, speed: widget.speed, wind: widget.wind);
+    _sim.step(dt, speed: widget.speed, wind: widget.wind);
+    _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
-    _sim.reallocate(
+    _sim.reset(
       count: widget.petalCount,
       colorCount: widget.colors.length,
       seed: widget.seed,
     );
+    _repaint.notify();
   }
 
   @override
   void initState() {
     super.initState();
-    _sim = _PetalsSim(
+    _sim = EcSimPetals(
       count: widget.petalCount,
       colorCount: widget.colors.length,
       seed: widget.seed,
@@ -172,8 +163,10 @@ class _EcPetalsBackdropState extends State<EcPetalsBackdrop>
         colorCount: widget.colors.length,
         seed: widget.seed,
       );
+      _repaint.notify();
     } else if (oldWidget.colors.length != widget.colors.length) {
       _sim.reassignColors(widget.colors.length, widget.seed);
+      _repaint.notify();
     }
     updateBackdropPlayback(
       oldController: oldWidget.controller,
@@ -187,7 +180,7 @@ class _EcPetalsBackdropState extends State<EcPetalsBackdrop>
   @override
   void dispose() {
     disposeBackdropPlayback();
-    _sim.dispose();
+    _repaint.dispose();
     super.dispose();
   }
 
@@ -197,6 +190,7 @@ class _EcPetalsBackdropState extends State<EcPetalsBackdrop>
       child: ClipRect(
         child: CustomPaint(
           painter: _EcPetalsPainter(
+            repaint: _repaint,
             sim: _sim,
             colors: ecScaleColorsOpacity(widget.colors, widget.opacity),
             shape: widget.shape,
@@ -208,158 +202,14 @@ class _EcPetalsBackdropState extends State<EcPetalsBackdrop>
   );
 }
 
-class _PetalsSim extends ChangeNotifier {
-  _PetalsSim({required int count, required int colorCount, required int seed}) {
-    _initBuffers(count, colorCount, seed);
-  }
-
-  late int count;
-  late Float64List x;
-  late Float64List y;
-  late Float64List depth;
-  late Float64List yaw;
-  late Float64List yawSpeed;
-  late Float64List pitch;
-  late Float64List pitchSpeed;
-  late Float64List swayPhase;
-  late Uint16List colorIndex;
-
-  double _time = 0.0;
-  double _width = 0.0;
-  double _height = 0.0;
-  bool _initialized = false;
-
-  void _initBuffers(int n, int colorCount, int seed) {
-    count = n;
-    _time = 0.0;
-    x = Float64List(n);
-    y = Float64List(n);
-    depth = Float64List(n);
-    yaw = Float64List(n);
-    yawSpeed = Float64List(n);
-    pitch = Float64List(n);
-    pitchSpeed = Float64List(n);
-    swayPhase = Float64List(n);
-    colorIndex = Uint16List(n);
-
-    final rng = math.Random(seed);
-    for (var i = 0; i < n; i++) {
-      x[i] = rng.nextDouble();
-      y[i] = rng.nextDouble();
-      depth[i] = 0.4 + rng.nextDouble() * 0.6;
-      yaw[i] = rng.nextDouble() * math.pi * 2.0;
-      yawSpeed[i] =
-          (rng.nextBool() ? 1.0 : -1.0) * (0.8 + rng.nextDouble() * 1.4);
-      pitch[i] = rng.nextDouble() * math.pi * 2.0;
-      pitchSpeed[i] = 1.6 + rng.nextDouble() * 2.2;
-      swayPhase[i] = rng.nextDouble() * math.pi * 2.0;
-      colorIndex[i] = colorCount > 0 ? rng.nextInt(colorCount) : 0;
-    }
-
-    if (_width > 0.0 && _height > 0.0) {
-      for (var i = 0; i < n; i++) {
-        x[i] *= _width;
-        y[i] *= _height;
-      }
-      _initialized = true;
-    } else {
-      _initialized = false;
-    }
-  }
-
-  void reallocate({
-    required int count,
-    required int colorCount,
-    required int seed,
-  }) {
-    _initBuffers(count, colorCount, seed);
-    notifyListeners();
-  }
-
-  void reassignColors(int colorCount, int seed) {
-    final rng = math.Random(seed ^ 0x517CC1B7);
-    for (var i = 0; i < count; i++) {
-      colorIndex[i] = colorCount > 0 ? rng.nextInt(colorCount) : 0;
-    }
-    notifyListeners();
-  }
-
-  void ensureSize(Size size) {
-    if (size.isEmpty) return;
-    final w = size.width;
-    final h = size.height;
-    if (!_initialized) {
-      for (var i = 0; i < count; i++) {
-        x[i] *= w;
-        y[i] *= h;
-      }
-      _width = w;
-      _height = h;
-      _initialized = true;
-      return;
-    }
-    if (w == _width && h == _height) return;
-    final sx = w / _width;
-    final sy = h / _height;
-    for (var i = 0; i < count; i++) {
-      x[i] *= sx;
-      y[i] *= sy;
-    }
-    _width = w;
-    _height = h;
-  }
-
-  void step({required double dt, required double speed, required double wind}) {
-    if (!_initialized || _width <= 0.0 || _height <= 0.0) return;
-
-    _time += dt * speed;
-    final w = _width;
-    final h = _height;
-    // Gentle periodic wind gust modulation.
-    final gust = wind * (0.7 + 0.5 * math.sin(_time * 0.65));
-
-    for (var i = 0; i < count; i++) {
-      final d = depth[i];
-      final fall = (28.0 + 36.0 * d) * speed;
-      final flutter = math.sin(_time * 1.8 + swayPhase[i]) * 24.0 * d * speed;
-      final driftX = gust * 52.0 * d * speed + flutter;
-
-      var nx = x[i] + driftX * dt;
-      var ny = y[i] + fall * dt;
-
-      if (ny > h + 18.0) {
-        ny = -18.0;
-      } else if (ny < -18.0) {
-        ny = h + 18.0;
-      }
-      if (nx > w + 18.0) {
-        nx -= w + 36.0;
-      } else if (nx < -18.0) {
-        nx += w + 36.0;
-      }
-
-      x[i] = nx;
-      y[i] = ny;
-      yaw[i] += yawSpeed[i] * dt * speed;
-      pitch[i] += pitchSpeed[i] * dt * speed;
-    }
-
-    notifyListeners();
-  }
-}
-
-class _EcPetalsPainter extends CustomPainter {
-  _EcPetalsPainter({
-    required this.sim,
-    required this.colors,
-    required this.shape,
-    required this.petalSize,
-  }) : super(repaint: sim);
-
-  final _PetalsSim sim;
-  final List<Color> colors;
-  final EcPetalShape shape;
-  final double petalSize;
+class _EcPetalsPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimPetals sim,
+  required final List<Color> colors,
+  required final EcPetalShape shape,
+  required final double petalSize,
+}) extends CustomPainter {
+  this : super(repaint: repaint);
 
   final Path _path = Path();
   final Paint _paint = Paint()
@@ -369,14 +219,20 @@ class _EcPetalsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || colors.isEmpty) return;
-    sim.ensureSize(size);
+    sim.computeFrame(
+      width: size.width,
+      height: size.height,
+      petalSize: petalSize,
+    );
 
     final n = sim.count;
     final x = sim.x;
     final y = sim.y;
-    final depth = sim.depth;
-    final yaw = sim.yaw;
-    final pitch = sim.pitch;
+    final renderSize = sim.renderSize;
+    final basisFx = sim.basisFx;
+    final basisFy = sim.basisFy;
+    final basisRx = sim.basisRx;
+    final basisRy = sim.basisRy;
     final colorIndex = sim.colorIndex;
     final cLen = colors.length;
 
@@ -390,21 +246,11 @@ class _EcPetalsPainter extends CustomPainter {
 
         final px = x[i];
         final py = y[i];
-        final s = petalSize * (0.55 + 0.65 * depth[i]);
-        final cy = math.cos(yaw[i]);
-        final sy = math.sin(yaw[i]);
-        // 3D pitch foreshortening along the petal's width axis (clamped so it
-        // never collapses to a zero-width degenerate sliver).
-        final tilt = math.cos(pitch[i]);
-        final widthScale = tilt >= 0.0
-            ? (0.18 + 0.82 * tilt)
-            : (-0.18 + 0.82 * tilt);
-
-        // Local +X = (cy, sy), local +Y (foreshortened) = (-sy * widthScale, cy * widthScale)
-        final fx = cy;
-        final fy = sy;
-        final rx = -sy * widthScale;
-        final ry = cy * widthScale;
+        final s = renderSize[i];
+        final fx = basisFx[i];
+        final fy = basisFy[i];
+        final rx = basisRx[i];
+        final ry = basisRy[i];
 
         switch (shape) {
           case .sakura:
@@ -512,6 +358,7 @@ class _EcPetalsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_EcPetalsPainter oldDelegate) =>
+      oldDelegate.repaint != repaint ||
       oldDelegate.sim != sim ||
       oldDelegate.colors != colors ||
       oldDelegate.shape != shape ||

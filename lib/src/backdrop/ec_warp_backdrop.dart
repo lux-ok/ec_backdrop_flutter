@@ -1,8 +1,6 @@
 // ec_warp_backdrop.dart
 
-import 'dart:math' as math;
-import 'dart:typed_data';
-
+import 'package:ec_sim_dart/ec_sim_dart.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
@@ -34,35 +32,35 @@ class const EcWarpBackdrop({
   super.key,
 
   /// Number of 3D warp stars. Must be positive. Defaults to `110`.
-  final int starCount = 110,
+  final int starCount = EcSimWarpDefaults.starCount,
 
   /// Color palette assigned across star streaks. If empty, nothing is painted.
   final List<Color> colors = const [
-    Color(0xE6FFFFFF),
-    Color(0xCC93C5FD),
-    Color(0xB3C4B5FD),
+    Color(EcSimWarpDefaults.color0),
+    Color(EcSimWarpDefaults.color1),
+    Color(EcSimWarpDefaults.color2),
   ],
 
   /// Forward travel speed multiplier. Set to `0.0` for frozen streaks with no
   /// active [Ticker]. Defaults to `1.0`.
-  final double speed = 1.0,
+  final double speed = EcSimWarpDefaults.speed,
 
   /// Multiplier controlling the radial tail length of each star streak.
   /// Must be positive. Defaults to `1.0`.
-  final double streakLength = 1.0,
+  final double streakLength = EcSimWarpDefaults.streakLength,
 
   /// Stroke width of star streaks in logical pixels. Must be positive.
   /// Defaults to `1.5`.
-  final double strokeWidth = 1.5,
+  final double strokeWidth = EcSimWarpDefaults.strokeWidth,
 
   /// Deterministic random seed for 3D star coordinates and color assignment.
   /// Defaults to `131`.
-  final int seed = 131,
+  final int seed = EcSimWarpDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimWarpDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -99,7 +97,8 @@ class const EcWarpBackdrop({
 
 class _EcWarpBackdropState extends State<EcWarpBackdrop>
     with TickerProviderStateMixin, EcBackdropTickerMixin {
-  late final _WarpSim _sim;
+  final EcBackdropRepaintNotifier _repaint = EcBackdropRepaintNotifier();
+  late final EcSimWarp _sim;
 
   @override
   EcBackdropController? get backdropController => widget.controller;
@@ -121,22 +120,24 @@ class _EcWarpBackdropState extends State<EcWarpBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _sim.step(dt: dt, speed: widget.speed);
+    _sim.step(dt, speed: widget.speed);
+    _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
-    _sim.reallocate(
+    _sim.reset(
       count: widget.starCount,
       colorCount: widget.colors.length,
       seed: widget.seed,
     );
+    _repaint.notify();
   }
 
   @override
   void initState() {
     super.initState();
-    _sim = _WarpSim(
+    _sim = EcSimWarp(
       count: widget.starCount,
       colorCount: widget.colors.length,
       seed: widget.seed,
@@ -154,8 +155,10 @@ class _EcWarpBackdropState extends State<EcWarpBackdrop>
         colorCount: widget.colors.length,
         seed: widget.seed,
       );
+      _repaint.notify();
     } else if (oldWidget.colors.length != widget.colors.length) {
       _sim.reassignColors(widget.colors.length, widget.seed);
+      _repaint.notify();
     }
     updateBackdropPlayback(
       oldController: oldWidget.controller,
@@ -169,7 +172,7 @@ class _EcWarpBackdropState extends State<EcWarpBackdrop>
   @override
   void dispose() {
     disposeBackdropPlayback();
-    _sim.dispose();
+    _repaint.dispose();
     super.dispose();
   }
 
@@ -179,6 +182,7 @@ class _EcWarpBackdropState extends State<EcWarpBackdrop>
       child: ClipRect(
         child: CustomPaint(
           painter: _EcWarpPainter(
+            repaint: _repaint,
             sim: _sim,
             colors: ecScaleColorsOpacity(widget.colors, widget.opacity),
             streakLength: widget.streakLength,
@@ -190,87 +194,14 @@ class _EcWarpBackdropState extends State<EcWarpBackdrop>
   );
 }
 
-class _WarpSim extends ChangeNotifier {
-  _WarpSim({required int count, required int colorCount, required int seed}) {
-    _initBuffers(count, colorCount, seed);
-  }
-
-  late int count;
-  late math.Random _rng;
-  late Float64List x;
-  late Float64List y;
-  late Float64List z;
-  late Uint16List colorIndex;
-
-  void _initBuffers(int n, int colorCount, int seed) {
-    count = n;
-    _rng = math.Random(seed);
-    x = Float64List(n);
-    y = Float64List(n);
-    z = Float64List(n);
-    colorIndex = Uint16List(n);
-
-    for (var i = 0; i < n; i++) {
-      _respawn(i, randomZ: true);
-      colorIndex[i] = colorCount > 0 ? _rng.nextInt(colorCount) : 0;
-    }
-  }
-
-  void _respawn(int i, {required bool randomZ}) {
-    // Avoid dead center so stars always streak radially outward.
-    var sx = _rng.nextDouble() * 2.0 - 1.0;
-    var sy = _rng.nextDouble() * 2.0 - 1.0;
-    if (sx.abs() < 0.05 && sy.abs() < 0.05) {
-      sx = sx >= 0.0 ? 0.08 : -0.08;
-    }
-    x[i] = sx;
-    y[i] = sy;
-    z[i] = randomZ ? (0.08 + _rng.nextDouble() * 0.92) : 1.0;
-  }
-
-  void reallocate({
-    required int count,
-    required int colorCount,
-    required int seed,
-  }) {
-    _initBuffers(count, colorCount, seed);
-    notifyListeners();
-  }
-
-  void reassignColors(int colorCount, int seed) {
-    final rng = math.Random(seed ^ 0x27D4EB2D);
-    for (var i = 0; i < count; i++) {
-      colorIndex[i] = colorCount > 0 ? rng.nextInt(colorCount) : 0;
-    }
-    notifyListeners();
-  }
-
-  void step({required double dt, required double speed}) {
-    final dz = dt * 0.55 * speed;
-    for (var i = 0; i < count; i++) {
-      final nz = z[i] - dz;
-      if (nz <= 0.04) {
-        _respawn(i, randomZ: false);
-      } else {
-        z[i] = nz;
-      }
-    }
-    notifyListeners();
-  }
-}
-
-class _EcWarpPainter extends CustomPainter {
-  _EcWarpPainter({
-    required this.sim,
-    required this.colors,
-    required this.streakLength,
-    required this.strokeWidth,
-  }) : super(repaint: sim);
-
-  final _WarpSim sim;
-  final List<Color> colors;
-  final double streakLength;
-  final double strokeWidth;
+class _EcWarpPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimWarp sim,
+  required final List<Color> colors,
+  required final double streakLength,
+  required final double strokeWidth,
+}) extends CustomPainter {
+  this : super(repaint: repaint);
 
   final Path _path = Path();
   final Paint _paint = Paint()
@@ -281,17 +212,20 @@ class _EcWarpPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || colors.isEmpty) return;
+    sim.computeFrame(
+      width: size.width,
+      height: size.height,
+      streakLength: streakLength,
+    );
 
-    final cx = size.width * 0.5;
-    final cy = size.height * 0.5;
-    final focal = math.min(size.width, size.height) * 0.52;
     final n = sim.count;
-    final x = sim.x;
-    final y = sim.y;
-    final z = sim.z;
+    final headX = sim.headX;
+    final headY = sim.headY;
+    final tailX = sim.tailX;
+    final tailY = sim.tailY;
+    final visible = sim.visible;
     final colorIndex = sim.colorIndex;
     final cLen = colors.length;
-    final tailOffset = 0.065 * streakLength;
 
     _paint.strokeWidth = strokeWidth;
 
@@ -300,24 +234,11 @@ class _EcWarpPainter extends CustomPainter {
       var hasAny = false;
 
       for (var i = 0; i < n; i++) {
-        if (colorIndex[i] % cLen != c) continue;
-        final zi = z[i];
-        final prevZ = (zi + tailOffset).clamp(0.05, 1.2);
-        final headX = cx + (x[i] / zi) * focal;
-        final headY = cy + (y[i] / zi) * focal;
-        final tailX = cx + (x[i] / prevZ) * focal;
-        final tailY = cy + (y[i] / prevZ) * focal;
-
-        if (headX < -40.0 ||
-            headX > size.width + 40.0 ||
-            headY < -40.0 ||
-            headY > size.height + 40.0) {
-          continue;
-        }
+        if (colorIndex[i] % cLen != c || visible[i] == 0) continue;
         hasAny = true;
         _path
-          ..moveTo(tailX, tailY)
-          ..lineTo(headX, headY);
+          ..moveTo(tailX[i], tailY[i])
+          ..lineTo(headX[i], headY[i]);
       }
 
       if (hasAny) {
@@ -329,6 +250,7 @@ class _EcWarpPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_EcWarpPainter oldDelegate) =>
+      oldDelegate.repaint != repaint ||
       oldDelegate.sim != sim ||
       oldDelegate.colors != colors ||
       oldDelegate.streakLength != streakLength ||

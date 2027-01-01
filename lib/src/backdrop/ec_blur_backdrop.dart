@@ -2,6 +2,7 @@
 
 import 'dart:ui' as ui;
 
+import 'package:ec_sim_dart/ec_sim_dart.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
@@ -37,7 +38,7 @@ class const EcBlurBackdrop({
   super.key,
 
   /// Horizontal Gaussian blur sigma. Must be `>= 0.0`. Defaults to `10.0`.
-  final double sigmaX = 10.0,
+  final double sigmaX = EcSimBlurDefaults.sigmaX,
 
   /// Vertical Gaussian blur sigma. Must be `>= 0.0` when provided.
   /// Defaults to [sigmaX] when `null`.
@@ -53,7 +54,7 @@ class const EcBlurBackdrop({
 
   /// Global blur strength and tint opacity multiplier in `[0.0, 1.0]`.
   /// At `0.0`, [BackdropFilter] is skipped completely. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimBlurDefaults.opacity,
 }) extends StatelessWidget implements EcBackdrop {
   this
     : assert(sigmaX >= 0.0, 'sigmaX must be non-negative.'),
@@ -65,7 +66,13 @@ class const EcBlurBackdrop({
 
   @override
   Widget build(BuildContext context) {
-    if (opacity == 0.0) return const SizedBox.expand();
+    final spec = EcSimBlur(
+      sigmaX: sigmaX,
+      sigmaY: sigmaY,
+      color: color != null ? EcSimArgb(color!.toARGB32()) : null,
+      opacity: opacity,
+    );
+    if (!spec.isVisible) return const SizedBox.expand();
     final effectiveColor = color != null
         ? ecScaleColorOpacity(color!, opacity)
         : null;
@@ -73,8 +80,8 @@ class const EcBlurBackdrop({
       child: ClipRect(
         child: BackdropFilter(
           filter: ui.ImageFilter.blur(
-            sigmaX: sigmaX * opacity,
-            sigmaY: (sigmaY ?? sigmaX) * opacity,
+            sigmaX: spec.effectiveSigmaX,
+            sigmaY: spec.effectiveSigmaY,
             tileMode: tileMode,
           ),
           child: effectiveColor != null

@@ -1,16 +1,14 @@
-import 'package:flutter_ec_backdrop/demo.dart';
-import 'package:flutter_ec_backdrop/flutter_ec_backdrop.dart';
+import 'package:ec_backdrop_flutter/ec_backdrop_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'widgets.dart';
 
 void main() {
   runApp(const EcBackdropExampleApp());
 }
 
-/// Interactive gallery showcasing all 28 backdrops in `flutter_ec_backdrop`.
-class EcBackdropExampleApp extends StatefulWidget {
-  /// Creates the example application.
-  const EcBackdropExampleApp({super.key});
-
+/// Interactive gallery showcasing all 28 backdrops in `ec_backdrop_flutter`.
+class const EcBackdropExampleApp({super.key}) extends StatefulWidget {
   @override
   State<EcBackdropExampleApp> createState() => _EcBackdropExampleAppState();
 }
@@ -45,7 +43,7 @@ class _EcBackdropExampleAppState extends State<EcBackdropExampleApp> {
   Widget build(BuildContext context) => ValueListenableBuilder<Brightness>(
     valueListenable: _brightness,
     builder: (context, brightness, _) => MaterialApp(
-      title: 'flutter_ec_backdrop Demo',
+      title: 'ec_backdrop_flutter Demo',
       debugShowCheckedModeBanner: false,
       theme: _lightTheme,
       darkTheme: _darkTheme,
@@ -55,11 +53,9 @@ class _EcBackdropExampleAppState extends State<EcBackdropExampleApp> {
   );
 }
 
-class _BackdropGalleryPage extends StatefulWidget {
-  const _BackdropGalleryPage({required this.brightness});
-
-  final ValueNotifier<Brightness> brightness;
-
+class const _BackdropGalleryPage({
+  required final ValueNotifier<Brightness> brightness,
+}) extends StatefulWidget {
   @override
   State<_BackdropGalleryPage> createState() => _BackdropGalleryPageState();
 }
@@ -162,7 +158,7 @@ class _BackdropGalleryPageState extends State<_BackdropGalleryPage> {
                       const Padding(
                         padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
                         child: Text(
-                          'flutter_ec_backdrop',
+                          'ec_backdrop_flutter',
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -196,11 +192,8 @@ class _BackdropGalleryPageState extends State<_BackdropGalleryPage> {
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title});
-
-  final String title;
-
+class const _SectionHeader({required final String title})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),

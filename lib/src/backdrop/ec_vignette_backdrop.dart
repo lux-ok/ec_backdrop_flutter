@@ -1,5 +1,6 @@
 // ec_vignette_backdrop.dart
 
+import 'package:ec_sim_dart/ec_sim_dart.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
@@ -28,11 +29,11 @@ class const EcVignetteBackdrop({
 
   /// Outer edge tint color fading smoothly to transparent at [innerStop].
   /// Defaults to translucent black (`Color(0xA6000000)`).
-  final Color color = const Color(0xA6000000),
+  final Color color = const Color(EcSimVignetteDefaults.color),
 
   /// Global opacity multiplier applied to [color]. Must be in `[0.0, 1.0]`.
   /// At `0.0`, painting is skipped completely. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimVignetteDefaults.opacity,
 
   /// Focal point kept clear inside the vignette. Resolves against ambient
   /// [Directionality]. Defaults to [Alignment.center].
@@ -40,15 +41,15 @@ class const EcVignetteBackdrop({
 
   /// Normalized radial gradient radius relative to the shortest side.
   /// Must be positive. Defaults to `1.0`.
-  final double radius = 1.0,
+  final double radius = EcSimVignetteDefaults.radius,
 
   /// Stop position in `[0.0, outerStop]` where the gradient begins fading
   /// from transparent toward [color]. Defaults to `0.35`.
-  final double innerStop = 0.35,
+  final double innerStop = EcSimVignetteDefaults.innerStop,
 
   /// Stop position in `[innerStop, 1.0]` where the gradient reaches full
   /// [color]. Defaults to `1.0`.
-  final double outerStop = 1.0,
+  final double outerStop = EcSimVignetteDefaults.outerStop,
 }) extends StatelessWidget implements EcBackdrop {
   this
     : assert(radius > 0.0, 'radius must be positive.'),

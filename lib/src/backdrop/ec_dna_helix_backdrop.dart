@@ -1,7 +1,6 @@
 // ec_dna_helix_backdrop.dart
 
-import 'dart:math' as math;
-
+import 'package:ec_sim_dart/ec_sim_dart.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
@@ -34,33 +33,33 @@ class const EcDnaHelixBackdrop({
   super.key,
 
   /// Color of the first helix strand nodes.
-  final Color strandColorA = const Color(0xCC38BDF8),
+  final Color strandColorA = const Color(EcSimDnaHelixDefaults.strandColorA),
 
   /// Color of the second counter-phase helix strand nodes.
-  final Color strandColorB = const Color(0xCCF472B6),
+  final Color strandColorB = const Color(EcSimDnaHelixDefaults.strandColorB),
 
   /// Color of the connecting base-pair rungs between strands.
-  final Color rungColor = const Color(0x55E2E8F0),
+  final Color rungColor = const Color(EcSimDnaHelixDefaults.rungColor),
 
   /// Number of base-pair rungs along the helix. Must be `>= 4`.
   /// Defaults to `22`.
-  final int pairCount = 22,
+  final int pairCount = EcSimDnaHelixDefaults.pairCount,
 
   /// Number of full 360-degree twists across the viewport. Must be positive.
   /// Defaults to `2.2`.
-  final double turns = 2.2,
+  final double turns = EcSimDnaHelixDefaults.turns,
 
   /// Helix half-width relative to the cross-axis viewport dimension in
   /// `(0.0, 0.5]`. Defaults to `0.18`.
-  final double amplitude = 0.18,
+  final double amplitude = EcSimDnaHelixDefaults.amplitude,
 
   /// Base radius of each strand node in logical pixels (scaled by Z-depth).
   /// Must be positive. Defaults to `4.2`.
-  final double nodeRadius = 4.2,
+  final double nodeRadius = EcSimDnaHelixDefaults.nodeRadius,
 
   /// Rotation speed in radians per second. Set to `0.0` for a static helix
   /// with no active [Ticker]. Defaults to `1.2`.
-  final double speed = 1.2,
+  final double speed = EcSimDnaHelixDefaults.speed,
 
   /// Primary axis along which the helix spans (`Axis.vertical` or
   /// `Axis.horizontal`). Defaults to `Axis.vertical`.
@@ -69,7 +68,7 @@ class const EcDnaHelixBackdrop({
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimDnaHelixDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -110,7 +109,8 @@ class const EcDnaHelixBackdrop({
 
 class _EcDnaHelixBackdropState extends State<EcDnaHelixBackdrop>
     with TickerProviderStateMixin, EcBackdropTickerMixin {
-  final ValueNotifier<double> _phase = ValueNotifier<double>(0.0);
+  final EcBackdropRepaintNotifier _repaint = EcBackdropRepaintNotifier();
+  final EcSimDnaHelix _sim = EcSimDnaHelix();
 
   @override
   EcBackdropController? get backdropController => widget.controller;
@@ -132,12 +132,14 @@ class _EcDnaHelixBackdropState extends State<EcDnaHelixBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _phase.value += dt * widget.speed;
+    _sim.step(dt, speed: widget.speed);
+    _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
-    _phase.value = 0.0;
+    _sim.reset();
+    _repaint.notify();
   }
 
   @override
@@ -161,7 +163,7 @@ class _EcDnaHelixBackdropState extends State<EcDnaHelixBackdrop>
   @override
   void dispose() {
     disposeBackdropPlayback();
-    _phase.dispose();
+    _repaint.dispose();
     super.dispose();
   }
 
@@ -171,7 +173,8 @@ class _EcDnaHelixBackdropState extends State<EcDnaHelixBackdrop>
       child: ClipRect(
         child: CustomPaint(
           painter: _EcDnaHelixPainter(
-            phase: _phase,
+            repaint: _repaint,
+            sim: _sim,
             strandColorA: ecScaleColorOpacity(
               widget.strandColorA,
               widget.opacity,
@@ -193,28 +196,19 @@ class _EcDnaHelixBackdropState extends State<EcDnaHelixBackdrop>
   );
 }
 
-class _EcDnaHelixPainter extends CustomPainter {
-  _EcDnaHelixPainter({
-    required this.phase,
-    required this.strandColorA,
-    required this.strandColorB,
-    required this.rungColor,
-    required this.pairCount,
-    required this.turns,
-    required this.amplitude,
-    required this.nodeRadius,
-    required this.axis,
-  }) : super(repaint: phase);
-
-  final ValueNotifier<double> phase;
-  final Color strandColorA;
-  final Color strandColorB;
-  final Color rungColor;
-  final int pairCount;
-  final double turns;
-  final double amplitude;
-  final double nodeRadius;
-  final Axis axis;
+class _EcDnaHelixPainter({
+  required final EcBackdropRepaintNotifier repaint,
+  required final EcSimDnaHelix sim,
+  required final Color strandColorA,
+  required final Color strandColorB,
+  required final Color rungColor,
+  required final int pairCount,
+  required final double turns,
+  required final double amplitude,
+  required final double nodeRadius,
+  required final Axis axis,
+}) extends CustomPainter {
+  this : super(repaint: repaint);
 
   final Paint _linePaint = Paint()
     ..style = .stroke
@@ -228,73 +222,69 @@ class _EcDnaHelixPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
 
-    final vertical = axis == .vertical;
-    final mainLen = vertical ? size.height : size.width;
-    final crossCenter = (vertical ? size.width : size.height) * 0.5;
-    final amp = (vertical ? size.width : size.height) * amplitude;
-    final p = phase.value;
+    sim.computeFrame(
+      width: size.width,
+      height: size.height,
+      pairCount: pairCount,
+      turns: turns,
+      amplitude: amplitude,
+      nodeRadius: nodeRadius,
+      axis: axis == .vertical ? EcSimAxis.vertical : EcSimAxis.horizontal,
+    );
+
     final baseRungAlpha = rungColor.a;
     final baseAlphaA = strandColorA.a;
     final baseAlphaB = strandColorB.a;
+    _linePaint.strokeWidth = sim.rungStrokeWidth;
 
-    _linePaint.strokeWidth = (nodeRadius * 0.36).clamp(1.0, 2.4);
+    final n = sim.pairCount;
+    final ax = sim.ax;
+    final ay = sim.ay;
+    final bx = sim.bx;
+    final by = sim.by;
+    final depthA = sim.depthA;
+    final depthB = sim.depthB;
+    final radA = sim.radA;
+    final radB = sim.radB;
+    final alphaFactorA = sim.alphaFactorA;
+    final alphaFactorB = sim.alphaFactorB;
+    final rungAlphaFactor = sim.rungAlphaFactor;
 
-    for (var i = 0; i < pairCount; i++) {
-      final t = (i + 0.5) / pairCount;
-      final mainPos = t * mainLen;
-      final theta = t * turns * math.pi * 2.0 + p;
+    for (var i = 0; i < n; i++) {
+      final posA = Offset(ax[i], ay[i]);
+      final posB = Offset(bx[i], by[i]);
 
-      final sinT = math.sin(theta);
-      final cosT = math.cos(theta); // Z depth in [-1, 1]
-
-      final offsetA = sinT * amp;
-      final offsetB = -offsetA;
-
-      final posA = vertical
-          ? Offset(crossCenter + offsetA, mainPos)
-          : Offset(mainPos, crossCenter + offsetA);
-      final posB = vertical
-          ? Offset(crossCenter + offsetB, mainPos)
-          : Offset(mainPos, crossCenter + offsetB);
-
-      // Connecting base-pair rung fades slightly when viewed edge-on.
-      final rungVis = 0.25 + 0.75 * sinT.abs();
       _linePaint.color = rungColor.withValues(
-        alpha: (baseRungAlpha * rungVis).clamp(0.0, 1.0),
+        alpha: (baseRungAlpha * rungAlphaFactor[i]).clamp(0.0, 1.0),
       );
       canvas.drawLine(posA, posB, _linePaint);
 
-      // Depth factor in [0.45, 1.25] for A (+cosT) and B (-cosT).
-      final depthA = 0.5 + 0.5 * cosT;
-      final depthB = 0.5 - 0.5 * cosT;
-
-      final radA = nodeRadius * (0.55 + 0.7 * depthA);
-      final radB = nodeRadius * (0.55 + 0.7 * depthB);
       final colA = strandColorA.withValues(
-        alpha: (baseAlphaA * (0.38 + 0.62 * depthA)).clamp(0.0, 1.0),
+        alpha: (baseAlphaA * alphaFactorA[i]).clamp(0.0, 1.0),
       );
       final colB = strandColorB.withValues(
-        alpha: (baseAlphaB * (0.38 + 0.62 * depthB)).clamp(0.0, 1.0),
+        alpha: (baseAlphaB * alphaFactorB[i]).clamp(0.0, 1.0),
       );
 
       // Draw farther node first so the closer strand overlaps naturally.
-      if (depthA < depthB) {
+      if (depthA[i] < depthB[i]) {
         _dotPaint.color = colA;
-        canvas.drawCircle(posA, radA, _dotPaint);
+        canvas.drawCircle(posA, radA[i], _dotPaint);
         _dotPaint.color = colB;
-        canvas.drawCircle(posB, radB, _dotPaint);
+        canvas.drawCircle(posB, radB[i], _dotPaint);
       } else {
         _dotPaint.color = colB;
-        canvas.drawCircle(posB, radB, _dotPaint);
+        canvas.drawCircle(posB, radB[i], _dotPaint);
         _dotPaint.color = colA;
-        canvas.drawCircle(posA, radA, _dotPaint);
+        canvas.drawCircle(posA, radA[i], _dotPaint);
       }
     }
   }
 
   @override
   bool shouldRepaint(_EcDnaHelixPainter oldDelegate) =>
-      oldDelegate.phase != phase ||
+      oldDelegate.repaint != repaint ||
+      oldDelegate.sim != sim ||
       oldDelegate.strandColorA != strandColorA ||
       oldDelegate.strandColorB != strandColorB ||
       oldDelegate.rungColor != rungColor ||

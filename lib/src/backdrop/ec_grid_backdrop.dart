@@ -3,22 +3,13 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:ec_sim_dart/ec_sim_dart.dart';
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
-/// Pattern style rendered by [EcGridBackdrop].
-enum EcGridPattern {
-  /// Evenly spaced circular dot matrix drawn with `canvas.drawRawPoints`.
-  dots,
-
-  /// Intersecting horizontal and vertical hairline grid lines.
-  lines,
-
-  /// Evenly spaced crosshair plus-marks centered across the viewport.
-  crosses,
-}
+export 'package:ec_sim_dart/ec_sim_dart.dart' show EcGridPattern;
 
 /// Geometric dot-matrix, hairline grid, or crosshair backdrop painted directly
 /// onto a [Canvas].
@@ -46,31 +37,31 @@ class const EcGridBackdrop({
 
   /// Pattern style to render. See [EcGridPattern]. Defaults to
   /// [EcGridPattern.dots].
-  final EcGridPattern pattern = .dots,
+  final EcGridPattern pattern = EcSimGridDefaults.pattern,
 
   /// Center-to-center spacing between grid elements in logical pixels.
   /// Must be positive. Defaults to `24.0`.
-  final double spacing = 24.0,
+  final double spacing = EcSimGridDefaults.spacing,
 
   /// Foreground color of dots, lines, or crosshairs. Defaults to translucent
   /// white.
-  final Color color = const Color(0x30FFFFFF),
+  final Color color = const Color(EcSimGridDefaults.color),
 
   /// Global opacity multiplier applied to [color]. Must be in `[0.0, 1.0]`.
   /// At `0.0`, painting is skipped completely. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimGridDefaults.opacity,
 
   /// Stroke width used by [EcGridPattern.lines] and [EcGridPattern.crosses]
   /// in logical pixels. Must be positive. Defaults to `1.0`.
-  final double strokeWidth = 1.0,
+  final double strokeWidth = EcSimGridDefaults.strokeWidth,
 
   /// Dot radius used by [EcGridPattern.dots] in logical pixels. Must be
   /// positive. Defaults to `1.5`.
-  final double dotRadius = 1.5,
+  final double dotRadius = EcSimGridDefaults.dotRadius,
 
   /// Full width and height of each crosshair mark in [EcGridPattern.crosses]
   /// in logical pixels. Must be positive. Defaults to `5.0`.
-  final double crossSize = 5.0,
+  final double crossSize = EcSimGridDefaults.crossSize,
 }) extends StatelessWidget implements EcBackdrop {
   this
     : assert(spacing > 0.0, 'spacing must be positive.'),
@@ -105,16 +96,16 @@ class const EcGridBackdrop({
   }
 }
 
-class _EcGridPainter extends CustomPainter {
-  _EcGridPainter({
-    required this.pattern,
-    required this.spacing,
-    required this.color,
-    required this.opacity,
-    required this.strokeWidth,
-    required this.dotRadius,
-    required this.crossSize,
-  }) {
+class _EcGridPainter({
+  required final EcGridPattern pattern,
+  required final double spacing,
+  required final Color color,
+  required final double opacity,
+  required final double strokeWidth,
+  required final double dotRadius,
+  required final double crossSize,
+}) extends CustomPainter {
+  this {
     final effectiveColor = ecScaleColorOpacity(color, opacity);
     switch (pattern) {
       case .dots:
@@ -136,67 +127,31 @@ class _EcGridPainter extends CustomPainter {
     }
   }
 
-  final EcGridPattern pattern;
-  final double spacing;
-  final Color color;
-  final double opacity;
-  final double strokeWidth;
-  final double dotRadius;
-  final double crossSize;
-
   final Paint _paint = Paint();
-  Size _cachedSize = Size.zero;
-  Float32List? _cachedDots;
+  final EcSimGrid _geometry = EcSimGrid();
   Path? _cachedPath;
 
-  void _rebuildCache(Size size) {
-    _cachedSize = size;
+  void _rebuildPath(Size size) {
+    final changed = _geometry.ensureGeometry(
+      width: size.width,
+      height: size.height,
+      pattern: pattern,
+      spacing: spacing,
+      crossSize: crossSize,
+    );
+    if (!changed) return;
+
     switch (pattern) {
       case .dots:
-        final cols = (size.width / spacing).ceil();
-        final rows = (size.height / spacing).ceil();
-        final len = cols * rows * 2;
-        final points = (_cachedDots != null && _cachedDots!.length == len)
-            ? _cachedDots!
-            : (_cachedDots = Float32List(len));
-        var idx = 0;
-        final offsetX = (size.width % spacing) * 0.5;
-        final offsetY = (size.height % spacing) * 0.5;
-        for (var r = 0; r < rows; r++) {
-          final y = offsetY + r * spacing;
-          for (var c = 0; c < cols; c++) {
-            points[idx++] = offsetX + c * spacing;
-            points[idx++] = y;
-          }
-        }
-
-      case .lines:
+        break;
+      case .lines || .crosses:
         final path = (_cachedPath ??= Path())..reset();
-        final half = spacing * 0.5;
-        for (var x = half; x < size.width; x += spacing) {
+        final segs = _geometry.segments;
+        final count = _geometry.segmentFloatCount;
+        for (var i = 0; i < count; i += 4) {
           path
-            ..moveTo(x, 0.0)
-            ..lineTo(x, size.height);
-        }
-        for (var y = half; y < size.height; y += spacing) {
-          path
-            ..moveTo(0.0, y)
-            ..lineTo(size.width, y);
-        }
-
-      case .crosses:
-        final path = (_cachedPath ??= Path())..reset();
-        final half = crossSize * 0.5;
-        final offsetX = (size.width % spacing) * 0.5;
-        final offsetY = (size.height % spacing) * 0.5;
-        for (var y = offsetY; y <= size.height; y += spacing) {
-          for (var x = offsetX; x <= size.width; x += spacing) {
-            path
-              ..moveTo(x - half, y)
-              ..lineTo(x + half, y)
-              ..moveTo(x, y - half)
-              ..lineTo(x, y + half);
-          }
+            ..moveTo(segs[i], segs[i + 1])
+            ..lineTo(segs[i + 2], segs[i + 3]);
         }
     }
   }
@@ -204,15 +159,21 @@ class _EcGridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || opacity == 0.0) return;
-    if (size != _cachedSize) {
-      _rebuildCache(size);
-    }
+    _rebuildPath(size);
 
     switch (pattern) {
       case .dots:
-        canvas.drawRawPoints(ui.PointMode.points, _cachedDots!, _paint);
+        final len = _geometry.pointFloatCount;
+        if (len == 0) return;
+        canvas.drawRawPoints(
+          ui.PointMode.points,
+          Float32List.sublistView(_geometry.dotPoints, 0, len),
+          _paint,
+        );
       case .lines || .crosses:
-        canvas.drawPath(_cachedPath!, _paint);
+        final path = _cachedPath;
+        if (path == null) return;
+        canvas.drawPath(path, _paint);
     }
   }
 

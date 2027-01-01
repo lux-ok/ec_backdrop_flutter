@@ -35,8 +35,7 @@ import 'ec_warp_backdrop.dart';
 import 'ec_wave_backdrop.dart';
 
 /// Decorative backdrop widgets usable in `EcBackdropBox`,
-/// `EcBackdropContainer`, `EcDrawerScrim.background`, `EcDrawer.background`,
-/// `EcFlexItem.background`, or standalone.
+/// `EcBackdropContainer`, `Stack`, or standalone.
 abstract interface class EcBackdrop implements Widget {
   /// Global opacity / intensity multiplier in `[0.0, 1.0]`.
   ///
