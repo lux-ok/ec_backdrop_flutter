@@ -1,3 +1,14 @@
+## 0.10.0
+
+* **Breaking changes**:
+  * Removed `EcBlurBackdrop.child` and `EcBackdrop.blur(child: ...)`. Compose `EcBlurBackdrop` as a pure frosted-glass backdrop layer inside `EcBackdropBox`, `EcBackdropContainer`, or `Stack`.
+  * Added `double get opacity` to the `EcBackdrop` interface contract (any external class implementing `EcBackdrop` must expose `opacity`).
+  * Refactored `demo.dart` frame and settings APIs: `EcBackdropDemoModel` now manages a shared `opacity` slider across all 28 demos (removing duplicate `opacity` controls on `EcAuroraSettings` and `EcMatrixRainSettings`), and `EcBackdropDemoFrame` separates Day/Night brightness, 10-role `ColorScheme` background colors, and an independent transparent auto-contrast background pattern toggle.
+* **Single-`RenderBox` host containers**: Added `EcBackdropBox` (aligned with `SizedBox`, plus `.expand`, `.shrink`, `.square`, `.fromSize`), `EcBackdropContainer` (aligned with `Container`), and `EcBackdropSizeBehavior` (`.fallback`, `.child`, `.background`) to layer `color`/`decoration`, `background`, `backdrop`, and `child` without `Stack` boilerplate while preserving `RepaintBoundary` isolation.
+* **Uniform zero-`saveLayer` `opacity` & `EcAnimatedBackdrop` interface**: Formalized the two-tier `EcBackdrop` / `EcAnimatedBackdrop` interface contract and added zero-`saveLayer` `opacity` (`0.0`–`1.0`) across all 28 backdrops via painter color pre-multiplication (`EcBlurBackdrop` scales blur sigma and tint alpha). At `opacity == 0.0`, painting is skipped completely and animated backdrops dispose their `Ticker`.
+* **Unified hit-test passthrough**: Wrapped all 28 decorative backdrops in `IgnorePointer` so pointer events pass cleanly through to `background` widgets or underlying `Stack` siblings.
+* **Interactive demo upgrade (`demo.dart` & `demo/`)**: Rebuilt `EcBackdropDemoFrame` on `EcBackdropBox` / `EcBackdropContainer` with a Day/Night toggle, 10-role vibrant `ColorScheme` palette, independent auto-contrast background grid pattern, top-left background tap passthrough counter, and shared `opacity` slider.
+
 ## 0.9.2
 
 * Fixed the live demo link formatting in `README.md` so it renders cleanly on pub.dev's Markdown parser.
