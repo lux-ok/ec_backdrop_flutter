@@ -25,6 +25,7 @@ High-performance, zero-allocation procedural animated and static backdrops for F
 - **Zero idle cost**: Setting `speed: 0` (or calling `pause()` / `stop()`) disposes the `Ticker` completely — 0% CPU when paused.
 - **Unified playback control**: All 25 animated backdrops support optional `EcBackdropController` (`start`, `pause`, `stop`, `restart`) and `autoStart`.
 - **Single-`RenderBox` host widgets**: Built-in `EcBackdropBox` (aligned with `SizedBox`) and `EcBackdropContainer` (aligned with `Container`) layer `color`/`decoration`, `background`, `backdrop`, and `child` with configurable `EcBackdropSizeBehavior` without extra `Stack` boilerplate while preserving `RepaintBoundary` isolation.
+- **Pointer hit-test passthrough**: All 28 decorative backdrops ignore pointer events by default so taps and gestures pass cleanly through to underlying widgets (`EcBackdropBox.background`, `EcBackdropContainer.background`, or `Stack` siblings), while host containers still allow future interactive backdrops to handle pointer events before falling through to `background`.
 - **Zero third-party dependencies**: The core library (`package:flutter_ec_backdrop/flutter_ec_backdrop.dart`) depends strictly on Flutter's `widgets` layer — not even Material. Official `material_ui` is only pulled in if you explicitly import `demo.dart`.
 - **Interactive demo widgets included**: Opt into `package:flutter_ec_backdrop/demo.dart` to embed live parameter-tuning previews and code generators in your own app or test screens.
 

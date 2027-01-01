@@ -1,11 +1,12 @@
 import 'package:flutter_ec_backdrop/demo.dart';
+import 'package:flutter_ec_backdrop/flutter_ec_backdrop.dart';
 import 'package:flutter_ec_backdrop_demo/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets(
-    'Desktop gallery preserves surface and expanded state when switching demos',
+    'Desktop gallery preserves brightness, pattern, and expanded state when switching demos',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(1024, 720));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -18,7 +19,9 @@ void main() {
       expect(find.text('const EcBackdrop.aurora()'), findsOneWidget);
       expect(find.byType(EcBackdropControllerBar), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Surface: light'));
+      await tester.tap(find.byTooltip('Brightness: dark'));
+      await tester.pump(const Duration(milliseconds: 32));
+      await tester.tap(find.byTooltip('Background pattern: off'));
       await tester.pump(const Duration(milliseconds: 32));
 
       await tester.scrollUntilVisible(
@@ -32,17 +35,20 @@ void main() {
       expect(find.byTooltip('Close settings'), findsOneWidget);
       expect(find.text('const EcBackdrop.grid()'), findsOneWidget);
       expect(find.byType(EcBackdropControllerBar), findsNothing);
+      expect(find.byTooltip('Brightness: light'), findsOneWidget);
+      expect(find.byTooltip('Background pattern: on'), findsOneWidget);
       expect(
-        find.byWidgetPredicate(
-          (w) => w is ColoredBox && w.color == const Color(0xFFF8FAFC),
-        ),
-        findsOneWidget,
+        tester
+            .widget<EcBackdropBox>(find.byType(EcBackdropBox))
+            .color!
+            .computeLuminance(),
+        greaterThan(0.5),
       );
     },
   );
 
   testWidgets(
-    'Mobile gallery supports custom surface picker and preserves state across drawer switches',
+    'Mobile gallery supports ColorScheme palette picker and preserves state across drawer switches',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -54,7 +60,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 32));
       expect(find.text('const EcBackdrop.aurora()'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Surface: custom'));
+      await tester.tap(find.byTooltip('Background color'));
       await tester.pump(const Duration(milliseconds: 32));
       expect(find.byTooltip('Close color picker'), findsOneWidget);
 
@@ -92,7 +98,7 @@ void main() {
   );
 
   testWidgets(
-    'iPad rotation resizes EcBackdropDemoFrame and preserves open settings and surface',
+    'iPad rotation resizes EcBackdropDemoFrame and preserves open settings and brightness',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(768, 1024));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -102,7 +108,7 @@ void main() {
 
       await tester.tap(find.byTooltip('Open settings'));
       await tester.pump(const Duration(milliseconds: 32));
-      await tester.tap(find.byTooltip('Surface: light'));
+      await tester.tap(find.byTooltip('Brightness: dark'));
       await tester.pump(const Duration(milliseconds: 32));
 
       expect(
@@ -111,12 +117,7 @@ void main() {
       );
       expect(find.byTooltip('Close settings'), findsOneWidget);
       expect(find.text('const EcBackdrop.aurora()'), findsOneWidget);
-      expect(
-        find.byWidgetPredicate(
-          (w) => w is ColoredBox && w.color == const Color(0xFFF8FAFC),
-        ),
-        findsOneWidget,
-      );
+      expect(find.byTooltip('Brightness: light'), findsOneWidget);
 
       // Rotate to landscape (1024x768).
       await tester.binding.setSurfaceSize(const Size(1024, 768));
@@ -127,12 +128,7 @@ void main() {
       );
       expect(find.byTooltip('Close settings'), findsOneWidget);
       expect(find.text('const EcBackdrop.aurora()'), findsOneWidget);
-      expect(
-        find.byWidgetPredicate(
-          (w) => w is ColoredBox && w.color == const Color(0xFFF8FAFC),
-        ),
-        findsOneWidget,
-      );
+      expect(find.byTooltip('Brightness: light'), findsOneWidget);
 
       // Rotate back to portrait (768x1024).
       await tester.binding.setSurfaceSize(const Size(768, 1024));
@@ -143,12 +139,7 @@ void main() {
       );
       expect(find.byTooltip('Close settings'), findsOneWidget);
       expect(find.text('const EcBackdrop.aurora()'), findsOneWidget);
-      expect(
-        find.byWidgetPredicate(
-          (w) => w is ColoredBox && w.color == const Color(0xFFF8FAFC),
-        ),
-        findsOneWidget,
-      );
+      expect(find.byTooltip('Brightness: light'), findsOneWidget);
     },
   );
 

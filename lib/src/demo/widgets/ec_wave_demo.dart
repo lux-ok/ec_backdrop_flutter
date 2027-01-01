@@ -204,8 +204,13 @@ class const EcWaveDemo({
   /// Whether the floating settings panel starts expanded. Defaults to `false`.
   final bool initialExpanded = false,
 
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
-  final EcDemoSurface initialSurface = .dark,
+  /// Initial Day/Night brightness behind the backdrop. Defaults to
+  /// [Brightness.dark].
+  final Brightness initialBrightness = .dark,
+
+  /// Whether the transparent contrast grid pattern is shown initially.
+  /// Defaults to .
+  final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override
   State<EcWaveDemo> createState() => _EcWaveDemoState();
@@ -227,6 +232,7 @@ class _EcWaveDemoState extends State<EcWaveDemo> {
   Widget build(BuildContext context) => EcBackdropDemoFrame(
     demo: _demo,
     initialExpanded: widget.initialExpanded,
-    initialSurface: widget.initialSurface,
+    initialBrightness: widget.initialBrightness,
+    initialShowPattern: widget.initialShowPattern,
   );
 }

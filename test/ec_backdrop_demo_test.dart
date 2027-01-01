@@ -17,9 +17,11 @@ Widget _host(Widget child, {double width = 600, double height = 420}) =>
 void main() {
   group('EcBackdropDemoFrame and controls', () {
     testWidgets(
-      'starts collapsed, supports top surface bar and custom color while collapsed, and expands touch-friendly controls',
+      'uses EcBackdropBox/Container, supports Day/Night, independent pattern, ColorScheme palette, tap counter, and settings',
       (tester) async {
         await tester.pumpWidget(_host(const EcSnowDemo()));
+        expect(find.byType(EcBackdropBox), findsOneWidget);
+        expect(find.byType(EcBackdropContainer), findsWidgets);
         expect(find.byTooltip('Open settings'), findsOneWidget);
         expect(find.byTooltip('Close settings'), findsNothing);
         expect(find.byType(SelectionArea), findsNothing);
@@ -28,13 +30,23 @@ void main() {
         final toggleFinder = find.byTooltip('Open settings');
         expect(tester.getSize(toggleFinder), const Size(48, 48));
 
-        // Top surface buttons are 40x40 and reachable while settings box is collapsed.
-        final lightSurfaceFinder = find.byTooltip('Surface: light');
-        final customSurfaceFinder = find.byTooltip('Surface: custom');
-        expect(tester.getSize(lightSurfaceFinder), const Size(40, 40));
-        expect(tester.getSize(customSurfaceFinder), const Size(40, 40));
+        // Top-left tap counter starts at 0.
+        final counterFinder = find.byTooltip('Background taps (tap to reset)');
+        expect(counterFinder, findsOneWidget);
+        expect(
+          find.descendant(of: counterFinder, matching: find.text('0')),
+          findsOneWidget,
+        );
 
-        // Controller bar sits on the page stack below the top surface bar while collapsed.
+        // Top-right controls are 40x40 and reachable while collapsed.
+        final brightnessFinder = find.byTooltip('Brightness: dark');
+        final patternOffFinder = find.byTooltip('Background pattern: off');
+        final paletteFinder = find.byTooltip('Background color');
+        expect(tester.getSize(brightnessFinder), const Size(40, 40));
+        expect(tester.getSize(patternOffFinder), const Size(40, 40));
+        expect(tester.getSize(paletteFinder), const Size(40, 40));
+
+        // Controller bar sits beneath the top bar while collapsed.
         expect(find.byType(EcBackdropControllerBar), findsOneWidget);
         expect(tester.getSize(find.byTooltip('Pause')), const Size(40, 40));
         expect(tester.getSize(find.byTooltip('Stop')), const Size(40, 40));
@@ -42,7 +54,7 @@ void main() {
         expect(find.byType(EcBackdropStatusIndicator), findsOneWidget);
         expect(
           tester.getTopLeft(find.byType(EcBackdropControllerBar)).dy,
-          greaterThan(tester.getBottomLeft(find.byTooltip('Surface: dark')).dy),
+          greaterThan(tester.getBottomLeft(brightnessFinder).dy),
         );
 
         // Resting opacity on toggle button is 0.50.
@@ -90,6 +102,22 @@ void main() {
               .first,
         );
         expect(exitOpacity.opacity, 0.50);
+
+        // Tapping canvas through animated EcSnowBackdrop increments counter.
+        await tester.tapAt(tester.getCenter(find.byType(EcBackdropBox)));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(
+          find.descendant(of: counterFinder, matching: find.text('1')),
+          findsOneWidget,
+        );
+
+        // Tapping the counter resets it back to 0.
+        await tester.tap(counterFinder);
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(
+          find.descendant(of: counterFinder, matching: find.text('0')),
+          findsOneWidget,
+        );
 
         // Exercise controller bar buttons while bottom settings box is collapsed.
         await tester.tap(find.byTooltip('Pause'));
@@ -144,46 +172,89 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
         expect(find.text('running'), findsOneWidget);
 
-        // Exercise top surface bar while collapsed (including custom swatch & Hex).
-        await tester.tap(lightSurfaceFinder);
+        // Toggle pattern ON independently of brightness & color.
+        await tester.tap(patternOffFinder);
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.byTooltip('Background pattern: on'), findsOneWidget);
+
+        // Background tap still works when pattern is ON.
+        await tester.tapAt(tester.getCenter(find.byType(EcBackdropBox)));
         await tester.pump(const Duration(milliseconds: 16));
         expect(
-          find.byWidgetPredicate(
-            (w) => w is ColoredBox && w.color == const Color(0xFFF8FAFC),
-          ),
+          find.descendant(of: counterFinder, matching: find.text('1')),
           findsOneWidget,
         );
 
-        await tester.tap(find.byTooltip('Surface: pattern'));
+        // Toggle brightness to light while keeping pattern ON.
+        await tester.tap(brightnessFinder);
         await tester.pump(const Duration(milliseconds: 16));
+        expect(find.byTooltip('Brightness: light'), findsOneWidget);
+        expect(find.byTooltip('Background pattern: on'), findsOneWidget);
+        final lightSurfaceColor = tester
+            .widget<EcBackdropBox>(find.byType(EcBackdropBox))
+            .color!;
+        expect(lightSurfaceColor.computeLuminance(), greaterThan(0.5));
 
-        await tester.tap(customSurfaceFinder);
+        // Open ColorScheme palette strip and verify all 10 role swatches exist.
+        await tester.tap(paletteFinder);
         await tester.pump(const Duration(milliseconds: 16));
         expect(find.byTooltip('Close color picker'), findsOneWidget);
+        for (final role in [
+          'surfaceDim',
+          'surfaceContainerHighest',
+          'primary',
+          'secondary',
+          'tertiary',
+          'error',
+          'primaryContainer',
+          'secondaryContainer',
+          'tertiaryContainer',
+          'errorContainer',
+        ]) {
+          expect(find.byTooltip('Color: $role'), findsOneWidget);
+        }
 
-        // Enter a valid Hex color in the custom surface strip.
+        // Select ColorScheme swatches; pattern remains ON.
+        await tester.tap(find.byTooltip('Color: primaryContainer'));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.byTooltip('Background pattern: on'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Color: error'));
+        await tester.pump(const Duration(milliseconds: 16));
+        final errorColor = tester
+            .widget<EcBackdropBox>(find.byType(EcBackdropBox))
+            .color!;
+        expect(errorColor, isNot(lightSurfaceColor));
+        expect(find.byTooltip('Background pattern: on'), findsOneWidget);
+
+        // Enter a valid Hex color in the palette strip.
         await tester.enterText(find.byType(TextField).first, '#112233');
         await tester.pump(const Duration(milliseconds: 16));
         expect(
-          find.byWidgetPredicate(
-            (w) => w is ColoredBox && w.color == const Color(0xFF112233),
-          ),
-          findsOneWidget,
+          tester.widget<EcBackdropBox>(find.byType(EcBackdropBox)).color,
+          const Color(0xFF112233),
         );
 
-        // Close custom color strip and switch back to dark.
+        // Reset back to default surface color for active brightness.
+        await tester.tap(find.byTooltip('Default surface color'));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(
+          tester.widget<EcBackdropBox>(find.byType(EcBackdropBox)).color,
+          lightSurfaceColor,
+        );
+
+        // Close palette strip and toggle brightness back to dark.
         await tester.tap(find.byTooltip('Close color picker'));
         await tester.pump(const Duration(milliseconds: 16));
         expect(find.byTooltip('Close color picker'), findsNothing);
 
-        await tester.tap(find.byTooltip('Surface: dark'));
+        await tester.tap(find.byTooltip('Brightness: light'));
         await tester.pump(const Duration(milliseconds: 16));
-        expect(
-          find.byWidgetPredicate(
-            (w) => w is ColoredBox && w.color == const Color(0xFF0B1120),
-          ),
-          findsOneWidget,
-        );
+        expect(find.byTooltip('Brightness: dark'), findsOneWidget);
+        final darkSurfaceColor = tester
+            .widget<EcBackdropBox>(find.byType(EcBackdropBox))
+            .color!;
+        expect(darkSurfaceColor.computeLuminance(), lessThan(0.2));
 
         // Open floating settings panel below the controller bar without overlapping.
         await tester.tap(toggleFinder);
@@ -220,7 +291,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 32));
         expect(find.text('const EcBackdrop.snow()'), findsOneWidget);
 
-        // Close panel; controller bar remains visible on the page stack.
+        // Close panel; controller bar remains visible.
         await tester.tap(find.byTooltip('Close settings'));
         await tester.pumpAndSettle();
         expect(find.byTooltip('Open settings'), findsOneWidget);
@@ -230,20 +301,66 @@ void main() {
     );
 
     testWidgets(
-      'preserves surface and expanded state when swapping ValueListenable demo model',
+      'static backdrops pass background taps through inside EcBackdropDemoFrame',
+      (tester) async {
+        final demos = <(String, Widget, bool, String)>[
+          ('blur', const EcBlurDemo(), true, 'Brightness: dark'),
+          ('grid', const EcGridDemo(), false, 'Brightness: dark'),
+          ('vignette', const EcVignetteDemo(), false, 'Brightness: light'),
+        ];
+
+        for (final (name, demo, defaultPattern, defaultBrightness) in demos) {
+          await tester.pumpWidget(
+            _host(KeyedSubtree(key: ValueKey(name), child: demo)),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byTooltip(
+              defaultPattern
+                  ? 'Background pattern: on'
+                  : 'Background pattern: off',
+            ),
+            findsOneWidget,
+            reason: '$name default pattern mismatch',
+          );
+          expect(
+            find.byTooltip(defaultBrightness),
+            findsOneWidget,
+            reason: '$name default brightness mismatch',
+          );
+
+          final counterFinder = find.byTooltip(
+            'Background taps (tap to reset)',
+          );
+          await tester.tapAt(tester.getCenter(find.byType(EcBackdropBox)));
+          await tester.pump();
+          expect(
+            find.descendant(of: counterFinder, matching: find.text('1')),
+            findsOneWidget,
+            reason: '$name must allow background taps through',
+          );
+        }
+      },
+    );
+
+    testWidgets(
+      'preserves brightness, pattern, color, and expanded state when swapping ValueListenable demo model',
       (tester) async {
         final auroraModel = EcAuroraDemoModel();
         final snowModel = EcSnowDemoModel();
         final gridModel = EcGridDemoModel();
         final demo = ValueNotifier<EcBackdropDemoModel>(auroraModel);
-        final surface = ValueNotifier<EcDemoSurface>(.dark);
-        final customColor = ValueNotifier<Color>(const Color(0xFF0F172A));
+        final brightness = ValueNotifier<Brightness>(.dark);
+        final showPattern = ValueNotifier<bool>(false);
+        final backgroundColor = ValueNotifier<Color?>(null);
         final expanded = ValueNotifier<bool>(false);
 
         addTearDown(() {
           demo.dispose();
-          surface.dispose();
-          customColor.dispose();
+          brightness.dispose();
+          showPattern.dispose();
+          backgroundColor.dispose();
           expanded.dispose();
           auroraModel.dispose();
           snowModel.dispose();
@@ -254,8 +371,9 @@ void main() {
           _host(
             EcBackdropDemoFrame(
               demo: demo,
-              surface: surface,
-              customColor: customColor,
+              brightness: brightness,
+              showPattern: showPattern,
+              backgroundColor: backgroundColor,
               expanded: expanded,
             ),
             width: 800,
@@ -264,31 +382,34 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 16));
 
-        // Open settings box and switch surface to light, then custom.
+        // Open settings box, toggle light, turn pattern on, and set Hex color.
         await tester.tap(find.byTooltip('Open settings'));
         await tester.pump(const Duration(milliseconds: 16));
         expect(expanded.value, isTrue);
         expect(find.text('const EcBackdrop.aurora()'), findsOneWidget);
         expect(find.byType(EcBackdropControllerBar), findsOneWidget);
 
-        await tester.tap(find.byTooltip('Surface: light'));
+        await tester.tap(find.byTooltip('Brightness: dark'));
         await tester.pump(const Duration(milliseconds: 16));
-        expect(surface.value, EcDemoSurface.light);
+        expect(brightness.value, Brightness.light);
 
-        await tester.tap(find.byTooltip('Surface: custom'));
+        await tester.tap(find.byTooltip('Background pattern: off'));
         await tester.pump(const Duration(milliseconds: 16));
-        expect(surface.value, EcDemoSurface.custom);
-        // Top surface bar renders last in the Stack, so its Hex field is last.
+        expect(showPattern.value, isTrue);
+
+        await tester.tap(find.byTooltip('Background color'));
+        await tester.pump(const Duration(milliseconds: 16));
         await tester.enterText(find.byType(TextField).last, '#224466');
         await tester.pump(const Duration(milliseconds: 16));
-        expect(customColor.value, const Color(0xFF224466));
+        expect(backgroundColor.value, const Color(0xFF224466));
 
         // Swap to another animated demo.
         demo.value = snowModel;
         await tester.pump(const Duration(milliseconds: 16));
         expect(expanded.value, isTrue);
-        expect(surface.value, EcDemoSurface.custom);
-        expect(customColor.value, const Color(0xFF224466));
+        expect(brightness.value, Brightness.light);
+        expect(showPattern.value, isTrue);
+        expect(backgroundColor.value, const Color(0xFF224466));
         expect(find.text('const EcBackdrop.snow()'), findsOneWidget);
         expect(find.byType(EcBackdropControllerBar), findsOneWidget);
 
@@ -296,7 +417,9 @@ void main() {
         demo.value = gridModel;
         await tester.pump(const Duration(milliseconds: 16));
         expect(expanded.value, isTrue);
-        expect(surface.value, EcDemoSurface.custom);
+        expect(brightness.value, Brightness.light);
+        expect(showPattern.value, isTrue);
+        expect(backgroundColor.value, const Color(0xFF224466));
         expect(find.text('const EcBackdrop.grid()'), findsOneWidget);
         expect(find.byType(EcBackdropControllerBar), findsNothing);
 
@@ -304,7 +427,9 @@ void main() {
         demo.value = auroraModel;
         await tester.pump(const Duration(milliseconds: 16));
         expect(expanded.value, isTrue);
-        expect(surface.value, EcDemoSurface.custom);
+        expect(brightness.value, Brightness.light);
+        expect(showPattern.value, isTrue);
+        expect(backgroundColor.value, const Color(0xFF224466));
         expect(find.text('const EcBackdrop.aurora()'), findsOneWidget);
         expect(find.byType(EcBackdropControllerBar), findsOneWidget);
 
@@ -561,7 +686,7 @@ void main() {
             );
             await tester.pump(const Duration(milliseconds: 32));
 
-            await tester.tap(find.byTooltip('Surface: custom'));
+            await tester.tap(find.byTooltip('Background color'));
             await tester.pump(const Duration(milliseconds: 32));
             expect(find.byTooltip('Close color picker'), findsOneWidget);
           }

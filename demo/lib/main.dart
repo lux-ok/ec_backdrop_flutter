@@ -7,21 +7,58 @@ void main() {
 }
 
 /// Interactive gallery showcasing all 28 backdrops in `flutter_ec_backdrop`.
-class EcBackdropExampleApp extends StatelessWidget {
+class EcBackdropExampleApp extends StatefulWidget {
   /// Creates the example application.
   const EcBackdropExampleApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'flutter_ec_backdrop Demo',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData.dark(useMaterial3: true),
-    home: const _BackdropGalleryPage(),
+  State<EcBackdropExampleApp> createState() => _EcBackdropExampleAppState();
+}
+
+class _EcBackdropExampleAppState extends State<EcBackdropExampleApp> {
+  static final ThemeData _lightTheme = ThemeData(
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: const Color(0xFF38BDF8),
+      brightness: .light,
+      dynamicSchemeVariant: .vibrant,
+    ),
+    useMaterial3: true,
+  );
+  static final ThemeData _darkTheme = ThemeData(
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: const Color(0xFF38BDF8),
+      brightness: .dark,
+      dynamicSchemeVariant: .vibrant,
+    ),
+    useMaterial3: true,
+  );
+
+  final ValueNotifier<Brightness> _brightness = ValueNotifier(.dark);
+
+  @override
+  void dispose() {
+    _brightness.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<Brightness>(
+    valueListenable: _brightness,
+    builder: (context, brightness, _) => MaterialApp(
+      title: 'flutter_ec_backdrop Demo',
+      debugShowCheckedModeBanner: false,
+      theme: _lightTheme,
+      darkTheme: _darkTheme,
+      themeMode: brightness == .dark ? .dark : .light,
+      home: _BackdropGalleryPage(brightness: _brightness),
+    ),
   );
 }
 
 class _BackdropGalleryPage extends StatefulWidget {
-  const _BackdropGalleryPage();
+  const _BackdropGalleryPage({required this.brightness});
+
+  final ValueNotifier<Brightness> brightness;
 
   @override
   State<_BackdropGalleryPage> createState() => _BackdropGalleryPageState();
@@ -33,10 +70,8 @@ class _BackdropGalleryPageState extends State<_BackdropGalleryPage> {
   );
   final Map<int, EcBackdropDemoModel> _models = {};
   late final ValueNotifier<EcBackdropDemoModel> _activeDemo;
-  final ValueNotifier<EcDemoSurface> _surface = ValueNotifier(.dark);
-  final ValueNotifier<Color> _customColor = ValueNotifier(
-    const Color(0xFF0F172A),
-  );
+  final ValueNotifier<bool> _showPattern = ValueNotifier(false);
+  final ValueNotifier<Color?> _backgroundColor = ValueNotifier(null);
   final ValueNotifier<bool> _expanded = ValueNotifier(false);
 
   EcBackdropDemoModel _modelFor(int index) => _models.putIfAbsent(
@@ -53,8 +88,8 @@ class _BackdropGalleryPageState extends State<_BackdropGalleryPage> {
   @override
   void dispose() {
     _activeDemo.dispose();
-    _surface.dispose();
-    _customColor.dispose();
+    _showPattern.dispose();
+    _backgroundColor.dispose();
     _expanded.dispose();
     for (final model in _models.values) {
       model.dispose();
@@ -106,8 +141,9 @@ class _BackdropGalleryPageState extends State<_BackdropGalleryPage> {
   Widget build(BuildContext context) {
     final frame = EcBackdropDemoFrame(
       demo: _activeDemo,
-      surface: _surface,
-      customColor: _customColor,
+      brightness: widget.brightness,
+      showPattern: _showPattern,
+      backgroundColor: _backgroundColor,
       expanded: _expanded,
     );
 
@@ -170,11 +206,11 @@ class _SectionHeader extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
     child: Text(
       title,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 11,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.6,
-        color: Color(0x99FFFFFF),
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     ),
   );
