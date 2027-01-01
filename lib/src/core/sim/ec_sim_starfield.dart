@@ -6,6 +6,7 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../ec_sim_argb.dart';
 import '../math/ec_math_common.dart';
 
 /// Canonical default parameter values for [EcSimStarfield].
@@ -13,17 +14,17 @@ abstract final class EcSimStarfieldDefaults {
   /// Default number of stars.
   static const int starCount = 90;
 
-  /// Packed ARGB value for the default white star color.
-  static const int colorValue = 0xFFFFFFFF;
+  /// Default translucent white star color.
+  static const EcSimArgb color = EcSimArgb(0xCCFFFFFF);
 
   /// Default parallax drift speed multiplier.
   static const double speed = 0.35;
 
   /// Default twinkling frequency multiplier.
-  static const double twinkleSpeed = 1.6;
+  static const double twinkleSpeed = 1.4;
 
   /// Default maximum star radius in logical pixels.
-  static const double maxRadius = 1.8;
+  static const double maxRadius = 2.0;
 
   /// Whether bright foreground stars show cross glints by default.
   static const bool showGlint = true;

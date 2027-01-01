@@ -7,15 +7,17 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../ec_sim_argb.dart';
+import '../math/ec_math_buffers.dart';
 import '../math/ec_math_common.dart';
 
 /// Canonical default parameter values for [EcSimLightning].
 abstract final class EcSimLightningDefaults {
-  /// Default outer plasma glow ARGB integer.
-  static const int color = 0xFF38BDF8;
+  /// Default outer plasma glow color.
+  static const EcSimArgb color = EcSimArgb(0xFF38BDF8);
 
-  /// Default bright electric core ARGB integer.
-  static const int coreColor = 0xF2F8FAFC;
+  /// Default bright electric core color.
+  static const EcSimArgb coreColor = EcSimArgb(0xF2F8FAFC);
 
   /// Default maximum number of concurrent bolt slots.
   static const int boltCount = 2;
@@ -111,9 +113,23 @@ class EcSimLightning {
     }
   }
 
+  /// Computes the double-flash strike flicker multiplier in `[0.0, 1.0]` for a
+  /// bolt's remaining [life].
+  static double flickerFactor(double life) {
+    if (life <= 0.01) return 0.0;
+    return life > 0.72
+        ? (0.65 + 0.35 * math.sin(life * 55.0).abs())
+        : life * life;
+  }
+
   /// Rebuilds bolt slots deterministically for [boltCount] and [seed].
   void reallocate({required int boltCount, required int seed}) {
     _init(boltCount, seed);
+  }
+
+  /// Resets all bolt slots deterministically.
+  void reset({required int boltCount, required int seed}) {
+    reallocate(boltCount: boltCount, seed: seed);
   }
 
   /// Syncs simulation bounds with logical viewport dimensions [width] by
@@ -131,16 +147,27 @@ class EcSimLightning {
     final sx = width / _width;
     final sy = height / _height;
     for (final bolt in bolts) {
-      for (var i = 0; i < EcSimLightningBolt.mainPointCount; i++) {
-        bolt.mx[i] *= sx;
-        bolt.my[i] *= sy;
-      }
-      for (var i = 0; i < EcSimLightningBolt.branchPointCount; i++) {
-        bolt.b1x[i] *= sx;
-        bolt.b1y[i] *= sy;
-        bolt.b2x[i] *= sx;
-        bolt.b2y[i] *= sy;
-      }
+      ecMathScalePoints2D(
+        bolt.mx,
+        bolt.my,
+        EcSimLightningBolt.mainPointCount,
+        sx,
+        sy,
+      );
+      ecMathScalePoints2D(
+        bolt.b1x,
+        bolt.b1y,
+        EcSimLightningBolt.branchPointCount,
+        sx,
+        sy,
+      );
+      ecMathScalePoints2D(
+        bolt.b2x,
+        bolt.b2y,
+        EcSimLightningBolt.branchPointCount,
+        sx,
+        sy,
+      );
     }
     _width = width;
     _height = height;
@@ -234,11 +261,7 @@ class EcSimLightning {
   }
 
   /// Advances bolt fade timers and triggers new strikes by [dt] seconds.
-  void step({
-    required double dt,
-    required double speed,
-    required double frequency,
-  }) {
+  void step(double dt, {required double speed, required double frequency}) {
     if (!_initialized || _width <= 0.0 || _height <= 0.0) return;
 
     final scaledDt = dt * speed;

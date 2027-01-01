@@ -9,11 +9,8 @@ import '../ec_sim_argb.dart';
 
 /// Canonical default parameter values for [EcSimVignette].
 abstract final class EcSimVignetteDefaults {
-  /// Packed ARGB value for the default translucent black edge tint.
-  static const int colorValue = 0xA6000000;
-
   /// Default outer edge tint color.
-  static const EcSimArgb color = EcSimArgb(colorValue);
+  static const EcSimArgb color = EcSimArgb(0xA6000000);
 
   /// Default global opacity multiplier.
   static const double opacity = 1.0;

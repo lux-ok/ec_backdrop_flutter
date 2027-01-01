@@ -10,7 +10,7 @@ library;
 import 'dart:math' as math;
 
 /// Zero-overhead wrapper around a packed 32-bit `0xAARRGGBB` color integer.
-extension type const EcSimArgb(int value) {
+extension type const EcSimArgb(int value) implements int {
   /// Packs 8-bit [a], [r], [g], and [b] channels into an [EcSimArgb] value.
   ///
   /// Each channel is masked to the low 8 bits (`0xFF`).

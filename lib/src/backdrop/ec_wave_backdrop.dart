@@ -37,31 +37,31 @@ class const EcWaveBackdrop({
   /// Color palette for the layered waves from back to front. If empty, nothing
   /// is painted.
   final List<Color> colors = const [
-    Color(0x4538BDF8),
-    Color(0x38818CF8),
-    Color(0x30C084FC),
+    Color(EcSimWaveDefaults.color0),
+    Color(EcSimWaveDefaults.color1),
+    Color(EcSimWaveDefaults.color2),
   ],
 
   /// Horizontal wave phase speed multiplier. Must be `>= 0.0`. Set to `0.0`
   /// for static waves with no active [Ticker]. Defaults to `0.8`.
-  final double speed = 0.8,
+  final double speed = EcSimWaveDefaults.speed,
 
   /// Vertical crest amplitude in logical pixels. Must be `>= 0.0`.
   /// Defaults to `26.0`.
-  final double amplitude = 26.0,
+  final double amplitude = EcSimWaveDefaults.amplitude,
 
   /// Vertical height occupied by the wave baseline as a fraction of viewport
   /// height. Must be in `[0.0, 1.0]`. Defaults to `0.45`.
-  final double heightFactor = 0.45,
+  final double heightFactor = EcSimWaveDefaults.heightFactor,
 
   /// Number of primary wave cycles spanning the viewport width. Must be
   /// positive. Defaults to `1.5`.
-  final double frequency = 1.5,
+  final double frequency = EcSimWaveDefaults.frequency,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimWaveDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and

@@ -1,7 +1,5 @@
 // ec_fireflies_backdrop.dart
 
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 
 import '../core/sim/ec_sim_fireflies.dart';
@@ -38,39 +36,39 @@ class const EcFirefliesBackdrop({
   super.key,
 
   /// Number of fireflies. Must be positive. Defaults to `36`.
-  final int count = 36,
+  final int count = EcSimFirefliesDefaults.count,
 
   /// Color palette assigned across fireflies. If empty, nothing is painted.
   final List<Color> colors = const [
-    Color(0xFFFDE047),
-    Color(0xFFBEF264),
-    Color(0xFFFEF08A),
+    Color(EcSimFirefliesDefaults.color0),
+    Color(EcSimFirefliesDefaults.color1),
+    Color(EcSimFirefliesDefaults.color2),
   ],
 
   /// Maximum core radius of each firefly in logical pixels. Must be positive.
   /// Defaults to `3.2`.
-  final double maxRadius = 3.2,
+  final double maxRadius = EcSimFirefliesDefaults.maxRadius,
 
   /// Multiplier for the outer soft halo radius relative to the core radius.
   /// Must be `>= 1.0`. Defaults to `4.2`.
-  final double glowScale = 4.2,
+  final double glowScale = EcSimFirefliesDefaults.glowScale,
 
   /// Drift speed multiplier. Set to `0.0` for stationary pulsing fireflies.
   /// Defaults to `1.0`.
-  final double speed = 1.0,
+  final double speed = EcSimFirefliesDefaults.speed,
 
   /// Breathing luminescence frequency multiplier. Set to `0.0` for steady glow.
   /// Defaults to `1.6`.
-  final double pulseSpeed = 1.6,
+  final double pulseSpeed = EcSimFirefliesDefaults.pulseSpeed,
 
   /// Deterministic random seed for initial positions, drift, pulse phase, and
   /// color assignment. Defaults to `29`.
-  final int seed = 29,
+  final int seed = EcSimFirefliesDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimFirefliesDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -132,13 +130,13 @@ class _EcFirefliesBackdropState extends State<EcFirefliesBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _sim.step(dt: dt, speed: widget.speed, pulseSpeed: widget.pulseSpeed);
+    _sim.step(dt, speed: widget.speed, pulseSpeed: widget.pulseSpeed);
     _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
-    _sim.reallocate(
+    _sim.reset(
       count: widget.count,
       colorCount: widget.colors.length,
       seed: widget.seed,
@@ -226,37 +224,39 @@ class _EcFirefliesPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || colors.isEmpty) return;
-    sim.ensureSize(size.width, size.height);
+    sim.computeFrame(
+      width: size.width,
+      height: size.height,
+      maxRadius: maxRadius,
+      glowScale: glowScale,
+    );
 
     final n = sim.count;
     final x = sim.x;
     final y = sim.y;
-    final depth = sim.depth;
-    final pulsePhase = sim.pulsePhase;
+    final renderRadius = sim.renderRadius;
+    final renderMidRadius = sim.renderMidRadius;
+    final renderHaloRadius = sim.renderHaloRadius;
+    final renderAlphaFactor = sim.renderAlphaFactor;
     final colorIndex = sim.colorIndex;
     final cLen = colors.length;
 
     for (var i = 0; i < n; i++) {
       final baseColor = colors[colorIndex[i] % cLen];
-      // Asymmetric breathing curve (longer dim rest, bright warm flash).
-      final raw = 0.5 + 0.5 * math.sin(pulsePhase[i]);
-      final glow = 0.15 + 0.85 * raw * raw;
-      final d = depth[i];
-      final r = maxRadius * (0.45 + 0.55 * d) * (0.8 + 0.25 * glow);
-      final alpha = (baseColor.a * glow * (0.45 + 0.55 * d)).clamp(0.0, 1.0);
+      final alpha = (baseColor.a * renderAlphaFactor[i]).clamp(0.0, 1.0);
       final center = Offset(x[i], y[i]);
 
       // Outer halo
       _paint.color = baseColor.withValues(alpha: alpha * 0.14);
-      canvas.drawCircle(center, r * glowScale, _paint);
+      canvas.drawCircle(center, renderHaloRadius[i], _paint);
 
       // Mid glow
       _paint.color = baseColor.withValues(alpha: alpha * 0.34);
-      canvas.drawCircle(center, r * (1.0 + (glowScale - 1.0) * 0.42), _paint);
+      canvas.drawCircle(center, renderMidRadius[i], _paint);
 
       // Bright core
       _paint.color = baseColor.withValues(alpha: alpha);
-      canvas.drawCircle(center, r, _paint);
+      canvas.drawCircle(center, renderRadius[i], _paint);
     }
   }
 

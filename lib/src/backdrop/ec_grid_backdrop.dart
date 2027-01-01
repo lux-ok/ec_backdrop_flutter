@@ -37,31 +37,31 @@ class const EcGridBackdrop({
 
   /// Pattern style to render. See [EcGridPattern]. Defaults to
   /// [EcGridPattern.dots].
-  final EcGridPattern pattern = .dots,
+  final EcGridPattern pattern = EcSimGridDefaults.pattern,
 
   /// Center-to-center spacing between grid elements in logical pixels.
   /// Must be positive. Defaults to `24.0`.
-  final double spacing = 24.0,
+  final double spacing = EcSimGridDefaults.spacing,
 
   /// Foreground color of dots, lines, or crosshairs. Defaults to translucent
   /// white.
-  final Color color = const Color(0x30FFFFFF),
+  final Color color = const Color(EcSimGridDefaults.color),
 
   /// Global opacity multiplier applied to [color]. Must be in `[0.0, 1.0]`.
   /// At `0.0`, painting is skipped completely. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimGridDefaults.opacity,
 
   /// Stroke width used by [EcGridPattern.lines] and [EcGridPattern.crosses]
   /// in logical pixels. Must be positive. Defaults to `1.0`.
-  final double strokeWidth = 1.0,
+  final double strokeWidth = EcSimGridDefaults.strokeWidth,
 
   /// Dot radius used by [EcGridPattern.dots] in logical pixels. Must be
   /// positive. Defaults to `1.5`.
-  final double dotRadius = 1.5,
+  final double dotRadius = EcSimGridDefaults.dotRadius,
 
   /// Full width and height of each crosshair mark in [EcGridPattern.crosses]
   /// in logical pixels. Must be positive. Defaults to `5.0`.
-  final double crossSize = 5.0,
+  final double crossSize = EcSimGridDefaults.crossSize,
 }) extends StatelessWidget implements EcBackdrop {
   this
     : assert(spacing > 0.0, 'spacing must be positive.'),

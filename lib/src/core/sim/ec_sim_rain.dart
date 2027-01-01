@@ -7,6 +7,8 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../ec_sim_argb.dart';
+import '../math/ec_math_buffers.dart';
 import '../math/ec_math_common.dart';
 
 /// Canonical default parameter values for [EcSimRain].
@@ -14,11 +16,11 @@ abstract final class EcSimRainDefaults {
   /// Default number of falling raindrop streaks.
   static const int dropCount = 95;
 
-  /// Default base rain streak ARGB integer.
-  static const int color = 0x9993C5FD;
+  /// Default base rain streak color.
+  static const EcSimArgb color = EcSimArgb(0x9993C5FD);
 
-  /// Default ground splash ripple ARGB integer.
-  static const int splashColor = 0x66BAE6FD;
+  /// Default ground splash ripple color.
+  static const EcSimArgb splashColor = EcSimArgb(0x66BAE6FD);
 
   /// Default rainfall speed multiplier.
   static const double speed = 1.0;
@@ -50,6 +52,19 @@ class EcSimRain {
   /// Fixed capacity of the splash ripple ring buffer.
   static const int splashPoolSize = 24;
 
+  /// Depth threshold separating foreground (`>`) and background streaks.
+  static const double nearLayerThreshold = 0.62;
+
+  /// Horizontal splash ellipse radius in logical pixels at normalized [age].
+  static double splashRadiusX(double age) => 2.0 + age * 11.0;
+
+  /// Vertical splash ellipse radius in logical pixels at normalized [age].
+  static double splashRadiusY(double age) => 0.8 + age * 3.2;
+
+  /// Normalized splash alpha multiplier in `[0.0, 1.0]` at normalized [age].
+  static double splashAlphaFactor(double age) =>
+      ecMathClamp(1.0 - age, 0.0, 1.0);
+
   /// Number of falling raindrop streaks.
   late int count;
 
@@ -79,9 +94,13 @@ class EcSimRain {
   final Float64List splashAge = Float64List(splashPoolSize);
   int _splashCursor = 0;
 
-  double _width = 0.0;
-  double _height = 0.0;
-  bool _initialized = false;
+  /// Horizontal unit vector component for streak slant from [computeFrame].
+  double streakDx = 0.0;
+
+  /// Vertical unit vector component for streak slant from [computeFrame].
+  double streakDy = 1.0;
+
+  final EcMathViewport2D _viewport = EcMathViewport2D();
 
   void _initBuffers(int n, int seed) {
     count = n;
@@ -103,15 +122,7 @@ class EcSimRain {
       splashAge[s] = 1.0; // Inactive
     }
 
-    if (_width > 0.0 && _height > 0.0) {
-      for (var i = 0; i < n; i++) {
-        x[i] *= _width;
-        y[i] *= _height;
-      }
-      _initialized = true;
-    } else {
-      _initialized = false;
-    }
+    _viewport.applyInitialScale(x, y, n);
   }
 
   /// Rebuilds drop buffers and clears active splashes deterministically.
@@ -119,42 +130,28 @@ class EcSimRain {
     _initBuffers(count, seed);
   }
 
+  /// Resets drop buffers and clears active splashes deterministically.
+  void reset({required int count, required int seed}) {
+    reallocate(count: count, seed: seed);
+  }
+
   /// Syncs simulation bounds with logical viewport dimensions [width] by
   /// [height].
   void ensureSize(double width, double height) {
-    if (width <= 0.0 || height <= 0.0) return;
-    if (!_initialized) {
-      for (var i = 0; i < count; i++) {
-        x[i] *= width;
-        y[i] *= height;
-      }
-      _width = width;
-      _height = height;
-      _initialized = true;
-      return;
-    }
-    if (width == _width && height == _height) return;
-    final sx = width / _width;
-    final sy = height / _height;
-    for (var i = 0; i < count; i++) {
-      x[i] *= sx;
-      y[i] *= sy;
-    }
-    _width = width;
-    _height = height;
+    _viewport.ensureSize(width, height, x, y, count);
   }
 
   /// Advances falling raindrops and active ground splash rings by [dt] seconds.
-  void step({
-    required double dt,
+  void step(
+    double dt, {
     required double speed,
     required double angle,
     required bool showSplashes,
   }) {
-    if (!_initialized || _width <= 0.0 || _height <= 0.0) return;
+    if (!_viewport.isReady) return;
 
-    final w = _width;
-    final h = _height;
+    final w = _viewport.width;
+    final h = _viewport.height;
     final dxFactor = math.sin(angle);
     final dyFactor = math.cos(angle);
 
@@ -190,5 +187,17 @@ class EcSimRain {
         }
       }
     }
+  }
+
+  /// Syncs viewport size and updates [streakDx]/[streakDy] for [angle].
+  void computeFrame({
+    required double width,
+    required double height,
+    required double angle,
+  }) {
+    if (width <= 0.0 || height <= 0.0) return;
+    ensureSize(width, height);
+    streakDx = math.sin(angle);
+    streakDy = math.cos(angle);
   }
 }

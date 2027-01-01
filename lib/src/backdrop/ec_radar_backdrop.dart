@@ -36,34 +36,34 @@ class const EcRadarBackdrop({
   super.key,
 
   /// Primary radar phosphor tint color. Defaults to emerald green.
-  final Color color = const Color(0xFF34D399),
+  final Color color = const Color(EcSimRadarDefaults.color),
 
   /// Number of concentric range rings. Must be positive. Defaults to `4`.
-  final int ringCount = 4,
+  final int ringCount = EcSimRadarDefaults.ringCount,
 
   /// Number of radar target blips inside the sweep radius. Must be `>= 0`.
   /// Defaults to `12`.
-  final int blipCount = 12,
+  final int blipCount = EcSimRadarDefaults.blipCount,
 
   /// Angular width of the trailing sweep wedge in radians. Must be in
   /// `(0.0, 2 * pi)`. Defaults to `0.85`.
-  final double sweepAngle = 0.85,
+  final double sweepAngle = EcSimRadarDefaults.sweepAngle,
 
   /// Sweep rotation speed in radians per second. Set to `0.0` for a static
   /// radar with no active [Ticker]. Defaults to `1.1`.
-  final double speed = 1.1,
+  final double speed = EcSimRadarDefaults.speed,
 
   /// Whether to draw subtle horizontal and vertical reticle crosshairs.
   /// Defaults to `true`.
-  final bool showCrosshair = true,
+  final bool showCrosshair = EcSimRadarDefaults.showCrosshair,
 
   /// Deterministic random seed for blip placement. Defaults to `127`.
-  final int seed = 127,
+  final int seed = EcSimRadarDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimRadarDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and

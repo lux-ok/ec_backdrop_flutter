@@ -39,34 +39,34 @@ class const EcLowPolyBackdrop({
   /// Gradient color stops interpolated diagonally across the triangular mesh.
   /// If empty, nothing is painted.
   final List<Color> colors = const [
-    Color(0xFF0F172A),
-    Color(0xFF1E3A8A),
-    Color(0xFF0284C7),
+    Color(EcSimLowPolyDefaults.color0),
+    Color(EcSimLowPolyDefaults.color1),
+    Color(EcSimLowPolyDefaults.color2),
   ],
 
   /// Approximate width/height of each grid cell in logical pixels (each cell
   /// is split into two triangular facets). Must be positive. Defaults to `72.0`.
-  final double cellSize = 72.0,
+  final double cellSize = EcSimLowPolyDefaults.cellSize,
 
   /// Vertex jitter factor relative to [cellSize] in `[0.0, 0.48]`.
   /// Higher values create more irregular crystal facets. Defaults to `0.4`.
-  final double jitter = 0.4,
+  final double jitter = EcSimLowPolyDefaults.jitter,
 
   /// Vertex oscillation speed multiplier. Set to `0.0` for static facets with
   /// no active [Ticker]. Defaults to `0.6`.
-  final double speed = 0.6,
+  final double speed = EcSimLowPolyDefaults.speed,
 
   /// Directional facet lighting contrast in `[0.0, 0.5]`. Defaults to `0.18`.
-  final double lightIntensity = 0.18,
+  final double lightIntensity = EcSimLowPolyDefaults.lightIntensity,
 
   /// Deterministic random seed for vertex jitter and animation phases.
   /// Defaults to `53`.
-  final int seed = 53,
+  final int seed = EcSimLowPolyDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimLowPolyDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -132,7 +132,7 @@ class _EcLowPolyBackdropState extends State<EcLowPolyBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _mesh.advance(dt * widget.speed);
+    _mesh.step(dt, speed: widget.speed);
     _repaint.notify();
   }
 
@@ -155,7 +155,7 @@ class _EcLowPolyBackdropState extends State<EcLowPolyBackdrop>
     if (oldWidget.seed != widget.seed ||
         oldWidget.cellSize != widget.cellSize ||
         oldWidget.jitter != widget.jitter) {
-      _mesh.invalidate(seed: widget.seed);
+      _mesh.reallocate(seed: widget.seed);
       _repaint.notify();
     }
     updateBackdropPlayback(
@@ -220,7 +220,7 @@ class _EcLowPolyPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || _argbColors.isEmpty) return;
-    mesh.evaluateMesh(
+    mesh.computeFrame(
       width: size.width,
       height: size.height,
       cellSize: cellSize,

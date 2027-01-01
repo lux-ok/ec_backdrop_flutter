@@ -6,16 +6,21 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../ec_sim_argb.dart';
+
 /// Canonical default parameter values for [EcSimLissajous].
 abstract final class EcSimLissajousDefaults {
-  /// First default ribbon color ARGB integer.
-  static const int color0 = 0x8838BDF8;
+  /// First default ribbon color.
+  static const EcSimArgb color0 = EcSimArgb(0x8838BDF8);
 
-  /// Second default ribbon color ARGB integer.
-  static const int color1 = 0x7A818CF8;
+  /// Second default ribbon color.
+  static const EcSimArgb color1 = EcSimArgb(0x7A818CF8);
 
-  /// Third default ribbon color ARGB integer.
-  static const int color2 = 0x6EC084FC;
+  /// Third default ribbon color.
+  static const EcSimArgb color2 = EcSimArgb(0x6EC084FC);
+
+  /// Default ribbon color palette.
+  static const List<EcSimArgb> colors = <EcSimArgb>[color0, color1, color2];
 
   /// Default number of layered ribbons.
   static const int ribbonCount = 4;

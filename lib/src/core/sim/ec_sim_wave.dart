@@ -6,16 +6,21 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../ec_sim_argb.dart';
+
 /// Canonical default parameter values for [EcSimWave].
 abstract final class EcSimWaveDefaults {
-  /// First default wave layer color ARGB integer.
-  static const int color0 = 0x4538BDF8;
+  /// First default wave layer color.
+  static const EcSimArgb color0 = EcSimArgb(0x4538BDF8);
 
-  /// Second default wave layer color ARGB integer.
-  static const int color1 = 0x38818CF8;
+  /// Second default wave layer color.
+  static const EcSimArgb color1 = EcSimArgb(0x38818CF8);
 
-  /// Third default wave layer color ARGB integer.
-  static const int color2 = 0x30C084FC;
+  /// Third default wave layer color.
+  static const EcSimArgb color2 = EcSimArgb(0x30C084FC);
+
+  /// Default wave layer color palette.
+  static const List<EcSimArgb> colors = <EcSimArgb>[color0, color1, color2];
 
   /// Default horizontal wave phase speed multiplier.
   static const double speed = 0.8;

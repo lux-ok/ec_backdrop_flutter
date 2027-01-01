@@ -1,7 +1,5 @@
 // ec_rain_backdrop.dart
 
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 
 import '../core/sim/ec_sim_rain.dart';
@@ -35,38 +33,38 @@ class const EcRainBackdrop({
   super.key,
 
   /// Number of falling raindrop streaks. Must be positive. Defaults to `95`.
-  final int dropCount = 95,
+  final int dropCount = EcSimRainDefaults.dropCount,
 
   /// Base color of falling rain streaks (modulated by parallax depth).
-  final Color color = const Color(0x9993C5FD),
+  final Color color = const Color(EcSimRainDefaults.color),
 
   /// Color of elliptical ground-impact splash ripples.
-  final Color splashColor = const Color(0x66BAE6FD),
+  final Color splashColor = const Color(EcSimRainDefaults.splashColor),
 
   /// Rainfall speed multiplier. Set to `0.0` for frozen rain with no active
   /// [Ticker]. Defaults to `1.0`.
-  final double speed = 1.0,
+  final double speed = EcSimRainDefaults.speed,
 
   /// Wind slant angle in radians (positive slants top-left to bottom-right,
   /// negative slants opposite). Defaults to `0.18`.
-  final double angle = 0.18,
+  final double angle = EcSimRainDefaults.angle,
 
   /// Base stroke width of foreground rain streaks in logical pixels.
   /// Must be positive. Defaults to `1.2`.
-  final double strokeWidth = 1.2,
+  final double strokeWidth = EcSimRainDefaults.strokeWidth,
 
   /// Whether to render expanding elliptical splash rings near the bottom edge.
   /// Defaults to `true`.
-  final bool showSplashes = true,
+  final bool showSplashes = EcSimRainDefaults.showSplashes,
 
   /// Deterministic random seed for drop distribution and splash timing.
   /// Defaults to `109`.
-  final int seed = 109,
+  final int seed = EcSimRainDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimRainDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -126,7 +124,7 @@ class _EcRainBackdropState extends State<EcRainBackdrop>
   @override
   void onBackdropTick(double dt) {
     _sim.step(
-      dt: dt,
+      dt,
       speed: widget.speed,
       angle: widget.angle,
       showSplashes: widget.showSplashes,
@@ -136,7 +134,7 @@ class _EcRainBackdropState extends State<EcRainBackdrop>
 
   @override
   void onBackdropReset() {
-    _sim.reallocate(count: widget.dropCount, seed: widget.seed);
+    _sim.reset(count: widget.dropCount, seed: widget.seed);
     _repaint.notify();
   }
 
@@ -223,10 +221,10 @@ class _EcRainPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    sim.ensureSize(size.width, size.height);
+    sim.computeFrame(width: size.width, height: size.height, angle: angle);
 
-    final dx = math.sin(angle);
-    final dy = math.cos(angle);
+    final dx = sim.streakDx;
+    final dy = sim.streakDy;
     final n = sim.count;
     final x = sim.x;
     final y = sim.y;
@@ -240,7 +238,9 @@ class _EcRainPainter extends CustomPainter {
       final px = x[i];
       final py = y[i];
       final len = length[i];
-      final target = depth[i] > 0.62 ? _nearPath : _farPath;
+      final target = depth[i] > EcSimRain.nearLayerThreshold
+          ? _nearPath
+          : _farPath;
       target
         ..moveTo(px, py)
         ..lineTo(px - dx * len, py - dy * len);
@@ -262,9 +262,12 @@ class _EcRainPainter extends CustomPainter {
       for (var s = 0; s < EcSimRain.splashPoolSize; s++) {
         final age = sim.splashAge[s];
         if (age >= 1.0) continue;
-        final rx = 2.0 + age * 11.0;
-        final ry = 0.8 + age * 3.2;
-        final alpha = (baseAlpha * (1.0 - age)).clamp(0.0, 1.0);
+        final rx = EcSimRain.splashRadiusX(age);
+        final ry = EcSimRain.splashRadiusY(age);
+        final alpha = (baseAlpha * EcSimRain.splashAlphaFactor(age)).clamp(
+          0.0,
+          1.0,
+        );
         _paint.color = splashColor.withValues(alpha: alpha);
         canvas.drawOval(
           Rect.fromCenter(

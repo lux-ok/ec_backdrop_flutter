@@ -37,53 +37,53 @@ class const EcMetaballsBackdrop({
   super.key,
 
   /// Number of drifting metaball blobs. Must be positive. Defaults to `7`.
-  final int ballCount = 7,
+  final int ballCount = EcSimMetaballsDefaults.ballCount,
 
   /// Gradient colors painted across the merged liquid blobs (or a single color
   /// if length is 1). If empty, nothing is painted.
   final List<Color> colors = const [
-    Color(0x9938BDF8),
-    Color(0x99818CF8),
-    Color(0x99F472B6),
+    Color(EcSimMetaballsDefaults.color0),
+    Color(EcSimMetaballsDefaults.color1),
+    Color(EcSimMetaballsDefaults.color2),
   ],
 
   /// Minimum blob influence radius in logical pixels. Must be positive.
   /// Defaults to `34.0`.
-  final double minRadius = 34.0,
+  final double minRadius = EcSimMetaballsDefaults.minRadius,
 
   /// Maximum blob influence radius in logical pixels. Must be `>= minRadius`.
   /// Defaults to `66.0`.
-  final double maxRadius = 66.0,
+  final double maxRadius = EcSimMetaballsDefaults.maxRadius,
 
   /// Marching Squares sampling cell size in logical pixels. Smaller values
   /// yield smoother silhouettes at slightly higher CPU cost. Must be `>= 6.0`.
   /// Defaults to `10.0`.
-  final double resolution = 10.0,
+  final double resolution = EcSimMetaballsDefaults.resolution,
 
   /// Iso-surface potential threshold. Higher values shrink blobs and tighten
   /// necks; lower values expand and merge them earlier. Defaults to `1.0`.
-  final double threshold = 1.0,
+  final double threshold = EcSimMetaballsDefaults.threshold,
 
   /// Whether to fill the interior of the metaballs (`true`) or stroke only
   /// their outer liquid contour (`false`). Defaults to `true`.
-  final bool filled = true,
+  final bool filled = EcSimMetaballsDefaults.filled,
 
   /// Contour stroke width in logical pixels when [filled] is `false`.
   /// Defaults to `2.0`.
-  final double strokeWidth = 2.0,
+  final double strokeWidth = EcSimMetaballsDefaults.strokeWidth,
 
   /// Blob drift speed multiplier. Set to `0.0` for static blobs with no active
   /// [Ticker]. Defaults to `1.0`.
-  final double speed = 1.0,
+  final double speed = EcSimMetaballsDefaults.speed,
 
   /// Deterministic random seed for initial blob positions, velocities, and
   /// radii. Defaults to `71`.
-  final int seed = 71,
+  final int seed = EcSimMetaballsDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimMetaballsDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -146,13 +146,13 @@ class _EcMetaballsBackdropState extends State<EcMetaballsBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _sim.step(dt: dt, speed: widget.speed);
+    _sim.step(dt, speed: widget.speed);
     _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
-    _sim.reallocate(
+    _sim.reset(
       count: widget.ballCount,
       minRadius: widget.minRadius,
       maxRadius: widget.maxRadius,
@@ -272,7 +272,7 @@ class _EcMetaballsPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || colors.isEmpty) return;
 
-    sim.evaluateField(
+    sim.computeFrame(
       width: size.width,
       height: size.height,
       resolution: resolution,

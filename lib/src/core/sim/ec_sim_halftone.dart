@@ -7,6 +7,8 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../ec_sim_argb.dart';
+
 /// Canonical default parameter values for [EcSimHalftone].
 abstract final class EcSimHalftoneDefaults {
   /// Default center-to-center spacing in logical pixels.
@@ -18,11 +20,11 @@ abstract final class EcSimHalftoneDefaults {
   /// Default maximum dot radius at wave crests.
   static const double maxRadius = 6.2;
 
-  /// Packed ARGB value for the primary trough dot color.
-  static const int colorValue = 0x7038BDF8;
+  /// Default primary trough dot color.
+  static const EcSimArgb color = EcSimArgb(0x7038BDF8);
 
-  /// Packed ARGB value for the secondary crest dot color.
-  static const int secondaryColorValue = 0x99818CF8;
+  /// Default secondary crest dot color.
+  static const EcSimArgb secondaryColor = EcSimArgb(0x99818CF8);
 
   /// Default wave propagation speed multiplier.
   static const double speed = 1.2;

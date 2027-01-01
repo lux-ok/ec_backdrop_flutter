@@ -10,6 +10,7 @@ export 'ec_sim_alignment.dart';
 export 'ec_sim_argb.dart';
 export 'ec_sim_axis.dart';
 export 'ec_sim_motion.dart';
+export 'math/ec_math_buffers.dart';
 export 'math/ec_math_common.dart';
 export 'math/ec_math_marching_squares.dart';
 export 'math/ec_math_noise.dart';

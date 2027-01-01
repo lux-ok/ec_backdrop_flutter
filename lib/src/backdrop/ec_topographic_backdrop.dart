@@ -34,39 +34,39 @@ class const EcTopographicBackdrop({
   super.key,
 
   /// Color of standard elevation contour lines.
-  final Color color = const Color(0x6694A3B8),
+  final Color color = const Color(EcSimTopographicDefaults.color),
 
   /// Accent color of major index contours (every 3rd elevation band).
-  final Color indexColor = const Color(0x9938BDF8),
+  final Color indexColor = const Color(EcSimTopographicDefaults.indexColor),
 
   /// Number of elevation contour bands between `0.15` and `0.85`. Must be
   /// positive. Defaults to `7`.
-  final int levelCount = 7,
+  final int levelCount = EcSimTopographicDefaults.levelCount,
 
   /// Marching Squares sampling cell size in logical pixels. Smaller values
   /// produce smoother curves at higher CPU cost. Must be `>= 8.0`.
   /// Defaults to `18.0`.
-  final double resolution = 18.0,
+  final double resolution = EcSimTopographicDefaults.resolution,
 
   /// Spatial frequency of the 2D elevation noise field. Must be positive.
   /// Defaults to `0.0045`.
-  final double noiseScale = 0.0045,
+  final double noiseScale = EcSimTopographicDefaults.noiseScale,
 
   /// Base stroke width of minor contour lines in logical pixels. Must be
   /// positive. Defaults to `1.0`.
-  final double strokeWidth = 1.0,
+  final double strokeWidth = EcSimTopographicDefaults.strokeWidth,
 
   /// Drift speed multiplier of the elevation field. Set to `0.0` for static
   /// contours with no active [Ticker]. Defaults to `0.35`.
-  final double speed = 0.35,
+  final double speed = EcSimTopographicDefaults.speed,
 
   /// Deterministic random seed for the elevation field offset. Defaults to `97`.
-  final int seed = 97,
+  final int seed = EcSimTopographicDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimTopographicDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and

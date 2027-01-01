@@ -37,27 +37,27 @@ class const EcMatrixRainBackdrop({
   super.key,
 
   /// Primary neon streak color. Defaults to emerald green.
-  final Color color = const Color(0xFF34D399),
+  final Color color = const Color(EcSimMatrixRainDefaults.color),
 
   /// Global opacity multiplier applied to streaks and droplet heads. Must be
   /// in `[0.0, 1.0]`. Defaults to `0.65`.
-  @override final double opacity = 0.65,
+  @override final double opacity = EcSimMatrixRainDefaults.opacity,
 
   /// Number of falling digital rain columns. Must be positive.
   /// Defaults to `28`.
-  final int columnCount = 28,
+  final int columnCount = EcSimMatrixRainDefaults.columnCount,
 
   /// Fall speed multiplier. Must be `>= 0.0`. Set to `0.0` for frozen streaks
   /// with no active [Ticker]. Defaults to `1.0`.
-  final double speed = 1.0,
+  final double speed = EcSimMatrixRainDefaults.speed,
 
   /// Trail width in logical pixels (droplet heads scale proportionally).
   /// Must be positive. Defaults to `2.0`.
-  final double strokeWidth = 2.0,
+  final double strokeWidth = EcSimMatrixRainDefaults.strokeWidth,
 
   /// Deterministic random seed for column placement, lengths, velocities, and
   /// brightness. Defaults to `7`.
-  final int seed = 7,
+  final int seed = EcSimMatrixRainDefaults.seed,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and

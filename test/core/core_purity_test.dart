@@ -24,6 +24,7 @@ void main() {
       'ec_sim_argb.dart',
       'ec_sim_axis.dart',
       'ec_sim_motion.dart',
+      'ec_math_buffers.dart',
       'ec_math_common.dart',
       'ec_math_marching_squares.dart',
       'ec_math_noise.dart',

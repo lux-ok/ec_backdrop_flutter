@@ -1,7 +1,5 @@
 // ec_petals_backdrop.dart
 
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 
 import '../core/sim/ec_sim_petals.dart';
@@ -37,41 +35,41 @@ class const EcPetalsBackdrop({
   super.key,
 
   /// Number of falling petals. Must be positive. Defaults to `42`.
-  final int petalCount = 42,
+  final int petalCount = EcSimPetalsDefaults.petalCount,
 
   /// Color palette assigned across petals. Built-in rendering batches all
   /// petals of the same color into one `canvas.drawPath` call per frame.
   /// If empty, nothing is painted.
   final List<Color> colors = const [
-    Color(0xE6FBCFE8),
-    Color(0xD9F9A8D4),
-    Color(0xCCF472B6),
+    Color(EcSimPetalsDefaults.color0),
+    Color(EcSimPetalsDefaults.color1),
+    Color(EcSimPetalsDefaults.color2),
   ],
 
   /// Petal silhouette shape. See [EcPetalShape]. Defaults to
   /// [EcPetalShape.sakura].
-  final EcPetalShape shape = .sakura,
+  final EcPetalShape shape = EcSimPetalsDefaults.shape,
 
   /// Base petal length in logical pixels before per-petal depth scaling.
   /// Must be positive. Defaults to `9.0`.
-  final double petalSize = 9.0,
+  final double petalSize = EcSimPetalsDefaults.petalSize,
 
   /// Fall and tumble speed multiplier. Set to `0.0` for static petals with no
   /// active [Ticker]. Defaults to `1.0`.
-  final double speed = 1.0,
+  final double speed = EcSimPetalsDefaults.speed,
 
   /// Horizontal wind strength (negative blows left, positive blows right).
   /// Defaults to `0.45`.
-  final double wind = 0.45,
+  final double wind = EcSimPetalsDefaults.wind,
 
   /// Deterministic random seed for initial layout, tumble phases, and colors.
   /// Defaults to `37`.
-  final int seed = 37,
+  final int seed = EcSimPetalsDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimPetalsDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -130,13 +128,13 @@ class _EcPetalsBackdropState extends State<EcPetalsBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _sim.step(dt: dt, speed: widget.speed, wind: widget.wind);
+    _sim.step(dt, speed: widget.speed, wind: widget.wind);
     _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
-    _sim.reallocate(
+    _sim.reset(
       count: widget.petalCount,
       colorCount: widget.colors.length,
       seed: widget.seed,
@@ -227,14 +225,20 @@ class _EcPetalsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || colors.isEmpty) return;
-    sim.ensureSize(size.width, size.height);
+    sim.computeFrame(
+      width: size.width,
+      height: size.height,
+      petalSize: petalSize,
+    );
 
     final n = sim.count;
     final x = sim.x;
     final y = sim.y;
-    final depth = sim.depth;
-    final yaw = sim.yaw;
-    final pitch = sim.pitch;
+    final renderSize = sim.renderSize;
+    final basisFx = sim.basisFx;
+    final basisFy = sim.basisFy;
+    final basisRx = sim.basisRx;
+    final basisRy = sim.basisRy;
     final colorIndex = sim.colorIndex;
     final cLen = colors.length;
 
@@ -248,21 +252,11 @@ class _EcPetalsPainter extends CustomPainter {
 
         final px = x[i];
         final py = y[i];
-        final s = petalSize * (0.55 + 0.65 * depth[i]);
-        final cy = math.cos(yaw[i]);
-        final sy = math.sin(yaw[i]);
-        // 3D pitch foreshortening along the petal's width axis (clamped so it
-        // never collapses to a zero-width degenerate sliver).
-        final tilt = math.cos(pitch[i]);
-        final widthScale = tilt >= 0.0
-            ? (0.18 + 0.82 * tilt)
-            : (-0.18 + 0.82 * tilt);
-
-        // Local +X = (cy, sy), local +Y (foreshortened) = (-sy * widthScale, cy * widthScale)
-        final fx = cy;
-        final fy = sy;
-        final rx = -sy * widthScale;
-        final ry = cy * widthScale;
+        final s = renderSize[i];
+        final fx = basisFx[i];
+        final fy = basisFy[i];
+        final rx = basisRx[i];
+        final ry = basisRy[i];
 
         switch (shape) {
           case .sakura:

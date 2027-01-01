@@ -38,35 +38,35 @@ class const EcStarfieldBackdrop({
 
   /// Number of stars rendered across the viewport. Must be positive.
   /// Defaults to `90`.
-  final int starCount = 90,
+  final int starCount = EcSimStarfieldDefaults.starCount,
 
   /// Base starlight color (alpha is modulated by depth and twinkle).
   /// Defaults to translucent white.
-  final Color color = const Color(0xCCFFFFFF),
+  final Color color = const Color(EcSimStarfieldDefaults.color),
 
   /// Parallax drift speed multiplier. Must be `>= 0.0`. Defaults to `0.35`.
-  final double speed = 0.35,
+  final double speed = EcSimStarfieldDefaults.speed,
 
   /// Twinkle modulation speed multiplier. Must be `>= 0.0`. Set to `0.0` for
   /// steady brightness. Defaults to `1.4`.
-  final double twinkleSpeed = 1.4,
+  final double twinkleSpeed = EcSimStarfieldDefaults.twinkleSpeed,
 
   /// Maximum radius of foreground stars in logical pixels. Must be positive.
   /// Defaults to `2.0`.
-  final double maxRadius = 2.0,
+  final double maxRadius = EcSimStarfieldDefaults.maxRadius,
 
   /// Whether bright foreground stars emit subtle cross-glint rays.
   /// Defaults to `true`.
-  final bool showGlint = true,
+  final bool showGlint = EcSimStarfieldDefaults.showGlint,
 
   /// Deterministic random seed for star placement, depth, and twinkle rates.
   /// Defaults to `42`.
-  final int seed = 42,
+  final int seed = EcSimStarfieldDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimStarfieldDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and

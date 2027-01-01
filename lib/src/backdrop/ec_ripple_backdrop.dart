@@ -36,7 +36,7 @@ class const EcRippleBackdrop({
 
   /// Base color of expanding ripple rings (alpha fades smoothly at birth and
   /// expansion edge). Defaults to translucent white.
-  final Color color = const Color(0x55FFFFFF),
+  final Color color = const Color(EcSimRippleDefaults.color),
 
   /// Origin point from which concentric rings expand. Resolves against ambient
   /// [Directionality]. Defaults to [Alignment.center].
@@ -44,24 +44,24 @@ class const EcRippleBackdrop({
 
   /// Number of simultaneous concentric rings. Must be positive.
   /// Defaults to `4`.
-  final int ringCount = 4,
+  final int ringCount = EcSimRippleDefaults.ringCount,
 
   /// Ring outline stroke width in logical pixels. Must be positive.
   /// Defaults to `1.5`.
-  final double strokeWidth = 1.5,
+  final double strokeWidth = EcSimRippleDefaults.strokeWidth,
 
   /// Cycle expansion speed in full cycles per second. Must be `>= 0.0`. Set to
   /// `0.0` for static rings with no active [Ticker]. Defaults to `0.35`.
-  final double speed = 0.35,
+  final double speed = EcSimRippleDefaults.speed,
 
   /// Whether to draw a soft translucent fill inside each expanding ring.
   /// Defaults to `false`.
-  final bool fill = false,
+  final bool fill = EcSimRippleDefaults.fill,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimRippleDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and

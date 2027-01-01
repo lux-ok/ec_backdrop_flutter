@@ -9,6 +9,8 @@ void main() {
   group('EcSimArgb', () {
     test('extracts channels and packs fromARGB with 8-bit masking', () {
       const color = EcSimArgb(0xCC38BDF8);
+      const int rawInt = color;
+      expect(rawInt, 0xCC38BDF8);
       expect(color.alpha, 0xCC);
       expect(color.red, 0x38);
       expect(color.green, 0xBD);

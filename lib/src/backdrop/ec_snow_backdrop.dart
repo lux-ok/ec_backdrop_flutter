@@ -37,32 +37,32 @@ class const EcSnowBackdrop({
   super.key,
 
   /// Number of snowflakes. Must be positive. Defaults to `80`.
-  final int flakeCount = 80,
+  final int flakeCount = EcSimSnowDefaults.flakeCount,
 
   /// Base color of snowflakes (alpha is scaled by parallax depth).
   /// Defaults to translucent white.
-  final Color color = const Color(0xD9FFFFFF),
+  final Color color = const Color(EcSimSnowDefaults.color),
 
   /// Falling speed multiplier. Must be `>= 0.0`. Set to `0.0` for frozen snow
   /// with no active [Ticker]. Defaults to `0.6`.
-  final double speed = 0.6,
+  final double speed = EcSimSnowDefaults.speed,
 
   /// Horizontal wind drift factor (positive blows right, negative blows left).
   /// Defaults to `0.25`.
-  final double wind = 0.25,
+  final double wind = EcSimSnowDefaults.wind,
 
   /// Maximum radius of foreground snowflakes in logical pixels. Must be
   /// positive. Defaults to `3.2`.
-  final double maxRadius = 3.2,
+  final double maxRadius = EcSimSnowDefaults.maxRadius,
 
   /// Deterministic random seed for flake placement, depth, and sway phases.
   /// Defaults to `13`.
-  final int seed = 13,
+  final int seed = EcSimSnowDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimSnowDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and

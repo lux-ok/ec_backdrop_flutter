@@ -35,23 +35,23 @@ class const EcAuroraBackdrop({
 
   /// Color palette for the drifting glow orbs. If empty, nothing is painted.
   final List<Color> colors = const [
-    Color(0xFF38BDF8),
-    Color(0xFFA855F7),
-    Color(0xFFF472B6),
+    Color(EcSimAuroraDefaults.color0),
+    Color(EcSimAuroraDefaults.color1),
+    Color(EcSimAuroraDefaults.color2),
   ],
 
   /// Global opacity multiplier applied to every orb color. Must be in
   /// `[0.0, 1.0]`. Defaults to `0.35`.
-  @override final double opacity = 0.35,
+  @override final double opacity = EcSimAuroraDefaults.opacity,
 
   /// Orbital drift speed multiplier. Must be `>= 0.0`. Set to `0.0` for a
   /// static ambient glow with no active [Ticker]. Defaults to `0.6`.
-  final double speed = 0.6,
+  final double speed = EcSimAuroraDefaults.speed,
 
   /// Soft feather radius controlling the radial-gradient falloff around each
   /// orb. Must be `>= 0.0`. Set to `0.0` for crisp solid discs.
   /// Defaults to `56.0`.
-  final double blurSigma = 56.0,
+  final double blurSigma = EcSimAuroraDefaults.blurSigma,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and

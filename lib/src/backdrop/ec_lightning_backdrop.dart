@@ -1,6 +1,5 @@
 // ec_lightning_backdrop.dart
 
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
@@ -35,33 +34,33 @@ class const EcLightningBackdrop({
   super.key,
 
   /// Outer plasma glow color of the lightning bolt.
-  final Color color = const Color(0xFF38BDF8),
+  final Color color = const Color(EcSimLightningDefaults.color),
 
   /// Inner bright electric core color.
-  final Color coreColor = const Color(0xF2F8FAFC),
+  final Color coreColor = const Color(EcSimLightningDefaults.coreColor),
 
   /// Maximum number of concurrent bolt slots. Must be positive. Defaults to `2`.
-  final int boltCount = 2,
+  final int boltCount = EcSimLightningDefaults.boltCount,
 
   /// Average strikes per second per bolt slot. Must be positive.
   /// Defaults to `0.65`.
-  final double frequency = 0.65,
+  final double frequency = EcSimLightningDefaults.frequency,
 
   /// Core stroke width in logical pixels. Must be positive. Defaults to `2.0`.
-  final double strokeWidth = 2.0,
+  final double strokeWidth = EcSimLightningDefaults.strokeWidth,
 
   /// Simulation speed multiplier. Set to `0.0` to freeze with no active
   /// [Ticker]. Defaults to `1.0`.
-  final double speed = 1.0,
+  final double speed = EcSimLightningDefaults.speed,
 
   /// Deterministic random seed for bolt geometry and strike timing.
   /// Defaults to `113`.
-  final int seed = 113,
+  final int seed = EcSimLightningDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimLightningDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -121,13 +120,13 @@ class _EcLightningBackdropState extends State<EcLightningBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _sim.step(dt: dt, speed: widget.speed, frequency: widget.frequency);
+    _sim.step(dt, speed: widget.speed, frequency: widget.frequency);
     _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
-    _sim.reallocate(boltCount: widget.boltCount, seed: widget.seed);
+    _sim.reset(boltCount: widget.boltCount, seed: widget.seed);
     _repaint.notify();
   }
 
@@ -216,13 +215,8 @@ class _EcLightningPainter extends CustomPainter {
     sim.ensureSize(size.width, size.height);
 
     for (final bolt in sim.bolts) {
-      final life = bolt.life;
-      if (life <= 0.01) continue;
-
-      // Subtle double-flash flicker right after strike.
-      final flicker = life > 0.72
-          ? (0.65 + 0.35 * math.sin(life * 55.0).abs())
-          : life * life;
+      final flicker = EcSimLightning.flickerFactor(bolt.life);
+      if (flicker <= 0.0) continue;
       final glowAlpha = (color.a * flicker).clamp(0.0, 1.0);
       final coreAlpha = (coreColor.a * flicker).clamp(0.0, 1.0);
 

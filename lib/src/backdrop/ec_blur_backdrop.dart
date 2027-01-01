@@ -39,7 +39,7 @@ class const EcBlurBackdrop({
   super.key,
 
   /// Horizontal Gaussian blur sigma. Must be `>= 0.0`. Defaults to `10.0`.
-  final double sigmaX = 10.0,
+  final double sigmaX = EcSimBlurDefaults.sigmaX,
 
   /// Vertical Gaussian blur sigma. Must be `>= 0.0` when provided.
   /// Defaults to [sigmaX] when `null`.
@@ -55,7 +55,7 @@ class const EcBlurBackdrop({
 
   /// Global blur strength and tint opacity multiplier in `[0.0, 1.0]`.
   /// At `0.0`, [BackdropFilter] is skipped completely. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimBlurDefaults.opacity,
 }) extends StatelessWidget implements EcBackdrop {
   this
     : assert(sigmaX >= 0.0, 'sigmaX must be non-negative.'),

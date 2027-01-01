@@ -37,38 +37,38 @@ class const EcPlexusBackdrop({
   super.key,
 
   /// Number of network nodes. Must be positive. Defaults to `55`.
-  final int nodeCount = 55,
+  final int nodeCount = EcSimPlexusDefaults.nodeCount,
 
   /// Maximum distance in logical pixels between two nodes to draw a connecting
   /// edge. Must be positive. Defaults to `110.0`.
-  final double maxDistance = 110.0,
+  final double maxDistance = EcSimPlexusDefaults.maxDistance,
 
   /// Color of the circular node dots. Defaults to translucent sky blue.
-  final Color nodeColor = const Color(0xCC93C5FD),
+  final Color nodeColor = const Color(EcSimPlexusDefaults.nodeColor),
 
   /// Base color of connecting edges (alpha fades smoothly with distance).
-  final Color lineColor = const Color(0x8838BDF8),
+  final Color lineColor = const Color(EcSimPlexusDefaults.lineColor),
 
   /// Radius of each node dot in logical pixels. Must be positive.
   /// Defaults to `2.2`.
-  final double nodeRadius = 2.2,
+  final double nodeRadius = EcSimPlexusDefaults.nodeRadius,
 
   /// Stroke width of connecting edges in logical pixels. Must be positive.
   /// Defaults to `1.0`.
-  final double strokeWidth = 1.0,
+  final double strokeWidth = EcSimPlexusDefaults.strokeWidth,
 
   /// Node drift speed multiplier. Set to `0.0` for a static network with no
   /// active [Ticker]. Defaults to `1.0`.
-  final double speed = 1.0,
+  final double speed = EcSimPlexusDefaults.speed,
 
   /// Deterministic random seed for initial node positions and velocities.
   /// Defaults to `41`.
-  final int seed = 41,
+  final int seed = EcSimPlexusDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimPlexusDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -129,13 +129,13 @@ class _EcPlexusBackdropState extends State<EcPlexusBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _sim.step(dt: dt, speed: widget.speed);
+    _sim.step(dt, speed: widget.speed);
     _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
-    _sim.reallocate(count: widget.nodeCount, seed: widget.seed);
+    _sim.reset(count: widget.nodeCount, seed: widget.seed);
     _repaint.notify();
   }
 
@@ -241,14 +241,14 @@ class _EcPlexusPainter extends CustomPainter {
     );
 
     _linePaint.strokeWidth = strokeWidth;
-    final edgeBuffers = sim.bucketEdgeSegments;
-    final edgeCounts = sim.bucketEdgeFloatCounts;
+    final edgeBuffers = sim.bucketEdges;
 
     for (var b = 0; b < EcSimPlexus.bucketCount; b++) {
-      final floatCount = edgeCounts[b];
+      final edgeBuf = edgeBuffers[b];
+      final floatCount = edgeBuf.floatCount;
       if (floatCount == 0) continue;
       final path = _buckets[b]..reset();
-      final buf = edgeBuffers[b];
+      final buf = edgeBuf.data;
       for (var i = 0; i < floatCount; i += 4) {
         path
           ..moveTo(buf[i], buf[i + 1])

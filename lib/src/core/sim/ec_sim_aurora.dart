@@ -11,21 +11,17 @@ import '../math/ec_math_common.dart';
 
 /// Canonical default parameter values for [EcSimAurora].
 abstract final class EcSimAuroraDefaults {
-  /// First default orb color ARGB integer.
-  static const int color0 = 0xFF38BDF8;
+  /// First default orb color.
+  static const EcSimArgb color0 = EcSimArgb(0xFF38BDF8);
 
-  /// Second default orb color ARGB integer.
-  static const int color1 = 0xFFA855F7;
+  /// Second default orb color.
+  static const EcSimArgb color1 = EcSimArgb(0xFFA855F7);
 
-  /// Third default orb color ARGB integer.
-  static const int color2 = 0xFFF472B6;
+  /// Third default orb color.
+  static const EcSimArgb color2 = EcSimArgb(0xFFF472B6);
 
   /// Default orb color palette.
-  static const List<EcSimArgb> colors = <EcSimArgb>[
-    EcSimArgb(color0),
-    EcSimArgb(color1),
-    EcSimArgb(color2),
-  ];
+  static const List<EcSimArgb> colors = <EcSimArgb>[color0, color1, color2];
 
   /// Default global opacity multiplier.
   static const double opacity = 0.35;

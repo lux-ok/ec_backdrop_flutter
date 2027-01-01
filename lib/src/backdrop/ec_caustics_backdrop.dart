@@ -38,35 +38,37 @@ class const EcCausticsBackdrop({
 
   /// Number of orbiting Voronoi caustic cells. Must be `>= 3`.
   /// Defaults to `18`.
-  final int cellCount = 18,
+  final int cellCount = EcSimCausticsDefaults.cellCount,
 
   /// Mid-tone caustic filament tint color. Defaults to translucent cyan.
-  final Color color = const Color(0xB338BDF8),
+  final Color color = const Color(EcSimCausticsDefaults.color),
 
   /// Peak highlight color along the brightest caustic ridges.
-  final Color highlightColor = const Color(0xE6E0F2FE),
+  final Color highlightColor = const Color(
+    EcSimCausticsDefaults.highlightColor,
+  ),
 
   /// Mesh sampling spacing in logical pixels. Smaller values produce sharper
   /// caustic filaments at slightly higher CPU cost. Must be `>= 8.0`.
   /// Defaults to `22.0`.
-  final double resolution = 22.0,
+  final double resolution = EcSimCausticsDefaults.resolution,
 
   /// Caustic shimmer speed multiplier. Set to `0.0` for static caustics with
   /// no active [Ticker]. Defaults to `0.7`.
-  final double speed = 0.7,
+  final double speed = EcSimCausticsDefaults.speed,
 
   /// Brightness / contrast multiplier for caustic ridges. Must be positive.
   /// Defaults to `1.0`.
-  final double intensity = 1.0,
+  final double intensity = EcSimCausticsDefaults.intensity,
 
   /// Deterministic random seed for cell anchor positions and orbit phases.
   /// Defaults to `83`.
-  final int seed = 83,
+  final int seed = EcSimCausticsDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimCausticsDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -126,7 +128,7 @@ class _EcCausticsBackdropState extends State<EcCausticsBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _sim.advance(dt * widget.speed);
+    _sim.step(dt, speed: widget.speed);
     _repaint.notify();
   }
 
@@ -211,7 +213,7 @@ class _EcCausticsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    sim.evaluateMesh(
+    sim.computeFrame(
       width: size.width,
       height: size.height,
       resolution: resolution,

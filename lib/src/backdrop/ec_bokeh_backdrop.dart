@@ -1,7 +1,5 @@
 // ec_bokeh_backdrop.dart
 
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 
 import '../core/sim/ec_sim_bokeh.dart';
@@ -38,39 +36,39 @@ class const EcBokehBackdrop({
   super.key,
 
   /// Number of bokeh light discs. Must be positive. Defaults to `24`.
-  final int count = 24,
+  final int count = EcSimBokehDefaults.count,
 
   /// Color palette assigned across bokeh discs. If empty, nothing is painted.
   final List<Color> colors = const [
-    Color(0x3838BDF8),
-    Color(0x33F472B6),
-    Color(0x33FBBF24),
-    Color(0x33A78BFA),
+    Color(EcSimBokehDefaults.color0),
+    Color(EcSimBokehDefaults.color1),
+    Color(EcSimBokehDefaults.color2),
+    Color(EcSimBokehDefaults.color3),
   ],
 
   /// Aperture shape of each bokeh disc. See [EcBokehShape]. Defaults to
   /// [EcBokehShape.circle].
-  final EcBokehShape shape = .circle,
+  final EcBokehShape shape = EcSimBokehDefaults.shape,
 
   /// Minimum disc radius in logical pixels. Must be positive. Defaults to `18.0`.
-  final double minRadius = 18.0,
+  final double minRadius = EcSimBokehDefaults.minRadius,
 
   /// Maximum disc radius in logical pixels. Must be `>= minRadius`.
   /// Defaults to `56.0`.
-  final double maxRadius = 56.0,
+  final double maxRadius = EcSimBokehDefaults.maxRadius,
 
   /// Drift and breathing speed multiplier. Set to `0.0` for static bokeh with
   /// no active [Ticker]. Defaults to `0.6`.
-  final double speed = 0.6,
+  final double speed = EcSimBokehDefaults.speed,
 
   /// Deterministic random seed for disc placement, radii, drift, and colors.
   /// Defaults to `101`.
-  final int seed = 101,
+  final int seed = EcSimBokehDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimBokehDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -130,13 +128,13 @@ class _EcBokehBackdropState extends State<EcBokehBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _sim.step(dt: dt, speed: widget.speed);
+    _sim.step(dt, speed: widget.speed);
     _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
-    _sim.reallocate(
+    _sim.reset(
       count: widget.count,
       colorCount: widget.colors.length,
       minRadius: widget.minRadius,
@@ -235,28 +233,29 @@ class _EcBokehPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || colors.isEmpty) return;
-    sim.ensureSize(size.width, size.height);
+    sim.computeFrame(width: size.width, height: size.height);
 
     final n = sim.count;
     final x = sim.x;
     final y = sim.y;
-    final radius = sim.radius;
-    final phase = sim.phase;
+    final renderRadius = sim.renderRadius;
+    final renderAlphaFactor = sim.renderAlphaFactor;
+    final renderRimStrokeWidth = sim.renderRimStrokeWidth;
     final rotation = sim.rotation;
     final colorIndex = sim.colorIndex;
+    final hexX = sim.hexX;
+    final hexY = sim.hexY;
     final cLen = colors.length;
 
     for (var i = 0; i < n; i++) {
       final base = colors[colorIndex[i] % cLen];
-      final breathe = 0.88 + 0.16 * math.sin(phase[i]);
-      final r = radius[i] * breathe;
-      final alpha = (base.a * (0.72 + 0.28 * math.sin(phase[i] * 0.8 + 1.0)))
-          .clamp(0.0, 1.0);
+      final r = renderRadius[i];
+      final alpha = (base.a * renderAlphaFactor[i]).clamp(0.0, 1.0);
 
       _fillPaint.color = base.withValues(alpha: alpha);
       _rimPaint
         ..color = base.withValues(alpha: (alpha * 1.65).clamp(0.0, 1.0))
-        ..strokeWidth = (r * 0.06).clamp(1.0, 2.5);
+        ..strokeWidth = renderRimStrokeWidth[i];
 
       switch (shape) {
         case .circle:
@@ -265,18 +264,17 @@ class _EcBokehPainter extends CustomPainter {
           canvas.drawCircle(center, r * 0.96, _rimPaint);
         case .hexagon:
           _hexPath.reset();
-          final cx = x[i];
-          final cy = y[i];
-          final rot = rotation[i];
-          for (var k = 0; k < 6; k++) {
-            final a = rot + k * (math.pi / 3.0);
-            final px = cx + math.cos(a) * r;
-            final py = cy + math.sin(a) * r;
-            if (k == 0) {
-              _hexPath.moveTo(px, py);
-            } else {
-              _hexPath.lineTo(px, py);
-            }
+          EcSimBokeh.writeHexagonVertices(
+            x[i],
+            y[i],
+            r,
+            rotation[i],
+            hexX,
+            hexY,
+          );
+          _hexPath.moveTo(hexX[0], hexY[0]);
+          for (var k = 1; k < 6; k++) {
+            _hexPath.lineTo(hexX[k], hexY[k]);
           }
           _hexPath.close();
           canvas.drawPath(_hexPath, _fillPaint);

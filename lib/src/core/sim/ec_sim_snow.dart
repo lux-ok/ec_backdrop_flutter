@@ -6,16 +6,18 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../ec_sim_argb.dart';
+
 /// Canonical default parameter values for [EcSimSnow].
 abstract final class EcSimSnowDefaults {
   /// Default number of snowflakes.
-  static const int flakeCount = 70;
+  static const int flakeCount = 80;
 
-  /// Packed ARGB value for the default translucent white flake color.
-  static const int colorValue = 0xCCFFFFFF;
+  /// Default translucent white flake color.
+  static const EcSimArgb color = EcSimArgb(0xD9FFFFFF);
 
   /// Default fall speed multiplier.
-  static const double speed = 1.0;
+  static const double speed = 0.6;
 
   /// Default horizontal wind drift multiplier.
   static const double wind = 0.25;

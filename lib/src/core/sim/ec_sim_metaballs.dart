@@ -7,19 +7,25 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../ec_sim_argb.dart';
+import '../math/ec_math_buffers.dart';
+
 /// Canonical default parameter values for [EcSimMetaballs].
 abstract final class EcSimMetaballsDefaults {
   /// Default number of metaball blobs.
   static const int ballCount = 7;
 
-  /// First default blob gradient color ARGB integer.
-  static const int color0 = 0x9938BDF8;
+  /// First default blob gradient color.
+  static const EcSimArgb color0 = EcSimArgb(0x9938BDF8);
 
-  /// Second default blob gradient color ARGB integer.
-  static const int color1 = 0x99818CF8;
+  /// Second default blob gradient color.
+  static const EcSimArgb color1 = EcSimArgb(0x99818CF8);
 
-  /// Third default blob gradient color ARGB integer.
-  static const int color2 = 0x99F472B6;
+  /// Third default blob gradient color.
+  static const EcSimArgb color2 = EcSimArgb(0x99F472B6);
+
+  /// Default blob gradient color palette.
+  static const List<EcSimArgb> colors = <EcSimArgb>[color0, color1, color2];
 
   /// Default minimum blob influence radius in logical pixels.
   static const double minRadius = 34.0;
@@ -81,22 +87,22 @@ class EcSimMetaballs {
   /// Squared influence radii for each blob.
   late Float64List rSq;
 
-  /// Flattened scalar field grid populated by [evaluateField].
+  /// Flattened scalar field grid populated by [computeFrame].
   Float32List field = Float32List(0);
 
-  /// Column count from the last [evaluateField].
+  /// Column count from the last [computeFrame].
   int cols = 0;
 
-  /// Row count from the last [evaluateField].
+  /// Row count from the last [computeFrame].
   int rows = 0;
 
-  /// Row stride (`cols + 1`) from the last [evaluateField].
+  /// Row stride (`cols + 1`) from the last [computeFrame].
   int stride = 0;
 
-  /// Cell width in logical pixels from the last [evaluateField].
+  /// Cell width in logical pixels from the last [computeFrame].
   double stepX = 0.0;
 
-  /// Cell height in logical pixels from the last [evaluateField].
+  /// Cell height in logical pixels from the last [computeFrame].
   double stepY = 0.0;
 
   /// Reusable scratch polygon X buffer for Marching Squares cell clipping.
@@ -105,9 +111,7 @@ class EcSimMetaballs {
   /// Reusable scratch polygon Y buffer for Marching Squares cell clipping.
   final Float64List polyY = Float64List(8);
 
-  double _width = 0.0;
-  double _height = 0.0;
-  bool _initialized = false;
+  final EcMathViewport2D _viewport = EcMathViewport2D();
 
   void _initBuffers(int n, double minR, double maxR, int seed) {
     count = n;
@@ -129,15 +133,7 @@ class EcSimMetaballs {
       rSq[i] = r * r;
     }
 
-    if (_width > 0.0 && _height > 0.0) {
-      for (var i = 0; i < n; i++) {
-        x[i] *= _width;
-        y[i] *= _height;
-      }
-      _initialized = true;
-    } else {
-      _initialized = false;
-    }
+    _viewport.applyInitialScale(x, y, n);
   }
 
   /// Rebuilds all blob buffers deterministically.
@@ -150,37 +146,33 @@ class EcSimMetaballs {
     _initBuffers(count, minRadius, maxRadius, seed);
   }
 
+  /// Resets all blob buffers deterministically.
+  void reset({
+    required int count,
+    required double minRadius,
+    required double maxRadius,
+    required int seed,
+  }) {
+    reallocate(
+      count: count,
+      minRadius: minRadius,
+      maxRadius: maxRadius,
+      seed: seed,
+    );
+  }
+
   /// Syncs simulation bounds with logical viewport dimensions [width] by
   /// [height].
   void ensureSize(double width, double height) {
-    if (width <= 0.0 || height <= 0.0) return;
-    if (!_initialized) {
-      for (var i = 0; i < count; i++) {
-        x[i] *= width;
-        y[i] *= height;
-      }
-      _width = width;
-      _height = height;
-      _initialized = true;
-      return;
-    }
-    if (width == _width && height == _height) return;
-    final sx = width / _width;
-    final sy = height / _height;
-    for (var i = 0; i < count; i++) {
-      x[i] *= sx;
-      y[i] *= sy;
-    }
-    _width = width;
-    _height = height;
+    _viewport.ensureSize(width, height, x, y, count);
   }
 
   /// Advances blob positions with padded wall bounces by [dt] seconds.
-  void step({required double dt, required double speed}) {
-    if (!_initialized || _width <= 0.0 || _height <= 0.0) return;
+  void step(double dt, {required double speed}) {
+    if (!_viewport.isReady) return;
 
-    final w = _width;
-    final h = _height;
+    final w = _viewport.width;
+    final h = _viewport.height;
     for (var i = 0; i < count; i++) {
       final pad = math.sqrt(rSq[i]) * 0.55;
       final minX = math.min(pad, w * 0.45);
@@ -210,7 +202,7 @@ class EcSimMetaballs {
   }
 
   /// Samples the summed inverse-square potential field into [field].
-  void evaluateField({
+  void computeFrame({
     required double width,
     required double height,
     required double resolution,

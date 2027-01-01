@@ -36,39 +36,39 @@ class const EcLissajousBackdrop({
   /// Color palette cycled across the layered harmonic ribbons. If empty,
   /// nothing is painted.
   final List<Color> colors = const [
-    Color(0x8838BDF8),
-    Color(0x7A818CF8),
-    Color(0x6EC084FC),
+    Color(EcSimLissajousDefaults.color0),
+    Color(EcSimLissajousDefaults.color1),
+    Color(EcSimLissajousDefaults.color2),
   ],
 
   /// Number of phase-shifted ribbons to layer. Must be positive.
   /// Defaults to `4`.
-  final int ribbonCount = 4,
+  final int ribbonCount = EcSimLissajousDefaults.ribbonCount,
 
   /// Horizontal harmonic frequency multiplier. Must be positive.
   /// Defaults to `3.0`.
-  final double freqX = 3.0,
+  final double freqX = EcSimLissajousDefaults.freqX,
 
   /// Vertical harmonic frequency multiplier. Must be positive.
   /// Defaults to `2.0`.
-  final double freqY = 2.0,
+  final double freqY = EcSimLissajousDefaults.freqY,
 
   /// Stroke width of each ribbon in logical pixels. Must be positive.
   /// Defaults to `1.6`.
-  final double strokeWidth = 1.6,
+  final double strokeWidth = EcSimLissajousDefaults.strokeWidth,
 
   /// Phase drift speed multiplier. Set to `0.0` for static ribbons with no
   /// active [Ticker]. Defaults to `0.45`.
-  final double speed = 0.45,
+  final double speed = EcSimLissajousDefaults.speed,
 
   /// Number of curve samples per ribbon. Higher values produce smoother
   /// high-frequency knots. Must be `>= 16`. Defaults to `180`.
-  final int samples = 180,
+  final int samples = EcSimLissajousDefaults.samples,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimLissajousDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and

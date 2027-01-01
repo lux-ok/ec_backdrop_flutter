@@ -7,16 +7,18 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../ec_sim_argb.dart';
+import '../math/ec_math_buffers.dart';
 import '../math/ec_math_marching_squares.dart';
 import '../math/ec_math_noise.dart';
 
 /// Canonical default parameter values for [EcSimTopographic].
 abstract final class EcSimTopographicDefaults {
-  /// Packed ARGB value for standard minor contour lines.
-  static const int colorValue = 0x6694A3B8;
+  /// Default standard minor contour line color.
+  static const EcSimArgb color = EcSimArgb(0x6694A3B8);
 
-  /// Packed ARGB value for major index contour lines (every 3rd band).
-  static const int indexColorValue = 0x9938BDF8;
+  /// Default major index contour line color (every 3rd band).
+  static const EcSimArgb indexColor = EcSimArgb(0x9938BDF8);
 
   /// Default number of elevation contour bands.
   static const int levelCount = 7;
@@ -50,17 +52,23 @@ class EcSimTopographic {
   final Float64List _ex = Float64List(4);
   final Float64List _ey = Float64List(4);
 
+  /// Reusable segment buffer for minor contour lines.
+  final EcMathSegmentBuffer minorBuffer = EcMathSegmentBuffer(128);
+
+  /// Reusable segment buffer for major index contour lines.
+  final EcMathSegmentBuffer indexBuffer = EcMathSegmentBuffer(128);
+
   /// Interleaved `(x0, y0, x1, y1)` minor contour line segments.
-  Float32List minorSegments = Float32List(128);
+  Float32List get minorSegments => minorBuffer.data;
 
   /// Number of valid floats (`4 * segmentCount`) in [minorSegments].
-  int minorFloatCount = 0;
+  int get minorFloatCount => minorBuffer.floatCount;
 
   /// Interleaved `(x0, y0, x1, y1)` major index contour line segments.
-  Float32List indexSegments = Float32List(128);
+  Float32List get indexSegments => indexBuffer.data;
 
   /// Number of valid floats (`4 * segmentCount`) in [indexSegments].
-  int indexFloatCount = 0;
+  int get indexFloatCount => indexBuffer.floatCount;
 
   /// Advances simulation time by [dt] scaled by [speed].
   void step(double dt, {required double speed}) {
@@ -70,34 +78,6 @@ class EcSimTopographic {
   /// Resets simulation time back to `0.0`.
   void reset() {
     time = 0.0;
-  }
-
-  void _pushMinor(double x0, double y0, double x1, double y1) {
-    final idx = minorFloatCount;
-    if (idx + 4 > minorSegments.length) {
-      final grown = Float32List(minorSegments.length * 2);
-      grown.setRange(0, idx, minorSegments);
-      minorSegments = grown;
-    }
-    minorSegments[idx] = x0;
-    minorSegments[idx + 1] = y0;
-    minorSegments[idx + 2] = x1;
-    minorSegments[idx + 3] = y1;
-    minorFloatCount = idx + 4;
-  }
-
-  void _pushIndex(double x0, double y0, double x1, double y1) {
-    final idx = indexFloatCount;
-    if (idx + 4 > indexSegments.length) {
-      final grown = Float32List(indexSegments.length * 2);
-      grown.setRange(0, idx, indexSegments);
-      indexSegments = grown;
-    }
-    indexSegments[idx] = x0;
-    indexSegments[idx + 1] = y0;
-    indexSegments[idx + 2] = x1;
-    indexSegments[idx + 3] = y1;
-    indexFloatCount = idx + 4;
   }
 
   /// Evaluates the animated 2-octave fBm height field and extracts minor and
@@ -110,8 +90,8 @@ class EcSimTopographic {
     required double noiseScale,
     required int seed,
   }) {
-    minorFloatCount = 0;
-    indexFloatCount = 0;
+    minorBuffer.clear();
+    indexBuffer.clear();
     if (width <= 0.0 || height <= 0.0 || levelCount <= 0) return;
 
     final cols = math.max(4, (width / resolution).ceil());
@@ -144,7 +124,7 @@ class EcSimTopographic {
 
     for (var l = 0; l < levelCount; l++) {
       final thr = 0.16 + (0.68 * (l + 0.5)) / levelCount;
-      final isIndex = l % 3 == 1;
+      final target = l % 3 == 1 ? indexBuffer : minorBuffer;
 
       for (var r = 0; r < rows; r++) {
         final y0 = r * stepY;
@@ -169,18 +149,10 @@ class EcSimTopographic {
             outY: _ey,
           );
           if (eCount >= 2) {
-            if (isIndex) {
-              _pushIndex(_ex[0], _ey[0], _ex[1], _ey[1]);
-            } else {
-              _pushMinor(_ex[0], _ey[0], _ex[1], _ey[1]);
-            }
+            target.add(_ex[0], _ey[0], _ex[1], _ey[1]);
           }
           if (eCount == 4) {
-            if (isIndex) {
-              _pushIndex(_ex[2], _ey[2], _ex[3], _ey[3]);
-            } else {
-              _pushMinor(_ex[2], _ey[2], _ex[3], _ey[3]);
-            }
+            target.add(_ex[2], _ey[2], _ex[3], _ey[3]);
           }
         }
       }

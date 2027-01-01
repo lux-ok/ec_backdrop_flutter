@@ -7,16 +7,18 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../ec_sim_argb.dart';
+
 /// Canonical default parameter values for [EcSimMatrixRain].
 abstract final class EcSimMatrixRainDefaults {
-  /// Packed ARGB value for the default neon green rain color.
-  static const int colorValue = 0xFF22C55E;
+  /// Default neon streak color.
+  static const EcSimArgb color = EcSimArgb(0xFF34D399);
 
   /// Default global opacity multiplier.
   static const double opacity = 0.65;
 
   /// Default number of falling rain columns.
-  static const int columnCount = 34;
+  static const int columnCount = 28;
 
   /// Default fall speed multiplier.
   static const double speed = 1.0;
@@ -25,7 +27,7 @@ abstract final class EcSimMatrixRainDefaults {
   static const double strokeWidth = 2.0;
 
   /// Default deterministic random seed.
-  static const int seed = 19;
+  static const int seed = 7;
 
   /// Number of brightness buckets used to batch leading head dots.
   static const int headBucketCount = 4;

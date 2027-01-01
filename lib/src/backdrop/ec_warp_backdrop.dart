@@ -1,7 +1,5 @@
 // ec_warp_backdrop.dart
 
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 
 import '../core/sim/ec_sim_warp.dart';
@@ -34,35 +32,35 @@ class const EcWarpBackdrop({
   super.key,
 
   /// Number of 3D warp stars. Must be positive. Defaults to `110`.
-  final int starCount = 110,
+  final int starCount = EcSimWarpDefaults.starCount,
 
   /// Color palette assigned across star streaks. If empty, nothing is painted.
   final List<Color> colors = const [
-    Color(0xE6FFFFFF),
-    Color(0xCC93C5FD),
-    Color(0xB3C4B5FD),
+    Color(EcSimWarpDefaults.color0),
+    Color(EcSimWarpDefaults.color1),
+    Color(EcSimWarpDefaults.color2),
   ],
 
   /// Forward travel speed multiplier. Set to `0.0` for frozen streaks with no
   /// active [Ticker]. Defaults to `1.0`.
-  final double speed = 1.0,
+  final double speed = EcSimWarpDefaults.speed,
 
   /// Multiplier controlling the radial tail length of each star streak.
   /// Must be positive. Defaults to `1.0`.
-  final double streakLength = 1.0,
+  final double streakLength = EcSimWarpDefaults.streakLength,
 
   /// Stroke width of star streaks in logical pixels. Must be positive.
   /// Defaults to `1.5`.
-  final double strokeWidth = 1.5,
+  final double strokeWidth = EcSimWarpDefaults.strokeWidth,
 
   /// Deterministic random seed for 3D star coordinates and color assignment.
   /// Defaults to `131`.
-  final int seed = 131,
+  final int seed = EcSimWarpDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimWarpDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -122,13 +120,13 @@ class _EcWarpBackdropState extends State<EcWarpBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _sim.step(dt: dt, speed: widget.speed);
+    _sim.step(dt, speed: widget.speed);
     _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
-    _sim.reallocate(
+    _sim.reset(
       count: widget.starCount,
       colorCount: widget.colors.length,
       seed: widget.seed,
@@ -220,17 +218,20 @@ class _EcWarpPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || colors.isEmpty) return;
+    sim.computeFrame(
+      width: size.width,
+      height: size.height,
+      streakLength: streakLength,
+    );
 
-    final cx = size.width * 0.5;
-    final cy = size.height * 0.5;
-    final focal = math.min(size.width, size.height) * 0.52;
     final n = sim.count;
-    final x = sim.x;
-    final y = sim.y;
-    final z = sim.z;
+    final headX = sim.headX;
+    final headY = sim.headY;
+    final tailX = sim.tailX;
+    final tailY = sim.tailY;
+    final visible = sim.visible;
     final colorIndex = sim.colorIndex;
     final cLen = colors.length;
-    final tailOffset = 0.065 * streakLength;
 
     _paint.strokeWidth = strokeWidth;
 
@@ -239,24 +240,11 @@ class _EcWarpPainter extends CustomPainter {
       var hasAny = false;
 
       for (var i = 0; i < n; i++) {
-        if (colorIndex[i] % cLen != c) continue;
-        final zi = z[i];
-        final prevZ = (zi + tailOffset).clamp(0.05, 1.2);
-        final headX = cx + (x[i] / zi) * focal;
-        final headY = cy + (y[i] / zi) * focal;
-        final tailX = cx + (x[i] / prevZ) * focal;
-        final tailY = cy + (y[i] / prevZ) * focal;
-
-        if (headX < -40.0 ||
-            headX > size.width + 40.0 ||
-            headY < -40.0 ||
-            headY > size.height + 40.0) {
-          continue;
-        }
+        if (colorIndex[i] % cLen != c || visible[i] == 0) continue;
         hasAny = true;
         _path
-          ..moveTo(tailX, tailY)
-          ..lineTo(headX, headY);
+          ..moveTo(tailX[i], tailY[i])
+          ..lineTo(headX[i], headY[i]);
       }
 
       if (hasAny) {

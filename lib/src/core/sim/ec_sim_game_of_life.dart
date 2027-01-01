@@ -7,16 +7,18 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../ec_sim_argb.dart';
+
 /// Canonical default parameter values for [EcSimGameOfLife].
 abstract final class EcSimGameOfLifeDefaults {
   /// Default square cell width and height in logical pixels.
   static const double cellSize = 14.0;
 
-  /// Default living cell ARGB integer.
-  static const int aliveColor = 0xB334D399;
+  /// Default living cell color.
+  static const EcSimArgb aliveColor = EcSimArgb(0xB334D399);
 
-  /// Default decaying trail cell ARGB integer.
-  static const int trailColor = 0x40059669;
+  /// Default decaying trail cell color.
+  static const EcSimArgb trailColor = EcSimArgb(0x40059669);
 
   /// Default initial fraction of living cells.
   static const double density = 0.22;
@@ -127,7 +129,7 @@ class EcSimGameOfLife {
 
   /// Advances generation accumulator and per-cell fade intensities by [dt]
   /// seconds.
-  void step({required double dt, required double stepRate}) {
+  void step(double dt, {required double stepRate}) {
     if (cols == 0 || rows == 0) return;
 
     final total = cols * rows;

@@ -39,34 +39,36 @@ class const EcHalftoneBackdrop({
 
   /// Center-to-center distance between halftone dots in logical pixels.
   /// Must be `>= 6.0`. Defaults to `18.0`.
-  final double spacing = 18.0,
+  final double spacing = EcSimHalftoneDefaults.spacing,
 
   /// Minimum dot radius at wave troughs in logical pixels. Must be `>= 0.0`.
   /// Defaults to `1.0`.
-  final double minRadius = 1.0,
+  final double minRadius = EcSimHalftoneDefaults.minRadius,
 
   /// Maximum dot radius at wave crests in logical pixels. Must be `>= minRadius`.
   /// Defaults to `6.2`.
-  final double maxRadius = 6.2,
+  final double maxRadius = EcSimHalftoneDefaults.maxRadius,
 
   /// Primary dot color at wave troughs.
-  final Color color = const Color(0x7038BDF8),
+  final Color color = const Color(EcSimHalftoneDefaults.color),
 
   /// Secondary dot color blended in at wave crests.
-  final Color secondaryColor = const Color(0x99818CF8),
+  final Color secondaryColor = const Color(
+    EcSimHalftoneDefaults.secondaryColor,
+  ),
 
   /// Wave propagation speed multiplier. Set to `0.0` for static halftone with
   /// no active [Ticker]. Defaults to `1.2`.
-  final double speed = 1.2,
+  final double speed = EcSimHalftoneDefaults.speed,
 
   /// Spatial frequency of the 2D interference wave. Must be positive.
   /// Defaults to `0.022`.
-  final double frequency = 0.022,
+  final double frequency = EcSimHalftoneDefaults.frequency,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimHalftoneDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and

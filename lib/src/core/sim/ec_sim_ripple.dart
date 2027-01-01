@@ -8,12 +8,13 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../ec_sim_alignment.dart';
+import '../ec_sim_argb.dart';
 import '../math/ec_math_common.dart';
 
 /// Canonical default parameter values for [EcSimRipple].
 abstract final class EcSimRippleDefaults {
-  /// Packed ARGB value for the default translucent white ring color.
-  static const int colorValue = 0x55FFFFFF;
+  /// Default translucent white ring color.
+  static const EcSimArgb color = EcSimArgb(0x55FFFFFF);
 
   /// Default normalized origin point.
   static const EcSimAlignment center = .center;

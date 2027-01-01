@@ -377,4 +377,73 @@ void main() {
       );
     });
   });
+
+  group('ec_math_buffers', () {
+    test('ecMathScalePoints2D scales only first count elements', () {
+      final xs = Float64List.fromList([1.0, 2.0, 3.0]);
+      final ys = Float64List.fromList([4.0, 5.0, 6.0]);
+      ecMathScalePoints2D(xs, ys, 2, 10.0, 20.0);
+      expect(xs, equals([10.0, 20.0, 3.0]));
+      expect(ys, equals([80.0, 100.0, 6.0]));
+    });
+
+    test(
+      'EcMathViewport2D tracks initial scale, resize, and zero-size guards',
+      () {
+        final vp = EcMathViewport2D();
+        final xs = Float64List.fromList([0.25, 0.5]);
+        final ys = Float64List.fromList([0.5, 0.75]);
+
+        expect(vp.isReady, isFalse);
+        expect(vp.applyInitialScale(xs, ys, 2), isFalse);
+        expect(vp.ensureSize(0.0, 100.0, xs, ys, 2), isFalse);
+        expect(vp.isReady, isFalse);
+
+        expect(vp.ensureSize(200.0, 100.0, xs, ys, 2), isTrue);
+        expect(vp.isReady, isTrue);
+        expect(xs, equals([50.0, 100.0]));
+        expect(ys, equals([50.0, 75.0]));
+
+        // Same size is a no-op.
+        expect(vp.ensureSize(200.0, 100.0, xs, ys, 2), isFalse);
+        expect(xs, equals([50.0, 100.0]));
+
+        // Resize scales proportionally.
+        expect(vp.ensureSize(400.0, 300.0, xs, ys, 2), isFalse);
+        expect(xs, equals([100.0, 200.0]));
+        expect(ys, equals([150.0, 225.0]));
+
+        // Fresh normalized buffers scale immediately against stored size.
+        final nx = Float64List.fromList([0.5]);
+        final ny = Float64List.fromList([0.5]);
+        expect(vp.applyInitialScale(nx, ny, 1), isTrue);
+        expect(nx[0], 200.0);
+        expect(ny[0], 150.0);
+      },
+    );
+
+    test(
+      'EcMathSegmentBuffer appends, grows on overflow, and clears in place',
+      () {
+        final buf = EcMathSegmentBuffer(4);
+        final initialData = buf.data;
+        buf.add(1.0, 2.0, 3.0, 4.0);
+        expect(buf.floatCount, 4);
+        expect(identical(buf.data, initialData), isTrue);
+
+        buf.add(5.0, 6.0, 7.0, 8.0);
+        expect(buf.floatCount, 8);
+        expect(buf.data.length, 8);
+        expect(
+          buf.data.sublist(0, 8),
+          equals([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]),
+        );
+
+        final grownData = buf.data;
+        buf.clear();
+        expect(buf.floatCount, 0);
+        expect(identical(buf.data, grownData), isTrue);
+      },
+    );
+  });
 }

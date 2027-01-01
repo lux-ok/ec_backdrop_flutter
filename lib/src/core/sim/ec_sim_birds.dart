@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../ec_sim_argb.dart';
+import '../math/ec_math_buffers.dart';
 import '../math/ec_math_common.dart';
 import '../math/ec_math_spatial_hash.dart';
 
@@ -40,14 +41,17 @@ abstract final class EcSimBirdsDefaults {
   /// Default number of birds in the flock.
   static const int birdCount = 48;
 
-  /// First default bird color ARGB integer.
-  static const int color0 = 0xD9FFFFFF;
+  /// First default bird color.
+  static const EcSimArgb color0 = EcSimArgb(0xD9FFFFFF);
 
-  /// Second default bird color ARGB integer.
-  static const int color1 = 0xB3E2E8F0;
+  /// Second default bird color.
+  static const EcSimArgb color1 = EcSimArgb(0xB3E2E8F0);
 
-  /// Third default bird color ARGB integer.
-  static const int color2 = 0x8CCBD5E1;
+  /// Third default bird color.
+  static const EcSimArgb color2 = EcSimArgb(0x8CCBD5E1);
+
+  /// Default bird color palette.
+  static const List<EcSimArgb> colors = <EcSimArgb>[color0, color1, color2];
 
   /// Default bird silhouette shape.
   static const EcBirdShape shape = .silhouette;
@@ -74,7 +78,7 @@ abstract final class EcSimBirdsDefaults {
   static const double alignmentWeight = 1.0;
 
   /// Default cohesion steering weight.
-  static const double cohesionWeight = 0.8;
+  static const double cohesionWeight = 0.85;
 
   /// Default deterministic random seed.
   static const int seed = 7;
@@ -127,10 +131,7 @@ class EcSimBirds {
   late Float64List _ax;
   late Float64List _ay;
   final EcMathSpatialHashGrid _grid = EcMathSpatialHashGrid();
-
-  double _width = 0.0;
-  double _height = 0.0;
-  bool _initialized = false;
+  final EcMathViewport2D _viewport = EcMathViewport2D();
 
   void _initBuffers(int newCount, int colorCount, int seed) {
     count = newCount;
@@ -159,15 +160,7 @@ class EcSimBirds {
       colorIndex[i] = colorCount > 0 ? rng.nextInt(colorCount) : 0;
     }
 
-    if (_width > 0.0 && _height > 0.0) {
-      for (var i = 0; i < newCount; i++) {
-        x[i] *= _width;
-        y[i] *= _height;
-      }
-      _initialized = true;
-    } else {
-      _initialized = false;
-    }
+    _viewport.applyInitialScale(x, y, newCount);
   }
 
   /// Rebuilds all bird buffers deterministically for [count], [colorCount], and
@@ -178,6 +171,11 @@ class EcSimBirds {
     required int seed,
   }) {
     _initBuffers(count, colorCount, seed);
+  }
+
+  /// Resets flock positions and velocities deterministically.
+  void reset({required int count, required int colorCount, required int seed}) {
+    reallocate(count: count, colorCount: colorCount, seed: seed);
   }
 
   /// Reassigns palette indices deterministically without resetting positions.
@@ -194,31 +192,12 @@ class EcSimBirds {
   /// Syncs simulation bounds with logical viewport dimensions [width] by
   /// [height].
   void ensureSize(double width, double height) {
-    if (width <= 0.0 || height <= 0.0) return;
-    if (!_initialized) {
-      for (var i = 0; i < count; i++) {
-        x[i] *= width;
-        y[i] *= height;
-      }
-      _width = width;
-      _height = height;
-      _initialized = true;
-      return;
-    }
-    if (width == _width && height == _height) return;
-    final sx = width / _width;
-    final sy = height / _height;
-    for (var i = 0; i < count; i++) {
-      x[i] *= sx;
-      y[i] *= sy;
-    }
-    _width = width;
-    _height = height;
+    _viewport.ensureSize(width, height, x, y, count);
   }
 
   /// Advances flocking physics and wing-flap phases by [dt] seconds.
-  void step({
-    required double dt,
+  void step(
+    double dt, {
     required EcBirdsBoundary boundary,
     required double birdSize,
     required double speed,
@@ -228,7 +207,7 @@ class EcSimBirds {
     required double alignmentWeight,
     required double cohesionWeight,
   }) {
-    if (!_initialized || _width <= 0.0 || _height <= 0.0) return;
+    if (!_viewport.isReady) return;
 
     final n = count;
     if (speed == 0.0) {
@@ -238,8 +217,8 @@ class EcSimBirds {
       return;
     }
 
-    final w = _width;
-    final h = _height;
+    final w = _viewport.width;
+    final h = _viewport.height;
     final halfW = w * 0.5;
     final halfH = h * 0.5;
     final wrap = boundary == .wrap;

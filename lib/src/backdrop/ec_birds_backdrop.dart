@@ -77,7 +77,7 @@ class const EcBirdsBackdrop({
   ///
   /// Flocks with more than 48 birds automatically switch to a zero-allocation
   /// spatial hash grid for neighbor queries. Defaults to `48`.
-  final int birdCount = 48,
+  final int birdCount = EcSimBirdsDefaults.birdCount,
 
   /// Color palette assigned across birds in the flock.
   ///
@@ -85,16 +85,16 @@ class const EcBirdsBackdrop({
   /// visual depth. Built-in shapes batch all birds of the same color into a
   /// single `canvas.drawPath` call per frame. If empty, nothing is painted.
   final List<Color> colors = const [
-    Color(0xD9FFFFFF),
-    Color(0xB3E2E8F0),
-    Color(0x8CCBD5E1),
+    Color(EcSimBirdsDefaults.color0),
+    Color(EcSimBirdsDefaults.color1),
+    Color(EcSimBirdsDefaults.color2),
   ],
 
   /// Built-in animated bird silhouette used when [birdPainter] is `null`.
   ///
   /// See [EcBirdShape] for available presets (`silhouette`, `swift`,
   /// `origami`, `dart`). Defaults to [EcBirdShape.silhouette].
-  final EcBirdShape shape = .silhouette,
+  final EcBirdShape shape = EcSimBirdsDefaults.shape,
 
   /// Optional custom drawing callback that overrides [shape].
   ///
@@ -105,52 +105,52 @@ class const EcBirdsBackdrop({
   ///
   /// Use [EcBirdsBoundary.softTurn] (default) for natural circling inside the
   /// viewport, or [EcBirdsBoundary.wrap] for seamless edge-to-edge wrapping.
-  final EcBirdsBoundary boundary = .softTurn,
+  final EcBirdsBoundary boundary = EcSimBirdsDefaults.boundary,
 
   /// Base size (approximate half-wingspan / length in logical pixels) of each
   /// bird before per-bird parallax scaling (`0.68x`–`1.24x`). Defaults to `10.0`.
-  final double birdSize = 10.0,
+  final double birdSize = EcSimBirdsDefaults.birdSize,
 
   /// Flight speed multiplier.
   ///
   /// `1.0` gives a gentle cruising speed; `0.0` freezes bird movement (birds
   /// still hover and flap if [flapSpeed] > `0.0`). Defaults to `1.0`.
-  final double speed = 1.0,
+  final double speed = EcSimBirdsDefaults.speed,
 
   /// Wing-flapping frequency in radians per second.
   ///
   /// Set to `0.0` for gliding wings. Defaults to `8.0`.
-  final double flapSpeed = 8.0,
+  final double flapSpeed = EcSimBirdsDefaults.flapSpeed,
 
   /// Neighbor detection radius in logical pixels for alignment and cohesion.
   ///
   /// Larger values create bigger, more synchronized flocks; smaller values
   /// create looser, independent clusters. Defaults to `72.0`.
-  final double perceptionRadius = 72.0,
+  final double perceptionRadius = EcSimBirdsDefaults.perceptionRadius,
 
   /// Strength of the separation rule (repelling overly close neighbors).
   ///
   /// Increase to keep birds more spaced apart. Defaults to `1.4`.
-  final double separationWeight = 1.4,
+  final double separationWeight = EcSimBirdsDefaults.separationWeight,
 
   /// Strength of the alignment rule (matching nearby neighbors' heading).
   ///
   /// Increase for more parallel, stream-like flight paths. Defaults to `1.0`.
-  final double alignmentWeight = 1.0,
+  final double alignmentWeight = EcSimBirdsDefaults.alignmentWeight,
 
   /// Strength of the cohesion rule (steering toward nearby neighbors' center).
   ///
   /// Increase for tighter, more compact flocks. Defaults to `0.85`.
-  final double cohesionWeight = 0.85,
+  final double cohesionWeight = EcSimBirdsDefaults.cohesionWeight,
 
   /// Deterministic random seed for initial positions, velocities, scale,
   /// flapping phase, and color assignment. Defaults to `7`.
-  final int seed = 7,
+  final int seed = EcSimBirdsDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimBirdsDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -216,7 +216,7 @@ class _EcBirdsBackdropState extends State<EcBirdsBackdrop>
   @override
   void onBackdropTick(double dt) {
     _flock.step(
-      dt: dt,
+      dt,
       boundary: widget.boundary,
       birdSize: widget.birdSize,
       speed: widget.speed,
@@ -231,7 +231,7 @@ class _EcBirdsBackdropState extends State<EcBirdsBackdrop>
 
   @override
   void onBackdropReset() {
-    _flock.reallocate(
+    _flock.reset(
       count: widget.birdCount,
       colorCount: widget.colors.length,
       seed: widget.seed,

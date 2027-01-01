@@ -29,7 +29,7 @@ class const EcVignetteBackdrop({
 
   /// Outer edge tint color fading smoothly to transparent at [innerStop].
   /// Defaults to translucent black (`Color(0xA6000000)`).
-  final Color color = const Color(EcSimVignetteDefaults.colorValue),
+  final Color color = const Color(EcSimVignetteDefaults.color),
 
   /// Global opacity multiplier applied to [color]. Must be in `[0.0, 1.0]`.
   /// At `0.0`, painting is skipped completely. Defaults to `1.0`.

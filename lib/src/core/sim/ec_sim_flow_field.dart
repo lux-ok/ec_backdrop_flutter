@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../ec_sim_argb.dart';
+import '../math/ec_math_buffers.dart';
 import '../math/ec_math_noise.dart';
 
 /// Canonical default parameter values for [EcSimFlowField].
@@ -17,14 +18,17 @@ abstract final class EcSimFlowFieldDefaults {
   /// Default number of stored trail points per particle.
   static const int trailLength = 12;
 
-  /// First default ribbon color ARGB integer.
-  static const int color0 = 0x7A38BDF8;
+  /// First default ribbon color.
+  static const EcSimArgb color0 = EcSimArgb(0x7A38BDF8);
 
-  /// Second default ribbon color ARGB integer.
-  static const int color1 = 0x70818CF8;
+  /// Second default ribbon color.
+  static const EcSimArgb color1 = EcSimArgb(0x70818CF8);
 
-  /// Third default ribbon color ARGB integer.
-  static const int color2 = 0x66C084FC;
+  /// Third default ribbon color.
+  static const EcSimArgb color2 = EcSimArgb(0x66C084FC);
+
+  /// Default ribbon color palette.
+  static const List<EcSimArgb> colors = <EcSimArgb>[color0, color1, color2];
 
   /// Default stroke width in logical pixels.
   static const double strokeWidth = 1.6;
@@ -51,8 +55,16 @@ class EcSimFlowField {
     required int trailLength,
     required int colorCount,
     required int seed,
+    double noiseScale = EcSimFlowFieldDefaults.noiseScale,
   }) {
-    _initBuffers(particleCount, trailLength, colorCount, seed);
+    _initBuffers(
+      particleCount,
+      trailLength,
+      colorCount,
+      seed,
+      resetTime: true,
+      noiseScale: noiseScale,
+    );
   }
 
   /// Number of flowing ribbon particles.
@@ -93,11 +105,20 @@ class EcSimFlowField {
   double _height = 0.0;
   bool _initialized = false;
 
-  void _initBuffers(int pCount, int tLen, int colorCount, int seed) {
+  void _initBuffers(
+    int pCount,
+    int tLen,
+    int colorCount,
+    int seed, {
+    required bool resetTime,
+    required double noiseScale,
+  }) {
     particleCount = pCount;
     trailLength = tLen;
     _seed = seed;
-    _time = 0.0;
+    if (resetTime) {
+      _time = 0.0;
+    }
     _rng = math.Random(seed);
 
     trailX = Float64List(pCount * tLen);
@@ -130,7 +151,7 @@ class EcSimFlowField {
         trailY[base] *= _height;
       }
       _initialized = true;
-      _warmup(0.0035);
+      _warmup(noiseScale);
     } else {
       _initialized = false;
     }
@@ -142,14 +163,41 @@ class EcSimFlowField {
     }
   }
 
-  /// Rebuilds all particle and trail buffers deterministically.
+  /// Rebuilds all particle and trail buffers deterministically without
+  /// resetting elapsed time.
   void reallocate({
     required int particleCount,
     required int trailLength,
     required int colorCount,
     required int seed,
+    double noiseScale = EcSimFlowFieldDefaults.noiseScale,
   }) {
-    _initBuffers(particleCount, trailLength, colorCount, seed);
+    _initBuffers(
+      particleCount,
+      trailLength,
+      colorCount,
+      seed,
+      resetTime: false,
+      noiseScale: noiseScale,
+    );
+  }
+
+  /// Resets elapsed time to `0.0` and rebuilds all particle and trail buffers.
+  void reset({
+    required int particleCount,
+    required int trailLength,
+    required int colorCount,
+    required int seed,
+    double noiseScale = EcSimFlowFieldDefaults.noiseScale,
+  }) {
+    _initBuffers(
+      particleCount,
+      trailLength,
+      colorCount,
+      seed,
+      resetTime: true,
+      noiseScale: noiseScale,
+    );
   }
 
   /// Reassigns palette indices deterministically without resetting trails.
@@ -165,7 +213,11 @@ class EcSimFlowField {
 
   /// Syncs simulation bounds with logical viewport dimensions [width] by
   /// [height].
-  void ensureSize(double width, double height) {
+  void ensureSize(
+    double width,
+    double height, {
+    double noiseScale = EcSimFlowFieldDefaults.noiseScale,
+  }) {
     if (width <= 0.0 || height <= 0.0) return;
     if (!_initialized) {
       for (var i = 0; i < particleCount; i++) {
@@ -176,28 +228,24 @@ class EcSimFlowField {
       _width = width;
       _height = height;
       _initialized = true;
-      _warmup(0.0035);
+      _warmup(noiseScale);
       return;
     }
     if (width == _width && height == _height) return;
-    final sx = width / _width;
-    final sy = height / _height;
-    final total = particleCount * trailLength;
-    for (var i = 0; i < total; i++) {
-      trailX[i] *= sx;
-      trailY[i] *= sy;
-    }
+    ecMathScalePoints2D(
+      trailX,
+      trailY,
+      particleCount * trailLength,
+      width / _width,
+      height / _height,
+    );
     _width = width;
     _height = height;
   }
 
   /// Advances all particle trails along the animated noise field by [dt]
   /// seconds.
-  void step({
-    required double dt,
-    required double speed,
-    required double noiseScale,
-  }) {
+  void step(double dt, {required double speed, required double noiseScale}) {
     if (!_initialized || _width <= 0.0 || _height <= 0.0) return;
     _advance(dt, speed, noiseScale);
   }

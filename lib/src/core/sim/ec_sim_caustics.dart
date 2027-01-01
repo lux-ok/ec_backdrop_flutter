@@ -14,11 +14,11 @@ abstract final class EcSimCausticsDefaults {
   /// Default number of orbiting Voronoi caustic cells.
   static const int cellCount = 18;
 
-  /// Default mid-tone caustic filament tint ARGB integer.
-  static const int color = 0xB338BDF8;
+  /// Default mid-tone caustic filament tint.
+  static const EcSimArgb color = EcSimArgb(0xB338BDF8);
 
-  /// Default peak caustic ridge highlight ARGB integer.
-  static const int highlightColor = 0xE6E0F2FE;
+  /// Default peak caustic ridge highlight color.
+  static const EcSimArgb highlightColor = EcSimArgb(0xE6E0F2FE);
 
   /// Default mesh sampling spacing in logical pixels.
   static const double resolution = 22.0;
@@ -89,7 +89,7 @@ class EcSimCaustics {
   /// Interleaved `(x, y)` vertex coordinates in logical pixels.
   Float32List positions = Float32List(0);
 
-  /// Packed `0xAARRGGBB` per-vertex colors populated by [evaluateMesh].
+  /// Packed `0xAARRGGBB` per-vertex colors populated by [computeFrame].
   Int32List colors = Int32List(0);
 
   /// Triangle vertex index buffer compatible with `Uint16List` vertex draws.
@@ -128,9 +128,9 @@ class EcSimCaustics {
     _initSeeds(cellCount, seed);
   }
 
-  /// Advances simulation [time] by [dt] seconds.
-  void advance(double dt) {
-    time += dt;
+  /// Advances simulation [time] by [dt] scaled by [speed].
+  void step(double dt, {required double speed}) {
+    time += dt * speed;
   }
 
   /// Ensures cached triangular mesh buffers match [width], [height], and
@@ -193,7 +193,7 @@ class EcSimCaustics {
 
   /// Updates orbiting Voronoi seed positions and writes packed `0xAARRGGBB`
   /// caustic ridge colors into [colors].
-  void evaluateMesh({
+  void computeFrame({
     required double width,
     required double height,
     required double resolution,

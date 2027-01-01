@@ -17,7 +17,7 @@ void main() {
           flock.ensureSize(400, 300);
           final prevX = flock.x[0];
           flock.step(
-            dt: 1.0 / 60.0,
+            1.0 / 60.0,
             boundary: boundary,
             birdSize: 10.0,
             speed: 1.0,
@@ -25,7 +25,7 @@ void main() {
             perceptionRadius: 72.0,
             separationWeight: 1.4,
             alignmentWeight: 1.0,
-            cohesionWeight: 0.8,
+            cohesionWeight: 0.85,
           );
           expect(flock.x[0].isFinite, isTrue);
           expect(flock.y[0].isFinite, isTrue);
@@ -35,13 +35,14 @@ void main() {
     );
 
     test('hovers at speed 0 and reassigns colors deterministically', () {
+      expect(EcSimBirdsDefaults.cohesionWeight, 0.85);
       final flock = EcSimBirds(count: 16, colorCount: 3, seed: 7);
       flock.ensureSize(300, 200);
       final x0 = flock.x[0];
       final phase0 = flock.flapPhase[0];
 
       flock.step(
-        dt: 0.05,
+        0.05,
         boundary: .softTurn,
         birdSize: 10.0,
         speed: 0.0,
@@ -49,7 +50,7 @@ void main() {
         perceptionRadius: 72.0,
         separationWeight: 1.4,
         alignmentWeight: 1.0,
-        cohesionWeight: 0.8,
+        cohesionWeight: 0.85,
       );
       expect(flock.x[0], equals(x0));
       expect(flock.flapPhase[0], greaterThan(phase0));
@@ -65,15 +66,15 @@ void main() {
     test('discovers bucketed edges and bounces nodes inside bounds', () {
       final sim = EcSimPlexus(count: 40, seed: 41);
       sim.computeFrame(width: 300, height: 200, maxDistance: 120);
-      final totalEdgeFloats = sim.bucketEdgeFloatCounts.fold<int>(
+      final totalEdgeFloats = sim.bucketEdges.fold<int>(
         0,
-        (a, b) => a + b,
+        (a, b) => a + b.floatCount,
       );
       expect(totalEdgeFloats, greaterThan(0));
       expect(totalEdgeFloats % 4, 0);
 
       for (var i = 0; i < 20; i++) {
-        sim.step(dt: 0.1, speed: 2.0);
+        sim.step(0.1, speed: 2.0);
       }
       for (var i = 0; i < sim.count; i++) {
         expect(sim.x[i], inInclusiveRange(0.0, 300.0));
@@ -90,10 +91,10 @@ void main() {
         maxRadius: 50,
         seed: 71,
       );
-      sim.evaluateField(width: 0, height: 0, resolution: 10);
+      sim.computeFrame(width: 0, height: 0, resolution: 10);
       expect(sim.cols, 0);
 
-      sim.evaluateField(width: 200, height: 150, resolution: 20);
+      sim.computeFrame(width: 200, height: 150, resolution: 20);
       expect(sim.cols, 10);
       expect(sim.rows, 8);
       expect(sim.stride, 11);
@@ -105,7 +106,7 @@ void main() {
       }
       expect(maxVal, greaterThan(0.5));
 
-      sim.step(dt: 0.05, speed: 1.0);
+      sim.step(0.05, speed: 1.0);
       sim.ensureSize(400, 300);
       expect(sim.x[0].isFinite, isTrue);
     });
@@ -157,7 +158,7 @@ void main() {
         sim.ensureSize(300, 200);
         expect(sim.trailCount[0], greaterThan(1));
 
-        sim.step(dt: 1.0 / 60.0, speed: 1.0, noiseScale: 0.004);
+        sim.step(1.0 / 60.0, speed: 1.0, noiseScale: 0.004);
         final headX = sim.trailX[sim.trailHead[0]];
         expect(headX.isFinite, isTrue);
 

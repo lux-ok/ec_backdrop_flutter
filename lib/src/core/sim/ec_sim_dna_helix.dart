@@ -6,19 +6,20 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../ec_sim_argb.dart';
 import '../ec_sim_axis.dart';
 import '../math/ec_math_common.dart';
 
 /// Canonical default parameter values for [EcSimDnaHelix].
 abstract final class EcSimDnaHelixDefaults {
-  /// Packed ARGB value for the first strand color.
-  static const int strandColorAValue = 0xCC38BDF8;
+  /// Default first strand color.
+  static const EcSimArgb strandColorA = EcSimArgb(0xCC38BDF8);
 
-  /// Packed ARGB value for the second strand color.
-  static const int strandColorBValue = 0xCCF472B6;
+  /// Default second strand color.
+  static const EcSimArgb strandColorB = EcSimArgb(0xCCF472B6);
 
-  /// Packed ARGB value for the connecting base-pair rung color.
-  static const int rungColorValue = 0x55E2E8F0;
+  /// Default connecting base-pair rung color.
+  static const EcSimArgb rungColor = EcSimArgb(0x55E2E8F0);
 
   /// Default number of base-pair rungs.
   static const int pairCount = 22;

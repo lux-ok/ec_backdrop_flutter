@@ -11,14 +11,17 @@ import '../math/ec_math_common.dart';
 
 /// Canonical default parameter values for [EcSimLowPoly].
 abstract final class EcSimLowPolyDefaults {
-  /// First default diagonal gradient stop ARGB integer.
-  static const int color0 = 0xFF0F172A;
+  /// First default diagonal gradient stop color.
+  static const EcSimArgb color0 = EcSimArgb(0xFF0F172A);
 
-  /// Second default diagonal gradient stop ARGB integer.
-  static const int color1 = 0xFF1E3A8A;
+  /// Second default diagonal gradient stop color.
+  static const EcSimArgb color1 = EcSimArgb(0xFF1E3A8A);
 
-  /// Third default diagonal gradient stop ARGB integer.
-  static const int color2 = 0xFF0284C7;
+  /// Third default diagonal gradient stop color.
+  static const EcSimArgb color2 = EcSimArgb(0xFF0284C7);
+
+  /// Default diagonal gradient color palette.
+  static const List<EcSimArgb> colors = <EcSimArgb>[color0, color1, color2];
 
   /// Default grid cell size in logical pixels.
   static const double cellSize = 72.0;
@@ -76,10 +79,10 @@ class EcSimLowPoly {
   /// Vertical oscillation amplitudes in logical pixels.
   Float32List ampY = Float32List(0);
 
-  /// Displaced X coordinates computed during [evaluateMesh].
+  /// Displaced X coordinates computed during [computeFrame].
   Float32List curX = Float32List(0);
 
-  /// Displaced Y coordinates computed during [evaluateMesh].
+  /// Displaced Y coordinates computed during [computeFrame].
   Float32List curY = Float32List(0);
 
   /// Triangle-soup interleaved `(x, y)` vertex coordinates.
@@ -89,8 +92,8 @@ class EcSimLowPoly {
   Int32List triColors = Int32List(0);
 
   /// Invalidates cached grid buffers so the next [ensureGrid] rebuilds with
-  /// [seed].
-  void invalidate({required int seed}) {
+  /// [seed], preserving [time].
+  void reallocate({required int seed}) {
     _seed = seed;
     _width = 0.0;
     _height = 0.0;
@@ -104,9 +107,9 @@ class EcSimLowPoly {
     _height = 0.0;
   }
 
-  /// Advances simulation [time] by [dt] seconds.
-  void advance(double dt) {
-    time += dt;
+  /// Advances simulation [time] by [dt] scaled by [speed].
+  void step(double dt, {required double speed}) {
+    time += dt * speed;
   }
 
   /// Ensures jittered grid buffers match [width], [height], [cellSize], and
@@ -203,7 +206,7 @@ class EcSimLowPoly {
 
   /// Oscillates vertices and populates [triPositions] and [triColors] with
   /// diagonal gradient colors modulated by pseudo-normal facet lighting.
-  void evaluateMesh({
+  void computeFrame({
     required double width,
     required double height,
     required double cellSize,

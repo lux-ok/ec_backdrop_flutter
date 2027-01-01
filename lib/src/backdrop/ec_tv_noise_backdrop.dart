@@ -37,38 +37,38 @@ class const EcTvNoiseBackdrop({
 
   /// Target noise refresh rate in frames per second. Must be `>= 0.0`.
   /// Set to `0.0` for static noise with no active [Ticker]. Defaults to `20.0`.
-  final double fps = 20.0,
+  final double fps = EcSimTvNoiseDefaults.fps,
 
   /// Noise point density multiplier relative to viewport area. Must be
   /// positive. Defaults to `1.0`.
-  final double density = 1.0,
+  final double density = EcSimTvNoiseDefaults.density,
 
   /// Diameter of each noise speck in logical pixels. Must be positive.
   /// Defaults to `1.6`.
-  final double pointSize = 1.6,
+  final double pointSize = EcSimTvNoiseDefaults.pointSize,
 
   /// Color of bright static speckles. Defaults to translucent white.
-  final Color brightColor = const Color(0x40FFFFFF),
+  final Color brightColor = const Color(EcSimTvNoiseDefaults.brightColor),
 
   /// Color of dark static speckles. Defaults to translucent black.
-  final Color dimColor = const Color(0x38000000),
+  final Color dimColor = const Color(EcSimTvNoiseDefaults.dimColor),
 
   /// Color of horizontal CRT scanlines when [showScanlines] is `true`.
   /// Defaults to subtle translucent black.
-  final Color scanlineColor = const Color(0x18000000),
+  final Color scanlineColor = const Color(EcSimTvNoiseDefaults.scanlineColor),
 
   /// Vertical distance between consecutive scanlines in logical pixels.
   /// Must be positive. Defaults to `3.0`.
-  final double scanlineSpacing = 3.0,
+  final double scanlineSpacing = EcSimTvNoiseDefaults.scanlineSpacing,
 
   /// Whether to draw horizontal CRT scanlines over the noise.
   /// Defaults to `true`.
-  final bool showScanlines = true,
+  final bool showScanlines = EcSimTvNoiseDefaults.showScanlines,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimTvNoiseDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and

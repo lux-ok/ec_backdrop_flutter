@@ -6,12 +6,13 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../ec_sim_argb.dart';
 import '../math/ec_math_common.dart';
 
 /// Canonical default parameter values for [EcSimRadar].
 abstract final class EcSimRadarDefaults {
-  /// Packed ARGB value for the default phosphor emerald radar color.
-  static const int colorValue = 0xFF34D399;
+  /// Default phosphor emerald radar color.
+  static const EcSimArgb color = EcSimArgb(0xFF34D399);
 
   /// Default number of concentric range rings.
   static const int ringCount = 4;
@@ -20,16 +21,16 @@ abstract final class EcSimRadarDefaults {
   static const int blipCount = 12;
 
   /// Default angular width of the trailing sweep wedge in radians.
-  static const double sweepAngle = 0.65;
+  static const double sweepAngle = 0.85;
 
   /// Default angular rotation speed in radians per second.
-  static const double speed = 0.9;
+  static const double speed = 1.1;
 
   /// Whether concentric crosshair reticles are shown by default.
   static const bool showCrosshair = true;
 
   /// Default deterministic random seed.
-  static const int seed = 31;
+  static const int seed = 127;
 
   /// Default global opacity multiplier.
   static const double opacity = 1.0;

@@ -6,6 +6,8 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../ec_sim_argb.dart';
+import '../math/ec_math_buffers.dart';
 import '../math/ec_math_spatial_hash.dart';
 
 /// Canonical default parameter values for [EcSimPlexus].
@@ -16,11 +18,11 @@ abstract final class EcSimPlexusDefaults {
   /// Default maximum edge connection distance in logical pixels.
   static const double maxDistance = 110.0;
 
-  /// Packed ARGB value for the default node dot color.
-  static const int nodeColorValue = 0xCC93C5FD;
+  /// Default node dot color.
+  static const EcSimArgb nodeColor = EcSimArgb(0xCC93C5FD);
 
-  /// Packed ARGB value for the default connecting edge color.
-  static const int lineColorValue = 0x8838BDF8;
+  /// Default connecting edge color.
+  static const EcSimArgb lineColor = EcSimArgb(0x8838BDF8);
 
   /// Default node dot radius in logical pixels.
   static const double nodeRadius = 2.2;
@@ -75,20 +77,15 @@ class EcSimPlexus {
   late Float32List pointBuffer;
 
   /// Per-bucket interleaved `(x0, y0, x1, y1)` edge segment buffers.
-  final List<Float32List> bucketEdgeSegments = List<Float32List>.generate(
-    bucketCount,
-    (_) => Float32List(64),
-    growable: false,
-  );
-
-  /// Valid float counts (`4 * edgeCount`) inside each [bucketEdgeSegments]
-  /// entry.
-  final Int32List bucketEdgeFloatCounts = Int32List(bucketCount);
+  final List<EcMathSegmentBuffer> bucketEdges =
+      List<EcMathSegmentBuffer>.generate(
+        bucketCount,
+        (_) => EcMathSegmentBuffer(64),
+        growable: false,
+      );
 
   final EcMathSpatialHashGrid _grid = EcMathSpatialHashGrid();
-  double _width = 0.0;
-  double _height = 0.0;
-  bool _initialized = false;
+  final EcMathViewport2D _viewport = EcMathViewport2D();
 
   void _initBuffers(int n, int seed) {
     count = n;
@@ -108,15 +105,7 @@ class EcSimPlexus {
       vy[i] = math.sin(angle) * spd;
     }
 
-    if (_width > 0.0 && _height > 0.0) {
-      for (var i = 0; i < n; i++) {
-        x[i] *= _width;
-        y[i] *= _height;
-      }
-      _initialized = true;
-    } else {
-      _initialized = false;
-    }
+    _viewport.applyInitialScale(x, y, n);
   }
 
   /// Rebuilds node buffers deterministically for [count] and [seed].
@@ -124,37 +113,23 @@ class EcSimPlexus {
     _initBuffers(count, seed);
   }
 
+  /// Resets node buffers deterministically.
+  void reset({required int count, required int seed}) {
+    reallocate(count: count, seed: seed);
+  }
+
   /// Syncs simulation bounds with logical viewport dimensions [width] by
   /// [height].
   void ensureSize(double width, double height) {
-    if (width <= 0.0 || height <= 0.0) return;
-    if (!_initialized) {
-      for (var i = 0; i < count; i++) {
-        x[i] *= width;
-        y[i] *= height;
-      }
-      _width = width;
-      _height = height;
-      _initialized = true;
-      return;
-    }
-    if (width == _width && height == _height) return;
-    final sx = width / _width;
-    final sy = height / _height;
-    for (var i = 0; i < count; i++) {
-      x[i] *= sx;
-      y[i] *= sy;
-    }
-    _width = width;
-    _height = height;
+    _viewport.ensureSize(width, height, x, y, count);
   }
 
   /// Advances node positions with wall reflection by [dt] seconds.
-  void step({required double dt, required double speed}) {
-    if (!_initialized || _width <= 0.0 || _height <= 0.0) return;
+  void step(double dt, {required double speed}) {
+    if (!_viewport.isReady) return;
 
-    final w = _width;
-    final h = _height;
+    final w = _viewport.width;
+    final h = _viewport.height;
     for (var i = 0; i < count; i++) {
       var nx = x[i] + vx[i] * speed * dt;
       var ny = y[i] + vy[i] * speed * dt;
@@ -177,30 +152,15 @@ class EcSimPlexus {
     }
   }
 
-  void _pushEdge(int bucket, double x0, double y0, double x1, double y1) {
-    final idx = bucketEdgeFloatCounts[bucket];
-    var buf = bucketEdgeSegments[bucket];
-    if (idx + 4 > buf.length) {
-      final grown = Float32List(buf.length * 2);
-      grown.setRange(0, idx, buf);
-      buf = grown;
-      bucketEdgeSegments[bucket] = grown;
-    }
-    buf[idx] = x0;
-    buf[idx + 1] = y0;
-    buf[idx + 2] = x1;
-    buf[idx + 3] = y1;
-    bucketEdgeFloatCounts[bucket] = idx + 4;
-  }
-
-  /// Populates [pointBuffer] and bucketed edge segments using
-  /// [EcMathSpatialHashGrid].
+  /// Populates [pointBuffer] and [bucketEdges] using [EcMathSpatialHashGrid].
   void computeFrame({
     required double width,
     required double height,
     required double maxDistance,
   }) {
-    bucketEdgeFloatCounts.fillRange(0, bucketCount, 0);
+    for (var b = 0; b < bucketCount; b++) {
+      bucketEdges[b].clear();
+    }
     if (width <= 0.0 || height <= 0.0 || maxDistance <= 0.0) return;
 
     ensureSize(width, height);
@@ -253,7 +213,7 @@ class EcSimPlexus {
                 var bucket = (t * bucketCount).floor();
                 if (bucket >= bucketCount) bucket = bucketCount - 1;
                 if (bucket < 0) bucket = 0;
-                _pushEdge(bucket, xi, yi, x[j], y[j]);
+                bucketEdges[bucket].add(xi, yi, x[j], y[j]);
               }
             }
             j = nextItem[j];

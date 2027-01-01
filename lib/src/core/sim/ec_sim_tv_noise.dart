@@ -5,6 +5,8 @@ library;
 
 import 'dart:typed_data';
 
+import '../ec_sim_argb.dart';
+
 /// Canonical default parameter values for [EcSimTvNoise].
 abstract final class EcSimTvNoiseDefaults {
   /// Default target refresh rate in frames per second.
@@ -16,14 +18,14 @@ abstract final class EcSimTvNoiseDefaults {
   /// Default speck diameter in logical pixels.
   static const double pointSize = 1.6;
 
-  /// Packed ARGB value for bright static speckles.
-  static const int brightColorValue = 0x40FFFFFF;
+  /// Default bright static speckle color.
+  static const EcSimArgb brightColor = EcSimArgb(0x40FFFFFF);
 
-  /// Packed ARGB value for dark static speckles.
-  static const int dimColorValue = 0x38000000;
+  /// Default dark static speckle color.
+  static const EcSimArgb dimColor = EcSimArgb(0x38000000);
 
-  /// Packed ARGB value for horizontal CRT scanlines.
-  static const int scanlineColorValue = 0x18000000;
+  /// Default horizontal CRT scanline color.
+  static const EcSimArgb scanlineColor = EcSimArgb(0x18000000);
 
   /// Default vertical spacing between scanlines in logical pixels.
   static const double scanlineSpacing = 3.0;

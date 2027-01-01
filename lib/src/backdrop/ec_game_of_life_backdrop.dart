@@ -41,47 +41,47 @@ class const EcGameOfLifeBackdrop({
 
   /// Width and height of each square cell in logical pixels. Must be `>= 4.0`.
   /// Defaults to `14.0`.
-  final double cellSize = 14.0,
+  final double cellSize = EcSimGameOfLifeDefaults.cellSize,
 
   /// Color of currently living cells. Defaults to translucent emerald green.
-  final Color aliveColor = const Color(0xB334D399),
+  final Color aliveColor = const Color(EcSimGameOfLifeDefaults.aliveColor),
 
   /// Color of recently vacated cells as their fade trail decays.
-  final Color trailColor = const Color(0x40059669),
+  final Color trailColor = const Color(EcSimGameOfLifeDefaults.trailColor),
 
   /// Initial fraction of living cells in `(0.0, 1.0)`. Defaults to `0.22`.
   ///
   /// Under `B3/S23` rules, values around `0.20`–`0.45` sustain the liveliest
   /// evolution, while values above `0.55` rapidly die off on the first
   /// generation due to overpopulation (`>= 4` live neighbors).
-  final double density = 0.22,
+  final double density = EcSimGameOfLifeDefaults.density,
 
   /// Number of cellular automaton generations per second. Set to `0.0` to
   /// freeze with no active [Ticker]. Defaults to `6.0`.
-  final double stepRate = 6.0,
+  final double stepRate = EcSimGameOfLifeDefaults.stepRate,
 
   /// Gap inset on each side of a cell in logical pixels. Must be `>= 0.0`.
   /// Defaults to `1.5`.
-  final double cellPadding = 1.5,
+  final double cellPadding = EcSimGameOfLifeDefaults.cellPadding,
 
   /// Corner radius of each cell tile in logical pixels. Must be `>= 0.0`.
   /// Defaults to `2.5`.
-  final double borderRadius = 2.5,
+  final double borderRadius = EcSimGameOfLifeDefaults.borderRadius,
 
   /// Deterministic random seed for initial board population. Defaults to `61`.
-  final int seed = 61,
+  final int seed = EcSimGameOfLifeDefaults.seed,
 
   /// Whether to automatically launch a colliding pair of Conway Gliders when
   /// the board dies out or settles into a period-1 or period-2 stagnant loop.
   ///
   /// Set to `false` for strictly pure `B3/S23` evolution without intervention.
   /// Defaults to `true`.
-  final bool autoReseed = true,
+  final bool autoReseed = EcSimGameOfLifeDefaults.autoReseed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimGameOfLifeDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -145,7 +145,7 @@ class _EcGameOfLifeBackdropState extends State<EcGameOfLifeBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _sim.step(dt: dt, stepRate: widget.stepRate);
+    _sim.step(dt, stepRate: widget.stepRate);
     _repaint.notify();
   }
 

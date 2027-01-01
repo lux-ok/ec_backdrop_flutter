@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../ec_sim_argb.dart';
+import '../math/ec_math_buffers.dart';
 
 /// Built-in petal / leaf shapes rendered by [EcSimPetals].
 enum EcPetalShape {
@@ -26,14 +27,17 @@ abstract final class EcSimPetalsDefaults {
   /// Default number of falling petals.
   static const int petalCount = 42;
 
-  /// First default petal palette color ARGB integer.
-  static const int color0 = 0xE6FBCFE8;
+  /// First default petal palette color.
+  static const EcSimArgb color0 = EcSimArgb(0xE6FBCFE8);
 
-  /// Second default petal palette color ARGB integer.
-  static const int color1 = 0xD9F9A8D4;
+  /// Second default petal palette color.
+  static const EcSimArgb color1 = EcSimArgb(0xD9F9A8D4);
 
-  /// Third default petal palette color ARGB integer.
-  static const int color2 = 0xCCF472B6;
+  /// Third default petal palette color.
+  static const EcSimArgb color2 = EcSimArgb(0xCCF472B6);
+
+  /// Default petal color palette.
+  static const List<EcSimArgb> colors = <EcSimArgb>[color0, color1, color2];
 
   /// Default petal silhouette shape.
   static const EcPetalShape shape = .sakura;
@@ -63,7 +67,7 @@ class EcSimPetals {
     required int colorCount,
     required int seed,
   }) {
-    _initBuffers(count, colorCount, seed);
+    _initBuffers(count, colorCount, seed, resetTime: true);
   }
 
   /// Number of falling petals.
@@ -98,14 +102,34 @@ class EcSimPetals {
   /// Assigned palette color indices.
   late Uint16List colorIndex;
 
-  double _time = 0.0;
-  double _width = 0.0;
-  double _height = 0.0;
-  bool _initialized = false;
+  /// Depth-scaled petal lengths computed by [computeFrame].
+  late Float64List renderSize;
 
-  void _initBuffers(int n, int colorCount, int seed) {
+  /// Forward basis X components computed by [computeFrame].
+  late Float64List basisFx;
+
+  /// Forward basis Y components computed by [computeFrame].
+  late Float64List basisFy;
+
+  /// Foreshortened right basis X components computed by [computeFrame].
+  late Float64List basisRx;
+
+  /// Foreshortened right basis Y components computed by [computeFrame].
+  late Float64List basisRy;
+
+  double _time = 0.0;
+  final EcMathViewport2D _viewport = EcMathViewport2D();
+
+  void _initBuffers(
+    int n,
+    int colorCount,
+    int seed, {
+    required bool resetTime,
+  }) {
     count = n;
-    _time = 0.0;
+    if (resetTime) {
+      _time = 0.0;
+    }
     x = Float64List(n);
     y = Float64List(n);
     depth = Float64List(n);
@@ -115,6 +139,11 @@ class EcSimPetals {
     pitchSpeed = Float64List(n);
     swayPhase = Float64List(n);
     colorIndex = Uint16List(n);
+    renderSize = Float64List(n);
+    basisFx = Float64List(n);
+    basisFy = Float64List(n);
+    basisRx = Float64List(n);
+    basisRy = Float64List(n);
 
     final rng = math.Random(seed);
     for (var i = 0; i < n; i++) {
@@ -130,24 +159,22 @@ class EcSimPetals {
       colorIndex[i] = colorCount > 0 ? rng.nextInt(colorCount) : 0;
     }
 
-    if (_width > 0.0 && _height > 0.0) {
-      for (var i = 0; i < n; i++) {
-        x[i] *= _width;
-        y[i] *= _height;
-      }
-      _initialized = true;
-    } else {
-      _initialized = false;
-    }
+    _viewport.applyInitialScale(x, y, n);
   }
 
-  /// Rebuilds all petal buffers deterministically.
+  /// Rebuilds all petal buffers deterministically without resetting elapsed
+  /// time.
   void reallocate({
     required int count,
     required int colorCount,
     required int seed,
   }) {
-    _initBuffers(count, colorCount, seed);
+    _initBuffers(count, colorCount, seed, resetTime: false);
+  }
+
+  /// Resets elapsed time to `0.0` and rebuilds all petal buffers.
+  void reset({required int count, required int colorCount, required int seed}) {
+    _initBuffers(count, colorCount, seed, resetTime: true);
   }
 
   /// Reassigns palette indices deterministically without resetting positions.
@@ -164,36 +191,17 @@ class EcSimPetals {
   /// Syncs simulation bounds with logical viewport dimensions [width] by
   /// [height].
   void ensureSize(double width, double height) {
-    if (width <= 0.0 || height <= 0.0) return;
-    if (!_initialized) {
-      for (var i = 0; i < count; i++) {
-        x[i] *= width;
-        y[i] *= height;
-      }
-      _width = width;
-      _height = height;
-      _initialized = true;
-      return;
-    }
-    if (width == _width && height == _height) return;
-    final sx = width / _width;
-    final sy = height / _height;
-    for (var i = 0; i < count; i++) {
-      x[i] *= sx;
-      y[i] *= sy;
-    }
-    _width = width;
-    _height = height;
+    _viewport.ensureSize(width, height, x, y, count);
   }
 
   /// Advances petal fall, lateral wind gust drift, and 3D tumble angles by
   /// [dt] seconds.
-  void step({required double dt, required double speed, required double wind}) {
-    if (!_initialized || _width <= 0.0 || _height <= 0.0) return;
+  void step(double dt, {required double speed, required double wind}) {
+    if (!_viewport.isReady) return;
 
     _time += dt * speed;
-    final w = _width;
-    final h = _height;
+    final w = _viewport.width;
+    final h = _viewport.height;
     // Gentle periodic wind gust modulation.
     final gust = wind * (0.7 + 0.5 * math.sin(_time * 0.65));
 
@@ -221,6 +229,32 @@ class EcSimPetals {
       y[i] = ny;
       yaw[i] += yawSpeed[i] * dt * speed;
       pitch[i] += pitchSpeed[i] * dt * speed;
+    }
+  }
+
+  /// Syncs viewport size and computes depth-scaled sizes and 3D-foreshortened
+  /// local basis vectors for every petal.
+  void computeFrame({
+    required double width,
+    required double height,
+    required double petalSize,
+  }) {
+    if (width <= 0.0 || height <= 0.0) return;
+    ensureSize(width, height);
+    for (var i = 0; i < count; i++) {
+      renderSize[i] = petalSize * (0.55 + 0.65 * depth[i]);
+      final cy = math.cos(yaw[i]);
+      final sy = math.sin(yaw[i]);
+      // 3D pitch foreshortening along the petal's width axis (clamped so it
+      // never collapses to a zero-width degenerate sliver).
+      final tilt = math.cos(pitch[i]);
+      final widthScale = tilt >= 0.0
+          ? (0.18 + 0.82 * tilt)
+          : (-0.18 + 0.82 * tilt);
+      basisFx[i] = cy;
+      basisFy[i] = sy;
+      basisRx[i] = -sy * widthScale;
+      basisRy[i] = cy * widthScale;
     }
   }
 }

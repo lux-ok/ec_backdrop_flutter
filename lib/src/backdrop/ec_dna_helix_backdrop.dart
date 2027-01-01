@@ -34,33 +34,33 @@ class const EcDnaHelixBackdrop({
   super.key,
 
   /// Color of the first helix strand nodes.
-  final Color strandColorA = const Color(0xCC38BDF8),
+  final Color strandColorA = const Color(EcSimDnaHelixDefaults.strandColorA),
 
   /// Color of the second counter-phase helix strand nodes.
-  final Color strandColorB = const Color(0xCCF472B6),
+  final Color strandColorB = const Color(EcSimDnaHelixDefaults.strandColorB),
 
   /// Color of the connecting base-pair rungs between strands.
-  final Color rungColor = const Color(0x55E2E8F0),
+  final Color rungColor = const Color(EcSimDnaHelixDefaults.rungColor),
 
   /// Number of base-pair rungs along the helix. Must be `>= 4`.
   /// Defaults to `22`.
-  final int pairCount = 22,
+  final int pairCount = EcSimDnaHelixDefaults.pairCount,
 
   /// Number of full 360-degree twists across the viewport. Must be positive.
   /// Defaults to `2.2`.
-  final double turns = 2.2,
+  final double turns = EcSimDnaHelixDefaults.turns,
 
   /// Helix half-width relative to the cross-axis viewport dimension in
   /// `(0.0, 0.5]`. Defaults to `0.18`.
-  final double amplitude = 0.18,
+  final double amplitude = EcSimDnaHelixDefaults.amplitude,
 
   /// Base radius of each strand node in logical pixels (scaled by Z-depth).
   /// Must be positive. Defaults to `4.2`.
-  final double nodeRadius = 4.2,
+  final double nodeRadius = EcSimDnaHelixDefaults.nodeRadius,
 
   /// Rotation speed in radians per second. Set to `0.0` for a static helix
   /// with no active [Ticker]. Defaults to `1.2`.
-  final double speed = 1.2,
+  final double speed = EcSimDnaHelixDefaults.speed,
 
   /// Primary axis along which the helix spans (`Axis.vertical` or
   /// `Axis.horizontal`). Defaults to `Axis.vertical`.
@@ -69,7 +69,7 @@ class const EcDnaHelixBackdrop({
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimDnaHelixDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and

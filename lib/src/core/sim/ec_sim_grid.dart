@@ -28,11 +28,8 @@ abstract final class EcSimGridDefaults {
   /// Default center-to-center spacing in logical pixels.
   static const double spacing = 24.0;
 
-  /// Packed ARGB value for the default translucent white foreground color.
-  static const int colorValue = 0x30FFFFFF;
-
   /// Default foreground color.
-  static const EcSimArgb color = EcSimArgb(colorValue);
+  static const EcSimArgb color = EcSimArgb(0x30FFFFFF);
 
   /// Default global opacity multiplier.
   static const double opacity = 1.0;

@@ -34,42 +34,42 @@ class const EcFlowFieldBackdrop({
   super.key,
 
   /// Number of flowing ribbon particles. Must be positive. Defaults to `90`.
-  final int particleCount = 90,
+  final int particleCount = EcSimFlowFieldDefaults.particleCount,
 
   /// Number of stored trail points per particle. Must be `>= 2`.
   /// Defaults to `12`.
-  final int trailLength = 12,
+  final int trailLength = EcSimFlowFieldDefaults.trailLength,
 
   /// Color palette assigned across ribbons. Built-in rendering batches all
   /// ribbons sharing a color into a single `canvas.drawPath` call per frame.
   /// If empty, nothing is painted.
   final List<Color> colors = const [
-    Color(0x7A38BDF8),
-    Color(0x70818CF8),
-    Color(0x66C084FC),
+    Color(EcSimFlowFieldDefaults.color0),
+    Color(EcSimFlowFieldDefaults.color1),
+    Color(EcSimFlowFieldDefaults.color2),
   ],
 
   /// Stroke width of each flow ribbon in logical pixels. Must be positive.
   /// Defaults to `1.6`.
-  final double strokeWidth = 1.6,
+  final double strokeWidth = EcSimFlowFieldDefaults.strokeWidth,
 
   /// Flow velocity multiplier. Set to `0.0` to pause with no active [Ticker].
   /// Defaults to `1.0`.
-  final double speed = 1.0,
+  final double speed = EcSimFlowFieldDefaults.speed,
 
   /// Spatial frequency of the 2D noise field. Smaller values yield broad,
   /// sweeping currents; larger values yield tighter swirls.
   /// Defaults to `0.0035`.
-  final double noiseScale = 0.0035,
+  final double noiseScale = EcSimFlowFieldDefaults.noiseScale,
 
   /// Deterministic random seed for initial particle placement and noise field
   /// offset. Defaults to `19`.
-  final int seed = 19,
+  final int seed = EcSimFlowFieldDefaults.seed,
 
   /// Global opacity multiplier applied to all rendered colors. Must be in
   /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
   /// disposed for zero idle CPU cost. Defaults to `1.0`.
-  @override final double opacity = 1.0,
+  @override final double opacity = EcSimFlowFieldDefaults.opacity,
 
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
@@ -130,17 +130,18 @@ class _EcFlowFieldBackdropState extends State<EcFlowFieldBackdrop>
 
   @override
   void onBackdropTick(double dt) {
-    _sim.step(dt: dt, speed: widget.speed, noiseScale: widget.noiseScale);
+    _sim.step(dt, speed: widget.speed, noiseScale: widget.noiseScale);
     _repaint.notify();
   }
 
   @override
   void onBackdropReset() {
-    _sim.reallocate(
+    _sim.reset(
       particleCount: widget.particleCount,
       trailLength: widget.trailLength,
       colorCount: widget.colors.length,
       seed: widget.seed,
+      noiseScale: widget.noiseScale,
     );
     _repaint.notify();
   }
@@ -153,6 +154,7 @@ class _EcFlowFieldBackdropState extends State<EcFlowFieldBackdrop>
       trailLength: widget.trailLength,
       colorCount: widget.colors.length,
       seed: widget.seed,
+      noiseScale: widget.noiseScale,
     );
     initBackdropPlayback();
   }
@@ -168,6 +170,7 @@ class _EcFlowFieldBackdropState extends State<EcFlowFieldBackdrop>
         trailLength: widget.trailLength,
         colorCount: widget.colors.length,
         seed: widget.seed,
+        noiseScale: widget.noiseScale,
       );
       _repaint.notify();
     } else if (oldWidget.colors.length != widget.colors.length) {
@@ -200,6 +203,7 @@ class _EcFlowFieldBackdropState extends State<EcFlowFieldBackdrop>
             sim: _sim,
             colors: ecScaleColorsOpacity(widget.colors, widget.opacity),
             strokeWidth: widget.strokeWidth,
+            noiseScale: widget.noiseScale,
           ),
         ),
       ),
@@ -213,12 +217,14 @@ class _EcFlowFieldPainter extends CustomPainter {
     required this.sim,
     required this.colors,
     required this.strokeWidth,
+    required this.noiseScale,
   }) : super(repaint: repaint);
 
   final EcBackdropRepaintNotifier repaint;
   final EcSimFlowField sim;
   final List<Color> colors;
   final double strokeWidth;
+  final double noiseScale;
 
   final Path _path = Path();
   final Paint _paint = Paint()
@@ -230,7 +236,7 @@ class _EcFlowFieldPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty || colors.isEmpty) return;
-    sim.ensureSize(size.width, size.height);
+    sim.ensureSize(size.width, size.height, noiseScale: noiseScale);
 
     final pCount = sim.particleCount;
     final tLen = sim.trailLength;
@@ -274,5 +280,6 @@ class _EcFlowFieldPainter extends CustomPainter {
       oldDelegate.repaint != repaint ||
       oldDelegate.sim != sim ||
       oldDelegate.colors != colors ||
-      oldDelegate.strokeWidth != strokeWidth;
+      oldDelegate.strokeWidth != strokeWidth ||
+      oldDelegate.noiseScale != noiseScale;
 }
