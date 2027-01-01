@@ -171,6 +171,7 @@ class EcRainDemoModel extends EcBackdropDemoModel {
     _strokeWidth = 1.2;
     _showSplashes = true;
     _seed = 109;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -202,6 +203,7 @@ class EcRainDemoModel extends EcBackdropDemoModel {
     if (_seed != 109) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('rain', args);
   }
@@ -219,6 +221,7 @@ class EcRainDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -273,8 +276,13 @@ class const EcRainDemo({
   /// Whether the floating settings panel starts expanded. Defaults to `false`.
   final bool initialExpanded = false,
 
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
-  final EcDemoSurface initialSurface = .dark,
+  /// Initial Day/Night brightness behind the backdrop. Defaults to
+  /// [Brightness.dark].
+  final Brightness initialBrightness = .dark,
+
+  /// Whether the transparent contrast grid pattern is shown initially.
+  /// Defaults to `false`.
+  final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override
   State<EcRainDemo> createState() => _EcRainDemoState();
@@ -296,6 +304,7 @@ class _EcRainDemoState extends State<EcRainDemo> {
   Widget build(BuildContext context) => EcBackdropDemoFrame(
     demo: _demo,
     initialExpanded: widget.initialExpanded,
-    initialSurface: widget.initialSurface,
+    initialBrightness: widget.initialBrightness,
+    initialShowPattern: widget.initialShowPattern,
   );
 }

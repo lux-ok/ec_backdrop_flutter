@@ -34,9 +34,16 @@ import 'ec_vignette_backdrop.dart';
 import 'ec_warp_backdrop.dart';
 import 'ec_wave_backdrop.dart';
 
-/// Decorative backdrop widgets usable in `EcDrawerScrim.background`,
-/// `EcDrawer.background`, `EcFlexItem.background`, or standalone.
+/// Decorative backdrop widgets usable in `EcBackdropBox`,
+/// `EcBackdropContainer`, `EcDrawerScrim.background`, `EcDrawer.background`,
+/// `EcFlexItem.background`, or standalone.
 abstract interface class EcBackdrop implements Widget {
+  /// Global opacity / intensity multiplier in `[0.0, 1.0]`.
+  ///
+  /// At `0.0`, painting is skipped completely (and animated backdrops dispose
+  /// their internal [Ticker] for zero idle CPU cost).
+  double get opacity;
+
   /// Soft drifting aurora / ambient mesh-glow backdrop.
   ///
   /// See [EcAuroraBackdrop] for full parameter docs and examples.
@@ -63,6 +70,7 @@ abstract interface class EcBackdrop implements Widget {
     Key? key,
     int birdCount,
     List<Color> colors,
+    double opacity,
     EcBirdShape shape,
     EcBirdPainter? birdPainter,
     EcBirdsBoundary boundary,
@@ -89,7 +97,7 @@ abstract interface class EcBackdrop implements Widget {
     double? sigmaY,
     ui.TileMode tileMode,
     Color? color,
-    Widget? child,
+    double opacity,
   }) = EcBlurBackdrop;
 
   /// Shallow depth-of-field lens bokeh backdrop with soft-rim discs or
@@ -100,6 +108,7 @@ abstract interface class EcBackdrop implements Widget {
     Key? key,
     int count,
     List<Color> colors,
+    double opacity,
     EcBokehShape shape,
     double minRadius,
     double maxRadius,
@@ -119,6 +128,7 @@ abstract interface class EcBackdrop implements Widget {
     int cellCount,
     Color color,
     Color highlightColor,
+    double opacity,
     double resolution,
     double speed,
     double intensity,
@@ -137,6 +147,7 @@ abstract interface class EcBackdrop implements Widget {
     Color strandColorA,
     Color strandColorB,
     Color rungColor,
+    double opacity,
     int pairCount,
     double turns,
     double amplitude,
@@ -157,6 +168,7 @@ abstract interface class EcBackdrop implements Widget {
     Key? key,
     int count,
     List<Color> colors,
+    double opacity,
     double maxRadius,
     double glowScale,
     double speed,
@@ -177,6 +189,7 @@ abstract interface class EcBackdrop implements Widget {
     int particleCount,
     int trailLength,
     List<Color> colors,
+    double opacity,
     double strokeWidth,
     double speed,
     double noiseScale,
@@ -195,6 +208,7 @@ abstract interface class EcBackdrop implements Widget {
     double cellSize,
     Color aliveColor,
     Color trailColor,
+    double opacity,
     double density,
     double stepRate,
     double cellPadding,
@@ -215,6 +229,7 @@ abstract interface class EcBackdrop implements Widget {
     EcGridPattern pattern,
     double spacing,
     Color color,
+    double opacity,
     double strokeWidth,
     double dotRadius,
     double crossSize,
@@ -231,6 +246,7 @@ abstract interface class EcBackdrop implements Widget {
     double maxRadius,
     Color color,
     Color secondaryColor,
+    double opacity,
     double speed,
     double frequency,
     EcBackdropController? controller,
@@ -247,6 +263,7 @@ abstract interface class EcBackdrop implements Widget {
     Key? key,
     Color color,
     Color coreColor,
+    double opacity,
     int boltCount,
     double frequency,
     double strokeWidth,
@@ -264,6 +281,7 @@ abstract interface class EcBackdrop implements Widget {
   const factory EcBackdrop.lissajous({
     Key? key,
     List<Color> colors,
+    double opacity,
     int ribbonCount,
     double freqX,
     double freqY,
@@ -283,6 +301,7 @@ abstract interface class EcBackdrop implements Widget {
   const factory EcBackdrop.lowPoly({
     Key? key,
     List<Color> colors,
+    double opacity,
     double cellSize,
     double jitter,
     double speed,
@@ -319,6 +338,7 @@ abstract interface class EcBackdrop implements Widget {
     Key? key,
     int ballCount,
     List<Color> colors,
+    double opacity,
     double minRadius,
     double maxRadius,
     double resolution,
@@ -340,6 +360,7 @@ abstract interface class EcBackdrop implements Widget {
     Key? key,
     int petalCount,
     List<Color> colors,
+    double opacity,
     EcPetalShape shape,
     double petalSize,
     double speed,
@@ -361,6 +382,7 @@ abstract interface class EcBackdrop implements Widget {
     double maxDistance,
     Color nodeColor,
     Color lineColor,
+    double opacity,
     double nodeRadius,
     double strokeWidth,
     double speed,
@@ -377,6 +399,7 @@ abstract interface class EcBackdrop implements Widget {
   const factory EcBackdrop.radar({
     Key? key,
     Color color,
+    double opacity,
     int ringCount,
     int blipCount,
     double sweepAngle,
@@ -397,6 +420,7 @@ abstract interface class EcBackdrop implements Widget {
     int dropCount,
     Color color,
     Color splashColor,
+    double opacity,
     double speed,
     double angle,
     double strokeWidth,
@@ -414,6 +438,7 @@ abstract interface class EcBackdrop implements Widget {
   const factory EcBackdrop.ripple({
     Key? key,
     Color color,
+    double opacity,
     AlignmentGeometry center,
     int ringCount,
     double strokeWidth,
@@ -432,6 +457,7 @@ abstract interface class EcBackdrop implements Widget {
     Key? key,
     int flakeCount,
     Color color,
+    double opacity,
     double speed,
     double wind,
     double maxRadius,
@@ -449,6 +475,7 @@ abstract interface class EcBackdrop implements Widget {
     Key? key,
     int starCount,
     Color color,
+    double opacity,
     double speed,
     double twinkleSpeed,
     double maxRadius,
@@ -468,6 +495,7 @@ abstract interface class EcBackdrop implements Widget {
     Key? key,
     Color color,
     Color indexColor,
+    double opacity,
     int levelCount,
     double resolution,
     double noiseScale,
@@ -491,6 +519,7 @@ abstract interface class EcBackdrop implements Widget {
     Color brightColor,
     Color dimColor,
     Color scanlineColor,
+    double opacity,
     double scanlineSpacing,
     bool showScanlines,
     EcBackdropController? controller,
@@ -505,6 +534,7 @@ abstract interface class EcBackdrop implements Widget {
   const factory EcBackdrop.vignette({
     Key? key,
     Color color,
+    double opacity,
     AlignmentGeometry center,
     double radius,
     double innerStop,
@@ -518,6 +548,7 @@ abstract interface class EcBackdrop implements Widget {
     Key? key,
     int starCount,
     List<Color> colors,
+    double opacity,
     double speed,
     double streakLength,
     double strokeWidth,
@@ -534,6 +565,7 @@ abstract interface class EcBackdrop implements Widget {
   const factory EcBackdrop.wave({
     Key? key,
     List<Color> colors,
+    double opacity,
     double speed,
     double amplitude,
     double heightFactor,
@@ -543,4 +575,23 @@ abstract interface class EcBackdrop implements Widget {
     Duration fadeInDuration,
     Duration fadeOutDuration,
   }) = EcWaveBackdrop;
+}
+
+/// Contract implemented by all animated [EcBackdrop] widgets supporting
+/// unified playback control and optional fade transitions.
+abstract interface class EcAnimatedBackdrop implements EcBackdrop {
+  /// Optional imperative playback controller.
+  EcBackdropController? get controller;
+
+  /// Whether animation starts automatically when mounted (ignored if
+  /// [controller] already has an explicit playback status).
+  bool get autoStart;
+
+  /// Duration of the opacity fade-in when transitioning from stopped to
+  /// visible.
+  Duration get fadeInDuration;
+
+  /// Duration of the opacity fade-out when transitioning from visible to
+  /// stopped.
+  Duration get fadeOutDuration;
 }

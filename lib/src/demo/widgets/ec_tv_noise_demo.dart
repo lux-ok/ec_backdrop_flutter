@@ -168,6 +168,7 @@ class EcTvNoiseDemoModel extends EcBackdropDemoModel {
     _scanlineColor = _kDefScanlineColor;
     _scanlineSpacing = 3.0;
     _showScanlines = true;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -199,6 +200,7 @@ class EcTvNoiseDemoModel extends EcBackdropDemoModel {
     if (_showScanlines != true) {
       args['showScanlines'] = '$_showScanlines';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('tvNoise', args);
   }
@@ -216,6 +218,7 @@ class EcTvNoiseDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -270,8 +273,13 @@ class const EcTvNoiseDemo({
   /// Whether the floating settings panel starts expanded. Defaults to `false`.
   final bool initialExpanded = false,
 
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
-  final EcDemoSurface initialSurface = .dark,
+  /// Initial Day/Night brightness behind the backdrop. Defaults to
+  /// [Brightness.dark].
+  final Brightness initialBrightness = .dark,
+
+  /// Whether the transparent contrast grid pattern is shown initially.
+  /// Defaults to `false`.
+  final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override
   State<EcTvNoiseDemo> createState() => _EcTvNoiseDemoState();
@@ -293,6 +301,7 @@ class _EcTvNoiseDemoState extends State<EcTvNoiseDemo> {
   Widget build(BuildContext context) => EcBackdropDemoFrame(
     demo: _demo,
     initialExpanded: widget.initialExpanded,
-    initialSurface: widget.initialSurface,
+    initialBrightness: widget.initialBrightness,
+    initialShowPattern: widget.initialShowPattern,
   );
 }

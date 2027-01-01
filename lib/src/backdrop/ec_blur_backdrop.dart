@@ -5,12 +5,20 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
+import 'ec_backdrop_controller.dart';
 
 /// Frosted glass blur backdrop powered by [BackdropFilter].
 ///
-/// Wraps [BackdropFilter] in a [ClipRect] so the blur stays cleanly within the
-/// enclosing bounds (e.g., `EcDrawerScrim.background`, `EcDrawer.background`,
-/// or `EcFlexItem.background`).
+/// Blurs all pixels painted behind it and wraps the [BackdropFilter] in a
+/// [ClipRect] so the blur stays cleanly within the enclosing bounds. Wrapped in
+/// [IgnorePointer] so pointer events pass through to underlying widgets.
+///
+/// Scaling [opacity] adjusts `sigmaX * opacity`, `(sigmaY ?? sigmaX) * opacity`,
+/// and any tint [color]'s alpha channel without introducing an offscreen
+/// `saveLayer` pass. At `0.0`, the [BackdropFilter] is skipped completely.
+///
+/// To place foreground content cleanly above the frosted glass surface, host
+/// this widget inside `EcBackdropBox` or `EcBackdropContainer` (or a `Stack`).
 ///
 /// ### Basic usage
 /// ```dart
@@ -43,31 +51,36 @@ class const EcBlurBackdrop({
   /// Defaults to `null` (untinted).
   final Color? color,
 
-  /// Optional child widget rendered inside the blurred container.
-  /// Defaults to `null` (expands to fill available bounds).
-  final Widget? child,
+  /// Global blur strength and tint opacity multiplier in `[0.0, 1.0]`.
+  /// At `0.0`, [BackdropFilter] is skipped completely. Defaults to `1.0`.
+  @override final double opacity = 1.0,
 }) extends StatelessWidget implements EcBackdrop {
   this
     : assert(sigmaX >= 0.0, 'sigmaX must be non-negative.'),
-      assert(sigmaY == null || sigmaY >= 0.0, 'sigmaY must be non-negative.');
+      assert(sigmaY == null || sigmaY >= 0.0, 'sigmaY must be non-negative.'),
+      assert(
+        opacity >= 0.0 && opacity <= 1.0,
+        'opacity must be between 0.0 and 1.0.',
+      );
 
   @override
   Widget build(BuildContext context) {
-    final effectiveChild = switch ((color, child)) {
-      (final c?, final ch?) => ColoredBox(color: c, child: ch),
-      (final c?, null) => ColoredBox(color: c),
-      (null, final ch?) => ch,
-      (null, null) => const SizedBox.expand(),
-    };
-
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(
-          sigmaX: sigmaX,
-          sigmaY: sigmaY ?? sigmaX,
-          tileMode: tileMode,
+    if (opacity == 0.0) return const SizedBox.expand();
+    final effectiveColor = color != null
+        ? ecScaleColorOpacity(color!, opacity)
+        : null;
+    return IgnorePointer(
+      child: ClipRect(
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(
+            sigmaX: sigmaX * opacity,
+            sigmaY: (sigmaY ?? sigmaX) * opacity,
+            tileMode: tileMode,
+          ),
+          child: effectiveColor != null
+              ? ColoredBox(color: effectiveColor)
+              : const SizedBox.expand(),
         ),
-        child: effectiveChild,
       ),
     );
   }

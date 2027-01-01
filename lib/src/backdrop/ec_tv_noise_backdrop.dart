@@ -65,30 +65,39 @@ class const EcTvNoiseBackdrop({
   /// Defaults to `true`.
   final bool showScanlines = true,
 
+  /// Global opacity multiplier applied to all rendered colors. Must be in
+  /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
+  /// disposed for zero idle CPU cost. Defaults to `1.0`.
+  @override final double opacity = 1.0,
+
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
   /// [EcBackdropController.restart] control. Defaults to `null`.
-  final EcBackdropController? controller,
+  @override final EcBackdropController? controller,
 
   /// Whether animation starts automatically when mounted. Ignored if
   /// [controller] already has an explicit playback status. Defaults to `true`.
-  final bool autoStart = true,
+  @override final bool autoStart = true,
 
   /// Duration of the opacity fade-in when transitioning from stopped to
   /// visible. Non-positive values (including [Duration.zero]) disable fade-in.
   /// Defaults to `Duration(milliseconds: 300)`.
-  final Duration fadeInDuration = const Duration(milliseconds: 300),
+  @override final Duration fadeInDuration = const Duration(milliseconds: 300),
 
   /// Duration of the opacity fade-out when transitioning from visible to
   /// stopped. Non-positive values (including [Duration.zero]) disable fade-out.
   /// Defaults to `Duration(milliseconds: 300)`.
-  final Duration fadeOutDuration = const Duration(milliseconds: 300),
-}) extends StatefulWidget implements EcBackdrop {
+  @override final Duration fadeOutDuration = const Duration(milliseconds: 300),
+}) extends StatefulWidget implements EcAnimatedBackdrop {
   this
     : assert(fps >= 0.0, 'fps must be non-negative.'),
       assert(density > 0.0, 'density must be positive.'),
       assert(pointSize > 0.0, 'pointSize must be positive.'),
-      assert(scanlineSpacing > 0.0, 'scanlineSpacing must be positive.');
+      assert(scanlineSpacing > 0.0, 'scanlineSpacing must be positive.'),
+      assert(
+        opacity >= 0.0 && opacity <= 1.0,
+        'opacity must be between 0.0 and 1.0.',
+      );
 
   @override
   State<EcTvNoiseBackdrop> createState() => _EcTvNoiseBackdropState();
@@ -119,6 +128,9 @@ class _EcTvNoiseBackdropState extends State<EcTvNoiseBackdrop>
 
   @override
   bool get backdropHasActiveRate => widget.fps > 0.0;
+
+  @override
+  double get backdropOpacity => widget.opacity;
 
   @override
   Duration get backdropFadeInDuration => widget.fadeInDuration;
@@ -153,7 +165,9 @@ class _EcTvNoiseBackdropState extends State<EcTvNoiseBackdrop>
     updateBackdropPlayback(
       oldController: oldWidget.controller,
       oldAutoStart: oldWidget.autoStart,
-      rateChanged: oldWidget.fps != widget.fps,
+      rateChanged:
+          oldWidget.fps != widget.fps ||
+          (oldWidget.opacity > 0.0) != (widget.opacity > 0.0),
     );
   }
 
@@ -174,9 +188,15 @@ class _EcTvNoiseBackdropState extends State<EcTvNoiseBackdrop>
             buffers: _buffers,
             density: widget.density,
             pointSize: widget.pointSize,
-            brightColor: widget.brightColor,
-            dimColor: widget.dimColor,
-            scanlineColor: widget.scanlineColor,
+            brightColor: ecScaleColorOpacity(
+              widget.brightColor,
+              widget.opacity,
+            ),
+            dimColor: ecScaleColorOpacity(widget.dimColor, widget.opacity),
+            scanlineColor: ecScaleColorOpacity(
+              widget.scanlineColor,
+              widget.opacity,
+            ),
             scanlineSpacing: widget.scanlineSpacing,
             showScanlines: widget.showScanlines,
           ),

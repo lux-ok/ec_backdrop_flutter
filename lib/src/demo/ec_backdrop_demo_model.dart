@@ -5,39 +5,10 @@ import 'package:flutter/widgets.dart';
 import '../../flutter_ec_backdrop.dart';
 import 'ec_demo_controls.dart' show ecFmtDuration;
 
-/// Preview surface painted behind a backdrop inside `EcBackdropDemoFrame`.
-enum EcDemoSurface {
-  /// Deep navy solid canvas ideal for bright translucent effects.
-  dark,
-
-  /// Soft light slate canvas ideal for dark strokes and vignettes.
-  light,
-
-  /// High-contrast gradient and geometric pattern ideal for frosted blur.
-  pattern,
-
-  /// User-selected solid base color.
-  custom,
-}
-
-/// Curated background colors offered by the custom surface color strip.
-const List<Color> kEcDemoSurfaceColors = [
-  Color(0xFF000000),
-  Color(0xFF0B1120),
-  Color(0xFF1E293B),
-  Color(0xFF1E1B4B),
-  Color(0xFF052E16),
-  Color(0xFF4C0519),
-  Color(0xFF0284C7),
-  Color(0xFF6D28D9),
-  Color(0xFFE2E8F0),
-  Color(0xFFFFFFFF),
-];
-
 /// Reactive state model representing one interactive backdrop demo.
 ///
 /// Allows a page-level `EcBackdropDemoFrame` to stay mounted across effect
-/// switches while preserving surface and panel state.
+/// switches while preserving brightness, pattern, color, and panel state.
 abstract class EcBackdropDemoModel extends ChangeNotifier {
   /// Creates a demo model with an optional playback [controller].
   ///
@@ -52,8 +23,38 @@ abstract class EcBackdropDemoModel extends ChangeNotifier {
   final EcBackdropController? controller;
 
   final bool _ownsController;
+  late double _opacity = defaultOpacity;
   Duration _fadeInDuration = defaultFadeDuration;
   Duration _fadeOutDuration = defaultFadeDuration;
+
+  /// Default global opacity shown and restored by [resetOpacity].
+  ///
+  /// Defaults to `1.0`. Subclasses whose backdrop uses a lower default (such
+  /// as `aurora` or `matrixRain`) override this getter.
+  double get defaultOpacity => 1.0;
+
+  /// Global opacity multiplier applied to the rendered backdrop in `[0.0, 1.0]`.
+  double get opacity => _opacity;
+
+  set opacity(double value) {
+    final clamped = value.clamp(0.0, 1.0);
+    if (_opacity == clamped) return;
+    _opacity = clamped;
+    notifyListeners();
+  }
+
+  /// Appends a non-default `opacity` argument to [args] for [buildCode].
+  void appendOpacityCodeArg(Map<String, String> args) {
+    if ((_opacity - defaultOpacity).abs() > 0.005) {
+      args['opacity'] = _opacity.toStringAsFixed(2);
+    }
+  }
+
+  /// Resets [opacity] to [defaultOpacity].
+  @protected
+  void resetOpacity() {
+    _opacity = defaultOpacity;
+  }
 
   /// Opacity fade-in duration applied to animated backdrops.
   Duration get fadeInDuration => _fadeInDuration;
@@ -99,8 +100,11 @@ abstract class EcBackdropDemoModel extends ChangeNotifier {
   /// Whether this backdrop is static (has no playback [controller]).
   bool get isStatic => controller == null;
 
-  /// Recommended default preview surface for this backdrop.
-  EcDemoSurface get recommendedSurface => .dark;
+  /// Recommended default brightness for previewing this backdrop.
+  Brightness get recommendedBrightness => .dark;
+
+  /// Whether the transparent contrast grid pattern is recommended by default.
+  bool get recommendedShowPattern => false;
 
   /// Builds the live backdrop widget using current parameter values.
   Widget buildBackdrop(BuildContext context);

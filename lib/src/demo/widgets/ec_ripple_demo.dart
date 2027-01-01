@@ -133,6 +133,7 @@ class EcRippleDemoModel extends EcBackdropDemoModel {
     _strokeWidth = 1.5;
     _speed = 0.35;
     _fill = false;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -158,6 +159,7 @@ class EcRippleDemoModel extends EcBackdropDemoModel {
     if (_fill != false) {
       args['fill'] = '$_fill';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('ripple', args);
   }
@@ -173,6 +175,7 @@ class EcRippleDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -217,8 +220,13 @@ class const EcRippleDemo({
   /// Whether the floating settings panel starts expanded. Defaults to `false`.
   final bool initialExpanded = false,
 
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
-  final EcDemoSurface initialSurface = .dark,
+  /// Initial Day/Night brightness behind the backdrop. Defaults to
+  /// [Brightness.dark].
+  final Brightness initialBrightness = .dark,
+
+  /// Whether the transparent contrast grid pattern is shown initially.
+  /// Defaults to `false`.
+  final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override
   State<EcRippleDemo> createState() => _EcRippleDemoState();
@@ -240,6 +248,7 @@ class _EcRippleDemoState extends State<EcRippleDemo> {
   Widget build(BuildContext context) => EcBackdropDemoFrame(
     demo: _demo,
     initialExpanded: widget.initialExpanded,
-    initialSurface: widget.initialSurface,
+    initialBrightness: widget.initialBrightness,
+    initialShowPattern: widget.initialShowPattern,
   );
 }

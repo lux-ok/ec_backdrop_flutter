@@ -60,25 +60,30 @@ class const EcRadarBackdrop({
   /// Deterministic random seed for blip placement. Defaults to `127`.
   final int seed = 127,
 
+  /// Global opacity multiplier applied to all rendered colors. Must be in
+  /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
+  /// disposed for zero idle CPU cost. Defaults to `1.0`.
+  @override final double opacity = 1.0,
+
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
   /// [EcBackdropController.restart] control. Defaults to `null`.
-  final EcBackdropController? controller,
+  @override final EcBackdropController? controller,
 
   /// Whether animation starts automatically when mounted. Ignored if
   /// [controller] already has an explicit playback status. Defaults to `true`.
-  final bool autoStart = true,
+  @override final bool autoStart = true,
 
   /// Duration of the opacity fade-in when transitioning from stopped to
   /// visible. Non-positive values (including [Duration.zero]) disable fade-in.
   /// Defaults to `Duration(milliseconds: 300)`.
-  final Duration fadeInDuration = const Duration(milliseconds: 300),
+  @override final Duration fadeInDuration = const Duration(milliseconds: 300),
 
   /// Duration of the opacity fade-out when transitioning from visible to
   /// stopped. Non-positive values (including [Duration.zero]) disable fade-out.
   /// Defaults to `Duration(milliseconds: 300)`.
-  final Duration fadeOutDuration = const Duration(milliseconds: 300),
-}) extends StatefulWidget implements EcBackdrop {
+  @override final Duration fadeOutDuration = const Duration(milliseconds: 300),
+}) extends StatefulWidget implements EcAnimatedBackdrop {
   this
     : assert(ringCount > 0, 'ringCount must be positive.'),
       assert(blipCount >= 0, 'blipCount must be non-negative.'),
@@ -86,7 +91,11 @@ class const EcRadarBackdrop({
         sweepAngle > 0.0 && sweepAngle < math.pi * 2.0,
         'sweepAngle must be between 0 and 2*pi.',
       ),
-      assert(speed >= 0.0, 'speed must be non-negative.');
+      assert(speed >= 0.0, 'speed must be non-negative.'),
+      assert(
+        opacity >= 0.0 && opacity <= 1.0,
+        'opacity must be between 0.0 and 1.0.',
+      );
 
   @override
   State<EcRadarBackdrop> createState() => _EcRadarBackdropState();
@@ -124,6 +133,9 @@ class _EcRadarBackdropState extends State<EcRadarBackdrop>
   bool get backdropHasActiveRate => widget.speed > 0.0;
 
   @override
+  double get backdropOpacity => widget.opacity;
+
+  @override
   Duration get backdropFadeInDuration => widget.fadeInDuration;
 
   @override
@@ -156,7 +168,9 @@ class _EcRadarBackdropState extends State<EcRadarBackdrop>
     updateBackdropPlayback(
       oldController: oldWidget.controller,
       oldAutoStart: oldWidget.autoStart,
-      rateChanged: oldWidget.speed != widget.speed,
+      rateChanged:
+          oldWidget.speed != widget.speed ||
+          (oldWidget.opacity > 0.0) != (widget.opacity > 0.0),
     );
   }
 
@@ -174,7 +188,7 @@ class _EcRadarBackdropState extends State<EcRadarBackdrop>
         child: CustomPaint(
           painter: _EcRadarPainter(
             angle: _angle,
-            color: widget.color,
+            color: ecScaleColorOpacity(widget.color, widget.opacity),
             ringCount: widget.ringCount,
             blipUnitX: _blipUnitX,
             blipUnitY: _blipUnitY,

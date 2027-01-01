@@ -132,7 +132,7 @@ class EcBlurDemoModel extends EcBackdropDemoModel {
   String get factoryName => 'blur';
 
   @override
-  EcDemoSurface get recommendedSurface => .pattern;
+  bool get recommendedShowPattern => true;
 
   @override
   void reset() {
@@ -142,6 +142,7 @@ class EcBlurDemoModel extends EcBackdropDemoModel {
     _tileMode = .clamp;
     _useTint = false;
     _color = _kDefTint;
+    resetOpacity();
     notifyListeners();
   }
 
@@ -160,6 +161,7 @@ class EcBlurDemoModel extends EcBackdropDemoModel {
     if (_useTint) {
       args['color'] = ecFmtColor(_color);
     }
+    appendOpacityCodeArg(args);
     return ecFormatBackdropCode('blur', args);
   }
 
@@ -169,6 +171,7 @@ class EcBlurDemoModel extends EcBackdropDemoModel {
     sigmaY: _useCustomSigmaY ? _sigmaY : null,
     tileMode: _tileMode,
     color: _useTint ? _color : null,
+    opacity: opacity,
   );
 
   @override
@@ -213,9 +216,13 @@ class const EcBlurDemo({
   /// Whether the floating settings panel starts expanded. Defaults to `false`.
   final bool initialExpanded = false,
 
-  /// Initial preview surface behind the backdrop. Defaults to
-  /// [EcDemoSurface.pattern] so frosted blur is immediately visible.
-  final EcDemoSurface initialSurface = .pattern,
+  /// Initial Day/Night brightness behind the backdrop. Defaults to
+  /// [Brightness.dark].
+  final Brightness initialBrightness = .dark,
+
+  /// Whether the transparent contrast grid pattern is shown initially.
+  /// Defaults to  so frosted blur is immediately visible.
+  final bool initialShowPattern = true,
 }) extends StatefulWidget {
   @override
   State<EcBlurDemo> createState() => _EcBlurDemoState();
@@ -237,6 +244,7 @@ class _EcBlurDemoState extends State<EcBlurDemo> {
   Widget build(BuildContext context) => EcBackdropDemoFrame(
     demo: _demo,
     initialExpanded: widget.initialExpanded,
-    initialSurface: widget.initialSurface,
+    initialBrightness: widget.initialBrightness,
+    initialShowPattern: widget.initialShowPattern,
   );
 }

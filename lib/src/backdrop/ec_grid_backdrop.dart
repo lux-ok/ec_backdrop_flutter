@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
+import 'ec_backdrop_controller.dart';
 
 /// Pattern style rendered by [EcGridBackdrop].
 enum EcGridPattern {
@@ -55,6 +56,10 @@ class const EcGridBackdrop({
   /// white.
   final Color color = const Color(0x30FFFFFF),
 
+  /// Global opacity multiplier applied to [color]. Must be in `[0.0, 1.0]`.
+  /// At `0.0`, painting is skipped completely. Defaults to `1.0`.
+  @override final double opacity = 1.0,
+
   /// Stroke width used by [EcGridPattern.lines] and [EcGridPattern.crosses]
   /// in logical pixels. Must be positive. Defaults to `1.0`.
   final double strokeWidth = 1.0,
@@ -71,23 +76,33 @@ class const EcGridBackdrop({
     : assert(spacing > 0.0, 'spacing must be positive.'),
       assert(strokeWidth > 0.0, 'strokeWidth must be positive.'),
       assert(dotRadius > 0.0, 'dotRadius must be positive.'),
-      assert(crossSize > 0.0, 'crossSize must be positive.');
+      assert(crossSize > 0.0, 'crossSize must be positive.'),
+      assert(
+        opacity >= 0.0 && opacity <= 1.0,
+        'opacity must be between 0.0 and 1.0.',
+      );
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: ClipRect(
-      child: CustomPaint(
-        painter: _EcGridPainter(
-          pattern: pattern,
-          spacing: spacing,
-          color: color,
-          strokeWidth: strokeWidth,
-          dotRadius: dotRadius,
-          crossSize: crossSize,
+  Widget build(BuildContext context) {
+    if (opacity == 0.0) return const SizedBox.expand();
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: ClipRect(
+          child: CustomPaint(
+            painter: _EcGridPainter(
+              pattern: pattern,
+              spacing: spacing,
+              color: color,
+              opacity: opacity,
+              strokeWidth: strokeWidth,
+              dotRadius: dotRadius,
+              crossSize: crossSize,
+            ),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _EcGridPainter extends CustomPainter {
@@ -95,25 +110,27 @@ class _EcGridPainter extends CustomPainter {
     required this.pattern,
     required this.spacing,
     required this.color,
+    required this.opacity,
     required this.strokeWidth,
     required this.dotRadius,
     required this.crossSize,
   }) {
+    final effectiveColor = ecScaleColorOpacity(color, opacity);
     switch (pattern) {
       case .dots:
         _paint
-          ..color = color
+          ..color = effectiveColor
           ..strokeWidth = dotRadius * 2.0
           ..strokeCap = .round;
       case .lines:
         _paint
           ..style = .stroke
-          ..color = color
+          ..color = effectiveColor
           ..strokeWidth = strokeWidth;
       case .crosses:
         _paint
           ..style = .stroke
-          ..color = color
+          ..color = effectiveColor
           ..strokeWidth = strokeWidth
           ..strokeCap = .round;
     }
@@ -122,6 +139,7 @@ class _EcGridPainter extends CustomPainter {
   final EcGridPattern pattern;
   final double spacing;
   final Color color;
+  final double opacity;
   final double strokeWidth;
   final double dotRadius;
   final double crossSize;
@@ -185,7 +203,7 @@ class _EcGridPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
+    if (size.isEmpty || opacity == 0.0) return;
     if (size != _cachedSize) {
       _rebuildCache(size);
     }
@@ -203,6 +221,7 @@ class _EcGridPainter extends CustomPainter {
       oldDelegate.pattern != pattern ||
       oldDelegate.spacing != spacing ||
       oldDelegate.color != color ||
+      oldDelegate.opacity != opacity ||
       oldDelegate.strokeWidth != strokeWidth ||
       oldDelegate.dotRadius != dotRadius ||
       oldDelegate.crossSize != crossSize;

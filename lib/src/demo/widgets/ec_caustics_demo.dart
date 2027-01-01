@@ -159,6 +159,7 @@ class EcCausticsDemoModel extends EcBackdropDemoModel {
     _speed = 0.7;
     _intensity = 1.0;
     _seed = 83;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -187,6 +188,7 @@ class EcCausticsDemoModel extends EcBackdropDemoModel {
     if (_seed != 83) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('caustics', args);
   }
@@ -203,6 +205,7 @@ class EcCausticsDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -252,8 +255,13 @@ class const EcCausticsDemo({
   /// Whether the floating settings panel starts expanded. Defaults to `false`.
   final bool initialExpanded = false,
 
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
-  final EcDemoSurface initialSurface = .dark,
+  /// Initial Day/Night brightness behind the backdrop. Defaults to
+  /// [Brightness.dark].
+  final Brightness initialBrightness = .dark,
+
+  /// Whether the transparent contrast grid pattern is shown initially.
+  /// Defaults to `false`.
+  final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override
   State<EcCausticsDemo> createState() => _EcCausticsDemoState();
@@ -275,6 +283,7 @@ class _EcCausticsDemoState extends State<EcCausticsDemo> {
   Widget build(BuildContext context) => EcBackdropDemoFrame(
     demo: _demo,
     initialExpanded: widget.initialExpanded,
-    initialSurface: widget.initialSurface,
+    initialBrightness: widget.initialBrightness,
+    initialShowPattern: widget.initialShowPattern,
   );
 }

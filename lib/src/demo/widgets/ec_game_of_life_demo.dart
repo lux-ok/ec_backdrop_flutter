@@ -188,6 +188,7 @@ class EcGameOfLifeDemoModel extends EcBackdropDemoModel {
     _borderRadius = 2.5;
     _seed = 61;
     _autoReseed = true;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -222,6 +223,7 @@ class EcGameOfLifeDemoModel extends EcBackdropDemoModel {
     if (!_autoReseed) {
       args['autoReseed'] = 'false';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('gameOfLife', args);
   }
@@ -240,6 +242,7 @@ class EcGameOfLifeDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -299,8 +302,13 @@ class const EcGameOfLifeDemo({
   /// Whether the floating settings panel starts expanded. Defaults to `false`.
   final bool initialExpanded = false,
 
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
-  final EcDemoSurface initialSurface = .dark,
+  /// Initial Day/Night brightness behind the backdrop. Defaults to
+  /// [Brightness.dark].
+  final Brightness initialBrightness = .dark,
+
+  /// Whether the transparent contrast grid pattern is shown initially.
+  /// Defaults to `false`.
+  final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override
   State<EcGameOfLifeDemo> createState() => _EcGameOfLifeDemoState();
@@ -322,6 +330,7 @@ class _EcGameOfLifeDemoState extends State<EcGameOfLifeDemo> {
   Widget build(BuildContext context) => EcBackdropDemoFrame(
     demo: _demo,
     initialExpanded: widget.initialExpanded,
-    initialSurface: widget.initialSurface,
+    initialBrightness: widget.initialBrightness,
+    initialShowPattern: widget.initialShowPattern,
   );
 }

@@ -139,6 +139,7 @@ class EcGridDemoModel extends EcBackdropDemoModel {
     _strokeWidth = 1.0;
     _dotRadius = 1.5;
     _crossSize = 5.0;
+    resetOpacity();
     notifyListeners();
   }
 
@@ -163,6 +164,7 @@ class EcGridDemoModel extends EcBackdropDemoModel {
     if (ecDoubleChanged(_crossSize, 5.0)) {
       args['crossSize'] = ecFmtDouble(_crossSize, 2);
     }
+    appendOpacityCodeArg(args);
     return ecFormatBackdropCode('grid', args);
   }
 
@@ -174,6 +176,7 @@ class EcGridDemoModel extends EcBackdropDemoModel {
     strokeWidth: _strokeWidth,
     dotRadius: _dotRadius,
     crossSize: _crossSize,
+    opacity: opacity,
   );
 
   @override
@@ -218,8 +221,13 @@ class const EcGridDemo({
   /// Whether the floating settings panel starts expanded. Defaults to `false`.
   final bool initialExpanded = false,
 
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
-  final EcDemoSurface initialSurface = .dark,
+  /// Initial Day/Night brightness behind the backdrop. Defaults to
+  /// [Brightness.dark].
+  final Brightness initialBrightness = .dark,
+
+  /// Whether the transparent contrast grid pattern is shown initially.
+  /// Defaults to `false`.
+  final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override
   State<EcGridDemo> createState() => _EcGridDemoState();
@@ -241,6 +249,7 @@ class _EcGridDemoState extends State<EcGridDemo> {
   Widget build(BuildContext context) => EcBackdropDemoFrame(
     demo: _demo,
     initialExpanded: widget.initialExpanded,
-    initialSurface: widget.initialSurface,
+    initialBrightness: widget.initialBrightness,
+    initialShowPattern: widget.initialShowPattern,
   );
 }

@@ -129,6 +129,7 @@ class EcWaveDemoModel extends EcBackdropDemoModel {
     _amplitude = 26.0;
     _heightFactor = 0.45;
     _frequency = 1.5;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -151,6 +152,7 @@ class EcWaveDemoModel extends EcBackdropDemoModel {
     if (ecDoubleChanged(_frequency, 1.5)) {
       args['frequency'] = ecFmtDouble(_frequency, 2);
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('wave', args);
   }
@@ -165,6 +167,7 @@ class EcWaveDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -204,8 +207,13 @@ class const EcWaveDemo({
   /// Whether the floating settings panel starts expanded. Defaults to `false`.
   final bool initialExpanded = false,
 
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
-  final EcDemoSurface initialSurface = .dark,
+  /// Initial Day/Night brightness behind the backdrop. Defaults to
+  /// [Brightness.dark].
+  final Brightness initialBrightness = .dark,
+
+  /// Whether the transparent contrast grid pattern is shown initially.
+  /// Defaults to `false`.
+  final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override
   State<EcWaveDemo> createState() => _EcWaveDemoState();
@@ -227,6 +235,7 @@ class _EcWaveDemoState extends State<EcWaveDemo> {
   Widget build(BuildContext context) => EcBackdropDemoFrame(
     demo: _demo,
     initialExpanded: widget.initialExpanded,
-    initialSurface: widget.initialSurface,
+    initialBrightness: widget.initialBrightness,
+    initialShowPattern: widget.initialShowPattern,
   );
 }

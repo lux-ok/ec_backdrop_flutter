@@ -175,6 +175,7 @@ class EcTopographicDemoModel extends EcBackdropDemoModel {
     _strokeWidth = 1.0;
     _speed = 0.35;
     _seed = 97;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -206,6 +207,7 @@ class EcTopographicDemoModel extends EcBackdropDemoModel {
     if (_seed != 97) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('topographic', args);
   }
@@ -223,6 +225,7 @@ class EcTopographicDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -277,8 +280,13 @@ class const EcTopographicDemo({
   /// Whether the floating settings panel starts expanded. Defaults to `false`.
   final bool initialExpanded = false,
 
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
-  final EcDemoSurface initialSurface = .dark,
+  /// Initial Day/Night brightness behind the backdrop. Defaults to
+  /// [Brightness.dark].
+  final Brightness initialBrightness = .dark,
+
+  /// Whether the transparent contrast grid pattern is shown initially.
+  /// Defaults to `false`.
+  final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override
   State<EcTopographicDemo> createState() => _EcTopographicDemoState();
@@ -300,6 +308,7 @@ class _EcTopographicDemoState extends State<EcTopographicDemo> {
   Widget build(BuildContext context) => EcBackdropDemoFrame(
     demo: _demo,
     initialExpanded: widget.initialExpanded,
-    initialSurface: widget.initialSurface,
+    initialBrightness: widget.initialBrightness,
+    initialShowPattern: widget.initialShowPattern,
   );
 }

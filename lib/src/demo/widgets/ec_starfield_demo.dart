@@ -156,6 +156,7 @@ class EcStarfieldDemoModel extends EcBackdropDemoModel {
     _maxRadius = 2.0;
     _showGlint = true;
     _seed = 42;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -184,6 +185,7 @@ class EcStarfieldDemoModel extends EcBackdropDemoModel {
     if (_seed != 42) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('starfield', args);
   }
@@ -200,6 +202,7 @@ class EcStarfieldDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -249,8 +252,13 @@ class const EcStarfieldDemo({
   /// Whether the floating settings panel starts expanded. Defaults to `false`.
   final bool initialExpanded = false,
 
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
-  final EcDemoSurface initialSurface = .dark,
+  /// Initial Day/Night brightness behind the backdrop. Defaults to
+  /// [Brightness.dark].
+  final Brightness initialBrightness = .dark,
+
+  /// Whether the transparent contrast grid pattern is shown initially.
+  /// Defaults to `false`.
+  final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override
   State<EcStarfieldDemo> createState() => _EcStarfieldDemoState();
@@ -272,6 +280,7 @@ class _EcStarfieldDemoState extends State<EcStarfieldDemo> {
   Widget build(BuildContext context) => EcBackdropDemoFrame(
     demo: _demo,
     initialExpanded: widget.initialExpanded,
-    initialSurface: widget.initialSurface,
+    initialBrightness: widget.initialBrightness,
+    initialShowPattern: widget.initialShowPattern,
   );
 }

@@ -66,32 +66,41 @@ class const EcLissajousBackdrop({
   /// high-frequency knots. Must be `>= 16`. Defaults to `180`.
   final int samples = 180,
 
+  /// Global opacity multiplier applied to all rendered colors. Must be in
+  /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
+  /// disposed for zero idle CPU cost. Defaults to `1.0`.
+  @override final double opacity = 1.0,
+
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
   /// [EcBackdropController.restart] control. Defaults to `null`.
-  final EcBackdropController? controller,
+  @override final EcBackdropController? controller,
 
   /// Whether animation starts automatically when mounted. Ignored if
   /// [controller] already has an explicit playback status. Defaults to `true`.
-  final bool autoStart = true,
+  @override final bool autoStart = true,
 
   /// Duration of the opacity fade-in when transitioning from stopped to
   /// visible. Non-positive values (including [Duration.zero]) disable fade-in.
   /// Defaults to `Duration(milliseconds: 300)`.
-  final Duration fadeInDuration = const Duration(milliseconds: 300),
+  @override final Duration fadeInDuration = const Duration(milliseconds: 300),
 
   /// Duration of the opacity fade-out when transitioning from visible to
   /// stopped. Non-positive values (including [Duration.zero]) disable fade-out.
   /// Defaults to `Duration(milliseconds: 300)`.
-  final Duration fadeOutDuration = const Duration(milliseconds: 300),
-}) extends StatefulWidget implements EcBackdrop {
+  @override final Duration fadeOutDuration = const Duration(milliseconds: 300),
+}) extends StatefulWidget implements EcAnimatedBackdrop {
   this
     : assert(ribbonCount > 0, 'ribbonCount must be positive.'),
       assert(freqX > 0.0, 'freqX must be positive.'),
       assert(freqY > 0.0, 'freqY must be positive.'),
       assert(strokeWidth > 0.0, 'strokeWidth must be positive.'),
       assert(speed >= 0.0, 'speed must be non-negative.'),
-      assert(samples >= 16, 'samples must be at least 16.');
+      assert(samples >= 16, 'samples must be at least 16.'),
+      assert(
+        opacity >= 0.0 && opacity <= 1.0,
+        'opacity must be between 0.0 and 1.0.',
+      );
 
   @override
   State<EcLissajousBackdrop> createState() => _EcLissajousBackdropState();
@@ -109,6 +118,9 @@ class _EcLissajousBackdropState extends State<EcLissajousBackdrop>
 
   @override
   bool get backdropHasActiveRate => widget.speed > 0.0;
+
+  @override
+  double get backdropOpacity => widget.opacity;
 
   @override
   Duration get backdropFadeInDuration => widget.fadeInDuration;
@@ -138,7 +150,9 @@ class _EcLissajousBackdropState extends State<EcLissajousBackdrop>
     updateBackdropPlayback(
       oldController: oldWidget.controller,
       oldAutoStart: oldWidget.autoStart,
-      rateChanged: oldWidget.speed != widget.speed,
+      rateChanged:
+          oldWidget.speed != widget.speed ||
+          (oldWidget.opacity > 0.0) != (widget.opacity > 0.0),
     );
   }
 
@@ -156,7 +170,7 @@ class _EcLissajousBackdropState extends State<EcLissajousBackdrop>
         child: CustomPaint(
           painter: _EcLissajousPainter(
             time: _time,
-            colors: widget.colors,
+            colors: ecScaleColorsOpacity(widget.colors, widget.opacity),
             ribbonCount: widget.ribbonCount,
             freqX: widget.freqX,
             freqY: widget.freqY,

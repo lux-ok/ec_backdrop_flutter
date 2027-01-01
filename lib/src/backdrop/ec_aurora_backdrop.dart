@@ -42,7 +42,7 @@ class const EcAuroraBackdrop({
 
   /// Global opacity multiplier applied to every orb color. Must be in
   /// `[0.0, 1.0]`. Defaults to `0.35`.
-  final double opacity = 0.35,
+  @override final double opacity = 0.35,
 
   /// Orbital drift speed multiplier. Must be `>= 0.0`. Set to `0.0` for a
   /// static ambient glow with no active [Ticker]. Defaults to `0.6`.
@@ -56,22 +56,22 @@ class const EcAuroraBackdrop({
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
   /// [EcBackdropController.restart] control. Defaults to `null`.
-  final EcBackdropController? controller,
+  @override final EcBackdropController? controller,
 
   /// Whether animation starts automatically when mounted. Ignored if
   /// [controller] already has an explicit playback status. Defaults to `true`.
-  final bool autoStart = true,
+  @override final bool autoStart = true,
 
   /// Duration of the opacity fade-in when transitioning from stopped to
   /// visible. Non-positive values (including [Duration.zero]) disable fade-in.
   /// Defaults to `Duration(milliseconds: 300)`.
-  final Duration fadeInDuration = const Duration(milliseconds: 300),
+  @override final Duration fadeInDuration = const Duration(milliseconds: 300),
 
   /// Duration of the opacity fade-out when transitioning from visible to
   /// stopped. Non-positive values (including [Duration.zero]) disable fade-out.
   /// Defaults to `Duration(milliseconds: 300)`.
-  final Duration fadeOutDuration = const Duration(milliseconds: 300),
-}) extends StatefulWidget implements EcBackdrop {
+  @override final Duration fadeOutDuration = const Duration(milliseconds: 300),
+}) extends StatefulWidget implements EcAnimatedBackdrop {
   this
     : assert(
         opacity >= 0.0 && opacity <= 1.0,
@@ -96,6 +96,9 @@ class _EcAuroraBackdropState extends State<EcAuroraBackdrop>
 
   @override
   bool get backdropHasActiveRate => widget.speed > 0.0;
+
+  @override
+  double get backdropOpacity => widget.opacity;
 
   @override
   Duration get backdropFadeInDuration => widget.fadeInDuration;
@@ -125,7 +128,9 @@ class _EcAuroraBackdropState extends State<EcAuroraBackdrop>
     updateBackdropPlayback(
       oldController: oldWidget.controller,
       oldAutoStart: oldWidget.autoStart,
-      rateChanged: oldWidget.speed != widget.speed,
+      rateChanged:
+          oldWidget.speed != widget.speed ||
+          (oldWidget.opacity > 0.0) != (widget.opacity > 0.0),
     );
   }
 

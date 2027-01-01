@@ -163,6 +163,7 @@ class EcFirefliesDemoModel extends EcBackdropDemoModel {
     _speed = 1.0;
     _pulseSpeed = 1.6;
     _seed = 29;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -191,6 +192,7 @@ class EcFirefliesDemoModel extends EcBackdropDemoModel {
     if (_seed != 29) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('fireflies', args);
   }
@@ -207,6 +209,7 @@ class EcFirefliesDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -256,8 +259,13 @@ class const EcFirefliesDemo({
   /// Whether the floating settings panel starts expanded. Defaults to `false`.
   final bool initialExpanded = false,
 
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
-  final EcDemoSurface initialSurface = .dark,
+  /// Initial Day/Night brightness behind the backdrop. Defaults to
+  /// [Brightness.dark].
+  final Brightness initialBrightness = .dark,
+
+  /// Whether the transparent contrast grid pattern is shown initially.
+  /// Defaults to `false`.
+  final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override
   State<EcFirefliesDemo> createState() => _EcFirefliesDemoState();
@@ -279,6 +287,7 @@ class _EcFirefliesDemoState extends State<EcFirefliesDemo> {
   Widget build(BuildContext context) => EcBackdropDemoFrame(
     demo: _demo,
     initialExpanded: widget.initialExpanded,
-    initialSurface: widget.initialSurface,
+    initialBrightness: widget.initialBrightness,
+    initialShowPattern: widget.initialShowPattern,
   );
 }

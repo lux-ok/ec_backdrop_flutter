@@ -164,6 +164,7 @@ class EcFlowFieldDemoModel extends EcBackdropDemoModel {
     _speed = 1.0;
     _noiseScale = 0.0035;
     _seed = 19;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -192,6 +193,7 @@ class EcFlowFieldDemoModel extends EcBackdropDemoModel {
     if (_seed != 19) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('flowField', args);
   }
@@ -208,6 +210,7 @@ class EcFlowFieldDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -257,8 +260,13 @@ class const EcFlowFieldDemo({
   /// Whether the floating settings panel starts expanded. Defaults to `false`.
   final bool initialExpanded = false,
 
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
-  final EcDemoSurface initialSurface = .dark,
+  /// Initial Day/Night brightness behind the backdrop. Defaults to
+  /// [Brightness.dark].
+  final Brightness initialBrightness = .dark,
+
+  /// Whether the transparent contrast grid pattern is shown initially.
+  /// Defaults to `false`.
+  final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override
   State<EcFlowFieldDemo> createState() => _EcFlowFieldDemoState();
@@ -280,6 +288,7 @@ class _EcFlowFieldDemoState extends State<EcFlowFieldDemo> {
   Widget build(BuildContext context) => EcBackdropDemoFrame(
     demo: _demo,
     initialExpanded: widget.initialExpanded,
-    initialSurface: widget.initialSurface,
+    initialBrightness: widget.initialBrightness,
+    initialShowPattern: widget.initialShowPattern,
   );
 }

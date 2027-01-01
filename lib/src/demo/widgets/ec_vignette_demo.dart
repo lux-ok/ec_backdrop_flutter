@@ -113,7 +113,7 @@ class EcVignetteDemoModel extends EcBackdropDemoModel {
   String get factoryName => 'vignette';
 
   @override
-  EcDemoSurface get recommendedSurface => .light;
+  Brightness get recommendedBrightness => .light;
 
   @override
   void reset() {
@@ -122,6 +122,7 @@ class EcVignetteDemoModel extends EcBackdropDemoModel {
     _radius = 1.0;
     _innerStop = 0.35;
     _outerStop = 1.0;
+    resetOpacity();
     notifyListeners();
   }
 
@@ -143,6 +144,7 @@ class EcVignetteDemoModel extends EcBackdropDemoModel {
     if (ecDoubleChanged(_outerStop, 1.0)) {
       args['outerStop'] = ecFmtDouble(_outerStop, 2);
     }
+    appendOpacityCodeArg(args);
     return ecFormatBackdropCode('vignette', args);
   }
 
@@ -153,6 +155,7 @@ class EcVignetteDemoModel extends EcBackdropDemoModel {
     radius: _radius,
     innerStop: _innerStop,
     outerStop: _outerStop,
+    opacity: opacity,
   );
 
   @override
@@ -198,8 +201,13 @@ class const EcVignetteDemo({
   /// Whether the floating settings panel starts expanded. Defaults to `false`.
   final bool initialExpanded = false,
 
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.light].
-  final EcDemoSurface initialSurface = .light,
+  /// Initial Day/Night brightness behind the backdrop. Defaults to
+  /// [Brightness.light].
+  final Brightness initialBrightness = .light,
+
+  /// Whether the transparent contrast grid pattern is shown initially.
+  /// Defaults to `false`.
+  final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override
   State<EcVignetteDemo> createState() => _EcVignetteDemoState();
@@ -221,6 +229,7 @@ class _EcVignetteDemoState extends State<EcVignetteDemo> {
   Widget build(BuildContext context) => EcBackdropDemoFrame(
     demo: _demo,
     initialExpanded: widget.initialExpanded,
-    initialSurface: widget.initialSurface,
+    initialBrightness: widget.initialBrightness,
+    initialShowPattern: widget.initialShowPattern,
   );
 }

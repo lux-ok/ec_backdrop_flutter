@@ -147,6 +147,7 @@ class EcWarpDemoModel extends EcBackdropDemoModel {
     _streakLength = 1.0;
     _strokeWidth = 1.5;
     _seed = 131;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -172,6 +173,7 @@ class EcWarpDemoModel extends EcBackdropDemoModel {
     if (_seed != 131) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('warp', args);
   }
@@ -187,6 +189,7 @@ class EcWarpDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -231,8 +234,13 @@ class const EcWarpDemo({
   /// Whether the floating settings panel starts expanded. Defaults to `false`.
   final bool initialExpanded = false,
 
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
-  final EcDemoSurface initialSurface = .dark,
+  /// Initial Day/Night brightness behind the backdrop. Defaults to
+  /// [Brightness.dark].
+  final Brightness initialBrightness = .dark,
+
+  /// Whether the transparent contrast grid pattern is shown initially.
+  /// Defaults to `false`.
+  final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override
   State<EcWarpDemo> createState() => _EcWarpDemoState();
@@ -254,6 +262,7 @@ class _EcWarpDemoState extends State<EcWarpDemo> {
   Widget build(BuildContext context) => EcBackdropDemoFrame(
     demo: _demo,
     initialExpanded: widget.initialExpanded,
-    initialSurface: widget.initialSurface,
+    initialBrightness: widget.initialBrightness,
+    initialShowPattern: widget.initialShowPattern,
   );
 }

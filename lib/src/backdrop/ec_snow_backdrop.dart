@@ -59,29 +59,38 @@ class const EcSnowBackdrop({
   /// Defaults to `13`.
   final int seed = 13,
 
+  /// Global opacity multiplier applied to all rendered colors. Must be in
+  /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
+  /// disposed for zero idle CPU cost. Defaults to `1.0`.
+  @override final double opacity = 1.0,
+
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
   /// [EcBackdropController.restart] control. Defaults to `null`.
-  final EcBackdropController? controller,
+  @override final EcBackdropController? controller,
 
   /// Whether animation starts automatically when mounted. Ignored if
   /// [controller] already has an explicit playback status. Defaults to `true`.
-  final bool autoStart = true,
+  @override final bool autoStart = true,
 
   /// Duration of the opacity fade-in when transitioning from stopped to
   /// visible. Non-positive values (including [Duration.zero]) disable fade-in.
   /// Defaults to `Duration(milliseconds: 300)`.
-  final Duration fadeInDuration = const Duration(milliseconds: 300),
+  @override final Duration fadeInDuration = const Duration(milliseconds: 300),
 
   /// Duration of the opacity fade-out when transitioning from visible to
   /// stopped. Non-positive values (including [Duration.zero]) disable fade-out.
   /// Defaults to `Duration(milliseconds: 300)`.
-  final Duration fadeOutDuration = const Duration(milliseconds: 300),
-}) extends StatefulWidget implements EcBackdrop {
+  @override final Duration fadeOutDuration = const Duration(milliseconds: 300),
+}) extends StatefulWidget implements EcAnimatedBackdrop {
   this
     : assert(flakeCount > 0, 'flakeCount must be positive.'),
       assert(speed >= 0.0, 'speed must be non-negative.'),
-      assert(maxRadius > 0.0, 'maxRadius must be positive.');
+      assert(maxRadius > 0.0, 'maxRadius must be positive.'),
+      assert(
+        opacity >= 0.0 && opacity <= 1.0,
+        'opacity must be between 0.0 and 1.0.',
+      );
 
   @override
   State<EcSnowBackdrop> createState() => _EcSnowBackdropState();
@@ -161,6 +170,9 @@ class _EcSnowBackdropState extends State<EcSnowBackdrop>
   bool get backdropHasActiveRate => widget.speed > 0.0;
 
   @override
+  double get backdropOpacity => widget.opacity;
+
+  @override
   Duration get backdropFadeInDuration => widget.fadeInDuration;
 
   @override
@@ -193,7 +205,9 @@ class _EcSnowBackdropState extends State<EcSnowBackdrop>
     updateBackdropPlayback(
       oldController: oldWidget.controller,
       oldAutoStart: oldWidget.autoStart,
-      rateChanged: oldWidget.speed != widget.speed,
+      rateChanged:
+          oldWidget.speed != widget.speed ||
+          (oldWidget.opacity > 0.0) != (widget.opacity > 0.0),
     );
   }
 
@@ -212,7 +226,7 @@ class _EcSnowBackdropState extends State<EcSnowBackdrop>
           painter: _EcSnowPainter(
             time: _time,
             data: _data,
-            color: widget.color,
+            color: ecScaleColorOpacity(widget.color, widget.opacity),
             wind: widget.wind,
             maxRadius: widget.maxRadius,
           ),

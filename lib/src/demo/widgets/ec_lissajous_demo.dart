@@ -163,6 +163,7 @@ class EcLissajousDemoModel extends EcBackdropDemoModel {
     _strokeWidth = 1.6;
     _speed = 0.45;
     _samples = 180;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -191,6 +192,7 @@ class EcLissajousDemoModel extends EcBackdropDemoModel {
     if (_samples != 180) {
       args['samples'] = '$_samples';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('lissajous', args);
   }
@@ -207,6 +209,7 @@ class EcLissajousDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -256,8 +259,13 @@ class const EcLissajousDemo({
   /// Whether the floating settings panel starts expanded. Defaults to `false`.
   final bool initialExpanded = false,
 
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
-  final EcDemoSurface initialSurface = .dark,
+  /// Initial Day/Night brightness behind the backdrop. Defaults to
+  /// [Brightness.dark].
+  final Brightness initialBrightness = .dark,
+
+  /// Whether the transparent contrast grid pattern is shown initially.
+  /// Defaults to `false`.
+  final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override
   State<EcLissajousDemo> createState() => _EcLissajousDemoState();
@@ -279,6 +287,7 @@ class _EcLissajousDemoState extends State<EcLissajousDemo> {
   Widget build(BuildContext context) => EcBackdropDemoFrame(
     demo: _demo,
     initialExpanded: widget.initialExpanded,
-    initialSurface: widget.initialSurface,
+    initialBrightness: widget.initialBrightness,
+    initialShowPattern: widget.initialShowPattern,
   );
 }

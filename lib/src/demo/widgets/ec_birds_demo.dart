@@ -244,6 +244,7 @@ class EcBirdsDemoModel extends EcBackdropDemoModel {
     _alignmentWeight = 1.0;
     _cohesionWeight = 0.85;
     _seed = 7;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -287,6 +288,7 @@ class EcBirdsDemoModel extends EcBackdropDemoModel {
     if (_seed != 7) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('birds', args);
   }
@@ -308,6 +310,7 @@ class EcBirdsDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -382,8 +385,13 @@ class const EcBirdsDemo({
   /// Whether the floating settings panel starts expanded. Defaults to `false`.
   final bool initialExpanded = false,
 
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
-  final EcDemoSurface initialSurface = .dark,
+  /// Initial Day/Night brightness behind the backdrop. Defaults to
+  /// [Brightness.dark].
+  final Brightness initialBrightness = .dark,
+
+  /// Whether the transparent contrast grid pattern is shown initially.
+  /// Defaults to `false`.
+  final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override
   State<EcBirdsDemo> createState() => _EcBirdsDemoState();
@@ -405,6 +413,7 @@ class _EcBirdsDemoState extends State<EcBirdsDemo> {
   Widget build(BuildContext context) => EcBackdropDemoFrame(
     demo: _demo,
     initialExpanded: widget.initialExpanded,
-    initialSurface: widget.initialSurface,
+    initialBrightness: widget.initialBrightness,
+    initialShowPattern: widget.initialShowPattern,
   );
 }

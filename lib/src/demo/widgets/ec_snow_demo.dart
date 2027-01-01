@@ -143,6 +143,7 @@ class EcSnowDemoModel extends EcBackdropDemoModel {
     _wind = 0.25;
     _maxRadius = 3.2;
     _seed = 13;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -168,6 +169,7 @@ class EcSnowDemoModel extends EcBackdropDemoModel {
     if (_seed != 13) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('snow', args);
   }
@@ -183,6 +185,7 @@ class EcSnowDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -227,8 +230,13 @@ class const EcSnowDemo({
   /// Whether the floating settings panel starts expanded. Defaults to `false`.
   final bool initialExpanded = false,
 
-  /// Initial preview surface behind the backdrop. Defaults to [EcDemoSurface.dark].
-  final EcDemoSurface initialSurface = .dark,
+  /// Initial Day/Night brightness behind the backdrop. Defaults to
+  /// [Brightness.dark].
+  final Brightness initialBrightness = .dark,
+
+  /// Whether the transparent contrast grid pattern is shown initially.
+  /// Defaults to `false`.
+  final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override
   State<EcSnowDemo> createState() => _EcSnowDemoState();
@@ -250,6 +258,7 @@ class _EcSnowDemoState extends State<EcSnowDemo> {
   Widget build(BuildContext context) => EcBackdropDemoFrame(
     demo: _demo,
     initialExpanded: widget.initialExpanded,
-    initialSurface: widget.initialSurface,
+    initialBrightness: widget.initialBrightness,
+    initialShowPattern: widget.initialShowPattern,
   );
 }
