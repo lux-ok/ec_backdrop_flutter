@@ -1,3 +1,13 @@
+## 0.11.0
+
+* **Breaking changes**:
+  * Renamed package from `flutter_ec_backdrop` to `ec_backdrop_flutter` (`package:ec_backdrop_flutter/ec_backdrop_flutter.dart`).
+  * Removed the `package:ec_backdrop_flutter/demo.dart` barrel export and `material_ui` dependency from the root package. All 28 interactive demo widgets, `EcBackdropDemoFrame`, and playback demo controls have moved into the standalone `demo/` gallery app so the published package depends strictly on Flutter's `widgets` layer and `ec_sim_dart`.
+* **Pure-Dart simulation core (`ec_sim_dart`)**:
+  * Extracted all 28 procedural simulation engines, math utilities (noise, Marching Squares, spatial hash grid, easing, viewport/segment buffers), `EcSimArgb`, `EcSimMotionState`, and canonical `EcSim*Defaults` into the standalone pure-Dart `ec_sim_dart` (`^0.1.0`) package.
+* **Dart 3.14 modernization**:
+  * Migrated widget, painter, and helper classes to Dart primary constructors (`sdk: ^3.14.0`, `flutter: ">=3.50.0"`).
+
 ## 0.10.0
 
 * **Breaking changes**:
