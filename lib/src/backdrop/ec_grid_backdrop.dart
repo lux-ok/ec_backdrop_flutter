@@ -5,20 +5,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
+import '../core/ec_backdrop_enums.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
-/// Pattern style rendered by [EcGridBackdrop].
-enum EcGridPattern {
-  /// Evenly spaced circular dot matrix drawn with `canvas.drawRawPoints`.
-  dots,
-
-  /// Intersecting horizontal and vertical hairline grid lines.
-  lines,
-
-  /// Evenly spaced crosshair plus-marks centered across the viewport.
-  crosses,
-}
+export '../core/ec_backdrop_enums.dart' show EcGridPattern;
 
 /// Geometric dot-matrix, hairline grid, or crosshair backdrop painted directly
 /// onto a [Canvas].

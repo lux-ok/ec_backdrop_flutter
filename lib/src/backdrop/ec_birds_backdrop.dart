@@ -5,32 +5,11 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 
+import '../core/ec_backdrop_enums.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
-/// Built-in bird shapes rendered by [EcBirdsBackdrop].
-enum EcBirdShape {
-  /// Graceful curved gull/bird silhouette with animated flapping wings.
-  silhouette,
-
-  /// Sleek swept-wing swift with a forked swallow tail.
-  swift,
-
-  /// Crisp angular origami paper-bird polygon.
-  origami,
-
-  /// Minimalist chevron / paper-dart shape with subtle wing flex.
-  dart,
-}
-
-/// Edge behavior for birds in [EcBirdsBackdrop].
-enum EcBirdsBoundary {
-  /// Birds steer smoothly inward as they approach canvas edges.
-  softTurn,
-
-  /// Birds wrap seamlessly from one edge to the opposite edge.
-  wrap,
-}
+export '../core/ec_backdrop_enums.dart' show EcBirdShape, EcBirdsBoundary;
 
 /// Custom bird drawing callback for [EcBirdsBackdrop].
 ///

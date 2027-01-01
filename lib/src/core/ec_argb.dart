@@ -1,0 +1,88 @@
+// ec_argb.dart
+
+/// Pure-Dart 32-bit ARGB color representation and opacity utilities.
+///
+/// Compiled as a zero-overhead `int` representation so core simulations and
+/// defaults stay independent of Flutter's `dart:ui` `Color` and Web/Jaspr CSS
+/// color types.
+library;
+
+/// Zero-overhead wrapper around a packed 32-bit `0xAARRGGBB` color integer.
+extension type const EcArgb(int value) {
+  /// Packs 8-bit [a], [r], [g], and [b] channels into an [EcArgb] value.
+  ///
+  /// Each channel is masked to the low 8 bits (`0xFF`).
+  const new fromARGB(int a, int r, int g, int b)
+    : this(
+        ((a & 0xFF) << 24) |
+            ((r & 0xFF) << 16) |
+            ((g & 0xFF) << 8) |
+            (b & 0xFF),
+      );
+
+  /// The 8-bit alpha channel in `[0, 255]`.
+  int get alpha => (value >> 24) & 0xFF;
+
+  /// The 8-bit red channel in `[0, 255]`.
+  int get red => (value >> 16) & 0xFF;
+
+  /// The 8-bit green channel in `[0, 255]`.
+  int get green => (value >> 8) & 0xFF;
+
+  /// The 8-bit blue channel in `[0, 255]`.
+  int get blue => value & 0xFF;
+
+  /// The alpha channel normalized to `[0.0, 1.0]`.
+  double get alphaNormalized => alpha / 255.0;
+
+  /// Returns a copy with its alpha channel replaced by [a] clamped to
+  /// `[0, 255]`.
+  EcArgb withAlpha(int a) {
+    final clamped = a.clamp(0, 255);
+    return EcArgb(((clamped & 0xFF) << 24) | (value & 0x00FFFFFF));
+  }
+
+  /// Returns a copy with its alpha channel set to [factor] in `[0.0, 1.0]`.
+  EcArgb withAlphaFactor(double factor) =>
+      withAlpha((factor.clamp(0.0, 1.0) * 255.0).round());
+
+  /// Returns a copy with its alpha channel multiplied by [opacity] in
+  /// `[0.0, 1.0]`.
+  ///
+  /// Returns `this` unchanged when [opacity] is `>= 1.0`, and preserves RGB
+  /// channels with zero alpha when [opacity] is `<= 0.0`.
+  EcArgb scaleOpacity(double opacity) {
+    if (opacity >= 1.0) return this;
+    if (opacity <= 0.0) return EcArgb(value & 0x00FFFFFF);
+    final scaledAlpha = (alpha * opacity).round().clamp(0, 255);
+    return EcArgb((scaledAlpha << 24) | (value & 0x00FFFFFF));
+  }
+
+  /// Formats this color as a CSS `rgba(r, g, b, a)` string.
+  String toCssRgba() {
+    final a = alpha;
+    final aStr = a == 0
+        ? '0'
+        : a == 255
+        ? '1'
+        : (a / 255.0).toStringAsFixed(4);
+    return 'rgba($red, $green, $blue, $aStr)';
+  }
+}
+
+/// Scales [color]'s alpha channel by [opacity], clamping to `[0.0, 1.0]`.
+EcArgb ecScaleArgbOpacity(EcArgb color, double opacity) =>
+    color.scaleOpacity(opacity);
+
+/// Scales the alpha channel of every color in [colors] by [opacity].
+///
+/// Returns [colors] unchanged when [opacity] is `>= 1.0` or [colors] is empty
+/// to avoid unnecessary allocations.
+List<EcArgb> ecScaleArgbsOpacity(List<EcArgb> colors, double opacity) {
+  if (opacity >= 1.0 || colors.isEmpty) return colors;
+  return List<EcArgb>.generate(
+    colors.length,
+    (i) => ecScaleArgbOpacity(colors[i], opacity),
+    growable: false,
+  );
+}

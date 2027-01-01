@@ -5,20 +5,11 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 
+import '../core/ec_backdrop_enums.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
-/// Built-in petal / leaf shapes rendered by [EcPetalsBackdrop].
-enum EcPetalShape {
-  /// Soft notched sakura cherry-blossom petal.
-  sakura,
-
-  /// Tapered organic autumn leaf.
-  leaf,
-
-  /// Crisp geometric diamond confetti petal.
-  diamond,
-}
+export '../core/ec_backdrop_enums.dart' show EcPetalShape;
 
 /// 3D tumbling falling petals / leaves backdrop with wind gusts.
 ///

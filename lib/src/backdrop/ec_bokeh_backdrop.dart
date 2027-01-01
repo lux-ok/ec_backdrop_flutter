@@ -5,17 +5,11 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 
+import '../core/ec_backdrop_enums.dart';
 import 'ec_backdrop.dart';
 import 'ec_backdrop_controller.dart';
 
-/// Lens aperture shape rendered by [EcBokehBackdrop].
-enum EcBokehShape {
-  /// Soft circular lens bokeh disc with delicate rim highlight.
-  circle,
-
-  /// Six-blade hexagonal camera-aperture bokeh polygon.
-  hexagon,
-}
+export '../core/ec_backdrop_enums.dart' show EcBokehShape;
 
 /// Shallow depth-of-field lens bokeh backdrop with gently drifting soft-rim
 /// light discs or hexagons.
