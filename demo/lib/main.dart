@@ -1,12 +1,12 @@
-import 'package:flutter_ec_backdrop/demo.dart';
-import 'package:flutter_ec_backdrop/flutter_ec_backdrop.dart';
+import 'package:ec_backdrop_flutter/demo.dart';
+import 'package:ec_backdrop_flutter/ec_backdrop_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
   runApp(const EcBackdropExampleApp());
 }
 
-/// Interactive gallery showcasing all 28 backdrops in `flutter_ec_backdrop`.
+/// Interactive gallery showcasing all 28 backdrops in `ec_backdrop_flutter`.
 class const EcBackdropExampleApp({super.key}) extends StatefulWidget {
   @override
   State<EcBackdropExampleApp> createState() => _EcBackdropExampleAppState();
@@ -42,7 +42,7 @@ class _EcBackdropExampleAppState extends State<EcBackdropExampleApp> {
   Widget build(BuildContext context) => ValueListenableBuilder<Brightness>(
     valueListenable: _brightness,
     builder: (context, brightness, _) => MaterialApp(
-      title: 'flutter_ec_backdrop Demo',
+      title: 'ec_backdrop_flutter Demo',
       debugShowCheckedModeBanner: false,
       theme: _lightTheme,
       darkTheme: _darkTheme,
@@ -157,7 +157,7 @@ class _BackdropGalleryPageState extends State<_BackdropGalleryPage> {
                       const Padding(
                         padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
                         child: Text(
-                          'flutter_ec_backdrop',
+                          'ec_backdrop_flutter',
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,

@@ -1,4 +1,4 @@
-// flutter_ec_backdrop.dart
+// ec_backdrop_flutter.dart
 
 /// High-performance, zero-`setState` procedural backdrop widgets for Flutter.
 ///

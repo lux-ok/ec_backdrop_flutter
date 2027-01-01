@@ -1,24 +1,24 @@
-# flutter_ec_backdrop
+# ec_backdrop_flutter
 
-[![pub package](https://img.shields.io/pub/v/flutter_ec_backdrop.svg)](https://pub.dev/packages/flutter_ec_backdrop)
-[![CI](https://github.com/lux-ok/flutter_ec_backdrop/actions/workflows/ci.yml/badge.svg)](https://github.com/lux-ok/flutter_ec_backdrop/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/lux-ok/flutter_ec_backdrop/blob/main/LICENSE)
+[![pub package](https://img.shields.io/pub/v/ec_backdrop_flutter.svg)](https://pub.dev/packages/ec_backdrop_flutter)
+[![CI](https://github.com/lux-ok/ec_backdrop_flutter/actions/workflows/ci.yml/badge.svg)](https://github.com/lux-ok/ec_backdrop_flutter/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/lux-ok/ec_backdrop_flutter/blob/main/LICENSE)
 
 High-performance, zero-allocation procedural animated and static backdrops for Flutter — 28 ready-to-use visual effects built with pure `CustomPainter`, `RepaintBoundary` isolation, and unified playback control.
 
-### Live Interactive Demo → [lux-ok.github.io/flutter_ec_backdrop](https://lux-ok.github.io/flutter_ec_backdrop/)
+### Live Interactive Demo → [lux-ok.github.io/ec_backdrop_flutter](https://lux-ok.github.io/ec_backdrop_flutter/)
 
 | Aurora | Birds |
 | :---: | :---: |
-| ![Aurora](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/aurora.webp) | ![Birds](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/birds.webp) |
+| ![Aurora](https://raw.githubusercontent.com/lux-ok/ec_backdrop_flutter/main/doc/screenshots/aurora.webp) | ![Birds](https://raw.githubusercontent.com/lux-ok/ec_backdrop_flutter/main/doc/screenshots/birds.webp) |
 
 | Metaballs | Interactive Demo Frame |
 | :---: | :---: |
-| ![Metaballs](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/metaballs.webp) | ![Interactive Demo Frame](https://raw.githubusercontent.com/lux-ok/flutter_ec_backdrop/main/doc/screenshots/demo_panel.webp) |
+| ![Metaballs](https://raw.githubusercontent.com/lux-ok/ec_backdrop_flutter/main/doc/screenshots/metaballs.webp) | ![Interactive Demo Frame](https://raw.githubusercontent.com/lux-ok/ec_backdrop_flutter/main/doc/screenshots/demo_panel.webp) |
 
 ---
 
-## Why `flutter_ec_backdrop`?
+## Why `ec_backdrop_flutter`?
 
 - **Low overhead & 120Hz-ready**: Hot-path `paint()` avoids per-frame allocations (`Paint`, `Path`, `List`, `Random` are pre-allocated or pooled in typed arrays).
 - **Automatic `RepaintBoundary` isolation**: Backdrop repaints never trigger rebuilds or repaints of your foreground UI.
@@ -26,8 +26,8 @@ High-performance, zero-allocation procedural animated and static backdrops for F
 - **Unified playback & opacity contract**: Every backdrop implements `EcBackdrop` with zero-`saveLayer` `opacity` (`0.0` skips painting and disposes tickers), and all 25 animated backdrops implement `EcAnimatedBackdrop` with optional `EcBackdropController` (`start`, `pause`, `stop`, `restart`), `autoStart`, and fade durations.
 - **Single-`RenderBox` host widgets**: Built-in `EcBackdropBox` (aligned with `SizedBox`) and `EcBackdropContainer` (aligned with `Container`) layer `color`/`decoration`, `background`, `backdrop`, and `child` with configurable `EcBackdropSizeBehavior` without extra `Stack` boilerplate while preserving `RepaintBoundary` isolation.
 - **Pointer hit-test passthrough**: All 28 decorative backdrops ignore pointer events by default so taps and gestures pass cleanly through to underlying widgets (`EcBackdropBox.background`, `EcBackdropContainer.background`, or `Stack` siblings), while host containers still allow future interactive backdrops to handle pointer events before falling through to `background`.
-- **Zero third-party dependencies**: The core library (`package:flutter_ec_backdrop/flutter_ec_backdrop.dart`) depends strictly on Flutter's `widgets` layer — not even Material. Official `material_ui` is only pulled in if you explicitly import `demo.dart`.
-- **Interactive demo widgets included**: Opt into `package:flutter_ec_backdrop/demo.dart` to embed live parameter-tuning previews and code generators in your own app or test screens.
+- **Zero third-party dependencies**: The core library (`package:ec_backdrop_flutter/ec_backdrop_flutter.dart`) depends strictly on Flutter's `widgets` layer — not even Material. Official `material_ui` is only pulled in if you explicitly import `demo.dart`.
+- **Interactive demo widgets included**: Opt into `package:ec_backdrop_flutter/demo.dart` to embed live parameter-tuning previews and code generators in your own app or test screens.
 
 ---
 
@@ -78,30 +78,30 @@ High-performance, zero-allocation procedural animated and static backdrops for F
 ### From pub.dev (Recommended)
 
 ```bash
-flutter pub add flutter_ec_backdrop
+flutter pub add ec_backdrop_flutter
 ```
 
 Or add it to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  flutter_ec_backdrop: ^0.10.0
+  ec_backdrop_flutter: ^0.10.0
 ```
 
 ### From Git (Fallback)
 
 ```yaml
 dependencies:
-  flutter_ec_backdrop:
+  ec_backdrop_flutter:
     git:
-      url: https://github.com/lux-ok/flutter_ec_backdrop.git
+      url: https://github.com/lux-ok/ec_backdrop_flutter.git
       ref: v0.10.0
 ```
 
 Then import the core library:
 
 ```dart
-import 'package:flutter_ec_backdrop/flutter_ec_backdrop.dart';
+import 'package:ec_backdrop_flutter/ec_backdrop_flutter.dart';
 ```
 
 ---
@@ -261,7 +261,7 @@ For a minimal pure-Dart `pub.dev` snippet (`EcBackdrop.birds` + optional `EcBack
 If you want to preview or fine-tune backdrop parameters directly inside your own app or sandbox screens, you can opt into the separate demo barrel:
 
 ```dart
-import 'package:flutter_ec_backdrop/demo.dart';
+import 'package:ec_backdrop_flutter/demo.dart';
 
 // Embed any of the 28 standalone interactive demos:
 const EcAuroraDemo()
@@ -277,7 +277,7 @@ const EcAuroraDemo()
 // EcBackdropStatusIndicator(controller: controller)
 ```
 
-> **Note**: Importing `package:flutter_ec_backdrop/demo.dart` brings in `package:material_ui/material_ui.dart` for the interactive controls and settings panel. If you only import `package:flutter_ec_backdrop/flutter_ec_backdrop.dart`, your app stays completely free of Material UI.
+> **Note**: Importing `package:ec_backdrop_flutter/demo.dart` brings in `package:material_ui/material_ui.dart` for the interactive controls and settings panel. If you only import `package:ec_backdrop_flutter/ec_backdrop_flutter.dart`, your app stays completely free of Material UI.
 
 ---
 

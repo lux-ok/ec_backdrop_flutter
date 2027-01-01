@@ -1,6 +1,6 @@
 // ec_sim_batch2_test.dart
 
-import 'package:flutter_ec_backdrop/src/core/ec_sim.dart';
+import 'package:ec_backdrop_flutter/src/core/ec_sim.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

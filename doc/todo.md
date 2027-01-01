@@ -1,10 +1,10 @@
 # EcBackdrop TODO
 
-## Pre-1.0 Milestone: `ec_sim` Extraction & `jaspr_ec_backdrop` Parity
+## Pre-1.0 Milestone: `ec_sim` Extraction & `ec_backdrop_jaspr` Parity
 
-Goal: Complete the full pure-Dart `ec_sim` extraction in a pre-1.0 release (`flutter_ec_backdrop` `0.11.0`), then build `jaspr_ec_backdrop` `v0.0.1` against it to test both packages side-by-side and resolve any API friction before locking `1.0.0`.
+Goal: Complete the full pure-Dart `ec_sim` extraction in a pre-1.0 release (`ec_backdrop_flutter` `0.11.0`), then build `ec_backdrop_jaspr` `v0.0.1` against it to test both packages side-by-side and resolve any API friction before locking `1.0.0`.
 
-### Phase 1: Full `ec_sim` Extraction (`ec_sim` `0.1.0` + `flutter_ec_backdrop` `0.11.0`)
+### Phase 1: Full `ec_sim` Extraction (`ec_sim` `0.1.0` + `ec_backdrop_flutter` `0.11.0`)
 
 - [ ] **Cross-platform API boundary audit across all 28 backdrops**:
   - [x] Finalize conversion boundaries for the 5 Flutter-only parameter types while keeping ergonomic native types in each framework:
@@ -17,46 +17,46 @@ Goal: Complete the full pure-Dart `ec_sim` extraction in a pre-1.0 release (`flu
   - [ ] Clean up external-package references in `EcBackdrop` Dartdoc (`EcDrawerScrim`, `EcDrawer`, `EcFlexItem`).
 - [ ] **Scaffold pure-Dart `ec_sim` core (zero `flutter` / `dart:ui` / `package:web` imports)**:
   - [ ] Decide standalone package layout (Dart Pub Workspace monorepo vs standalone repo) and configure CI (`dart analyze`, `dart test`, `dart doc`). *(In-repo `lib/src/core/` + `test/core/core_purity_test.dart` layer guards are complete.)*
-  - [x] Move shared simulation enums into core and re-export from `flutter_ec_backdrop` without breaking existing imports:
+  - [x] Move shared simulation enums into core and re-export from `ec_backdrop_flutter` without breaking existing imports:
     - In `ec_sim`: `EcSimAxis`, `EcSimMotionStatus`, `EcBirdShape`, `EcBirdsBoundary`, `EcBokehShape`, `EcGridPattern`, `EcPetalShape`.
     - Kept in Flutter UI layer: `EcBackdropStatus` (bridged in `ec_backdrop_controller.dart`) and `EcBackdropSizeBehavior` (layout concept in `lib/src/widget/`).
   - [x] Extract pure-Dart color/opacity math (`EcSimArgb`, `ecSimScaleArgbOpacity`, `ecSimScaleArgbsOpacity`, `ecSimAssignColorIndices`) and canonical `EcSim*Defaults` constants & `EcSimArgb` palettes for all 28 simulations.
-  - [x] Extract pure-Dart motion state machine (`EcSimMotionState`: `start`, `pause`, `stop`, `restart`, `toggle`, `resetRevision`, listener callbacks) with zero Flutter `ChangeNotifier`/`SchedulerBinding` dependency; adapt `EcBackdropController` in `flutter_ec_backdrop` on top of it.
+  - [x] Extract pure-Dart motion state machine (`EcSimMotionState`: `start`, `pause`, `stop`, `restart`, `toggle`, `resetRevision`, listener callbacks) with zero Flutter `ChangeNotifier`/`SchedulerBinding` dependency; adapt `EcBackdropController` in `ec_backdrop_flutter` on top of it.
 - [x] **Extract all 28 backdrop algorithms, simulation engines, and defaults into `ec_sim`**:
   - [x] Extract all 25 animated `EcSim*` engines (`step(double dt, ...)`, `computeFrame(...)`, `reset(...)`/`reallocate(...)`, SoA `Float64List`/`Float32List`/`Int32List` buffers, spatial hash, Marching Squares, noise, PRNG, viewport/segment helpers) and all 3 static models (`blur`, `grid`, `vignette`) into `lib/src/core/sim/`.
   - [x] Do **not** abstract a generic Canvas wrapper; keep platform rendering thin and idiomatic (`Canvas` in Flutter, `CanvasRenderingContext2D` / CSS in Jaspr) while reading flat buffers directly from core.
   - [x] Add comprehensive pure-Dart `dart test` / `flutter test` coverage in `test/core/` (determinism via `seed`, `ensureSize`, `step(dt)`, `computeFrame`, `reset`, edge dimensions `0×0` & resize).
-- [ ] **Re-wire `flutter_ec_backdrop` onto `ec_sim` & release `0.11.0`**:
+- [ ] **Re-wire `ec_backdrop_flutter` onto `ec_sim` & release `0.11.0`**:
   - [x] Update all 28 Flutter backdrops to consume `lib/src/core/` with zero visual, allocation, or test regressions.
   - [x] Audit and deduplicate simulation and renderer logic (`EcMathViewport2D`, `EcMathSegmentBuffer`, unified `step`/`computeFrame`/`reset`/`reallocate`, rendering math moved into core, aligned `EcSim*Defaults` as single source of truth).
-  - [ ] Cut out standalone `ec_sim` `0.1.0` package and publish `ec_sim` `0.1.0` + `flutter_ec_backdrop` `0.11.0`.
+  - [ ] Cut out standalone `ec_sim` `0.1.0` package and publish `ec_sim` `0.1.0` + `ec_backdrop_flutter` `0.11.0`.
 
-### Phase 2: `jaspr_ec_backdrop` `v0.0.1` & Cross-Platform Friction Testing
+### Phase 2: `ec_backdrop_jaspr` `v0.0.1` & Cross-Platform Friction Testing
 
-- [ ] **Scaffold `jaspr_ec_backdrop` (`v0.0.1`) depending on `ec_sim`**:
+- [ ] **Scaffold `ec_backdrop_jaspr` (`v0.0.1`) depending on `ec_sim`**:
   - [ ] Keep server-side rendering (SSR) and static generation safe (gate all `package:web` / DOM / Canvas2D access behind client execution).
   - [ ] Build the shared client animation runtime: `<canvas>` + `CanvasRenderingContext2D` + `window.requestAnimationFrame` + `ResizeObserver` + DPR scaling + idle loop teardown (`speed == 0.0`, `opacity == 0.0`, `pause`, `stop`).
   - [ ] Implement `EcBackdropController` adapter backed by `ec_sim`'s `EcSimMotionState`, plus CSS `transition: opacity` fade-in/fade-out and `pointer-events: none` hit-test passthrough.
   - [ ] Implement CSS-based `EcBackdropBox` and `EcBackdropContainer` equivalents supporting `EcBackdropSizeBehavior` (`.fallback`, `.child`, `.background`), `background`, `backdrop`, and `child` layering.
-- [ ] **Implement initial backdrops in `jaspr_ec_backdrop` & test alongside `flutter_ec_backdrop`**:
+- [ ] **Implement initial backdrops in `ec_backdrop_jaspr` & test alongside `ec_backdrop_flutter`**:
   - [ ] Start with representative categories (static CSS `blur`/`vignette`, gradient/orbital `aurora`, heavy SoA simulations such as `birds` & `metaballs`) and expand through the catalog.
-  - [ ] Side-by-side compare defaults, motion speed, DPR crispness, resize behavior, `opacity: 0.0` idle shutdown, hit-test passthrough, and controller lifecycle between `flutter_ec_backdrop` and `jaspr_ec_backdrop`.
+  - [ ] Side-by-side compare defaults, motion speed, DPR crispness, resize behavior, `opacity: 0.0` idle shutdown, hit-test passthrough, and controller lifecycle between `ec_backdrop_flutter` and `ec_backdrop_jaspr`.
   - [ ] Log every API, naming, default-value, or core-engine friction point discovered across both platforms.
 
 ### Phase 3: Friction Fixes, Pre-1.0 Polish & `1.0.0` Release
 
-- [ ] **Feed cross-platform findings back into `ec_sim` and `flutter_ec_backdrop`**:
-  - [ ] Apply any required core interface, parameter, or default-value adjustments while still on `0.x` (`ec_sim` `0.1.x` / `flutter_ec_backdrop` `0.11.x`).
-  - [ ] Dogfood `flutter_ec_backdrop` in real apps and verify no remaining breaking changes are needed.
+- [ ] **Feed cross-platform findings back into `ec_sim` and `ec_backdrop_flutter`**:
+  - [ ] Apply any required core interface, parameter, or default-value adjustments while still on `0.x` (`ec_sim` `0.1.x` / `ec_backdrop_flutter` `0.11.x`).
+  - [ ] Dogfood `ec_backdrop_flutter` in real apps and verify no remaining breaking changes are needed.
 - [ ] **Final `1.0.0` polish & release**:
   - [ ] Refresh `doc/screenshots/demo_panel.webp` to reflect the updated demo UI and consider showcasing `EcBackdropBox` in `example/lib/main.dart`.
-  - [ ] Publish `ec_sim` `1.0.0` and `flutter_ec_backdrop` `1.0.0`.
+  - [ ] Publish `ec_sim` `1.0.0` and `ec_backdrop_flutter` `1.0.0`.
 
 ## Future Roadmap (Post-1.0)
 
-### `jaspr_ec_backdrop` Full Feature Parity
+### `ec_backdrop_jaspr` Full Feature Parity
 
-- [ ] Complete all 28 backdrops in `jaspr_ec_backdrop` on top of `ec_sim` and publish an interactive Jaspr web demo toward `jaspr_ec_backdrop` `1.0.0`.
+- [ ] Complete all 28 backdrops in `ec_backdrop_jaspr` on top of `ec_sim` and publish an interactive Jaspr web demo toward `ec_backdrop_jaspr` `1.0.0`.
 
 ### Optional `enhance` Sub-Library (Separate Barrel Export)
 

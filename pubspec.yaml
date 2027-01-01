@@ -1,9 +1,9 @@
-name: flutter_ec_backdrop
+name: ec_backdrop_flutter
 description: "High-performance, zero-allocation procedural animated and static backdrops for Flutter (28 effects with unified playback control)."
 version: 0.10.0
-homepage: https://lux-ok.github.io/flutter_ec_backdrop/
-repository: https://github.com/lux-ok/flutter_ec_backdrop
-issue_tracker: https://github.com/lux-ok/flutter_ec_backdrop/issues
+homepage: https://lux-ok.github.io/ec_backdrop_flutter/
+repository: https://github.com/lux-ok/ec_backdrop_flutter
+issue_tracker: https://github.com/lux-ok/ec_backdrop_flutter/issues
 topics:
   - backdrop
   - background

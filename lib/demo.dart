@@ -1,8 +1,8 @@
 // demo.dart
 
-/// Interactive showcase and property-editor widgets for `flutter_ec_backdrop`.
+/// Interactive showcase and property-editor widgets for `ec_backdrop_flutter`.
 ///
-/// Exported separately from `package:flutter_ec_backdrop/flutter_ec_backdrop.dart`
+/// Exported separately from `package:ec_backdrop_flutter/ec_backdrop_flutter.dart`
 /// so the core backdrop library stays completely free of Material UI imports.
 library;
 

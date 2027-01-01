@@ -2,7 +2,7 @@
 
 import 'package:flutter/widgets.dart';
 
-import '../../flutter_ec_backdrop.dart';
+import '../../ec_backdrop_flutter.dart';
 import 'ec_demo_controls.dart' show ecFmtDuration;
 
 /// Reactive state model representing one interactive backdrop demo.

@@ -1,4 +1,4 @@
-import 'package:flutter_ec_backdrop/flutter_ec_backdrop.dart';
+import 'package:ec_backdrop_flutter/ec_backdrop_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -17,7 +17,7 @@ void main() {
 class const BirdsBackdropExampleApp({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'flutter_ec_backdrop Example',
+    title: 'ec_backdrop_flutter Example',
     debugShowCheckedModeBanner: false,
     theme: ThemeData.dark(useMaterial3: true),
     home: const _BirdsExamplePage(),

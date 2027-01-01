@@ -1,4 +1,4 @@
-package io.github.luxok.flutter_ec_backdrop_demo
+package io.github.luxok.ec_backdrop_flutter_demo
 
 import io.flutter.embedding.android.FlutterActivity
 

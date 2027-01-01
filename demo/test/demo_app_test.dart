@@ -1,6 +1,6 @@
-import 'package:flutter_ec_backdrop/demo.dart';
-import 'package:flutter_ec_backdrop/flutter_ec_backdrop.dart';
-import 'package:flutter_ec_backdrop_demo/main.dart';
+import 'package:ec_backdrop_flutter/demo.dart';
+import 'package:ec_backdrop_flutter/ec_backdrop_flutter.dart';
+import 'package:ec_backdrop_flutter_demo/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

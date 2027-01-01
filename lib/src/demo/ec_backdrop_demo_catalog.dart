@@ -1,6 +1,6 @@
 // ec_backdrop_demo_catalog.dart
 
-import '../../flutter_ec_backdrop.dart';
+import '../../ec_backdrop_flutter.dart';
 import 'ec_backdrop_demo_model.dart';
 import 'widgets/ec_aurora_demo.dart';
 import 'widgets/ec_birds_demo.dart';

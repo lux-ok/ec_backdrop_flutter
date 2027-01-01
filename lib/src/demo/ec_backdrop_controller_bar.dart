@@ -2,7 +2,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../flutter_ec_backdrop.dart';
+import '../../ec_backdrop_flutter.dart';
 
 /// Standalone toggle button switching between play and pause on [controller].
 ///
@@ -178,7 +178,7 @@ class const EcBackdropStatusIndicator({
 /// Composes [EcBackdropPlayPauseButton], [EcBackdropStopButton],
 /// [EcBackdropRestartButton], and optionally [EcBackdropStatusIndicator].
 /// Each sub-widget can also be imported and used independently from
-/// `package:flutter_ec_backdrop/demo.dart`.
+/// `package:ec_backdrop_flutter/demo.dart`.
 class const EcBackdropControllerBar({
   super.key,
 
