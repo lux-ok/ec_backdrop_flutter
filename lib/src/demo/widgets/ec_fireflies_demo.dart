@@ -163,6 +163,7 @@ class EcFirefliesDemoModel extends EcBackdropDemoModel {
     _speed = 1.0;
     _pulseSpeed = 1.6;
     _seed = 29;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -191,6 +192,7 @@ class EcFirefliesDemoModel extends EcBackdropDemoModel {
     if (_seed != 29) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('fireflies', args);
   }
@@ -207,6 +209,7 @@ class EcFirefliesDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -261,7 +264,7 @@ class const EcFirefliesDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

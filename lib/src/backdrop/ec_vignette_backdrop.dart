@@ -3,6 +3,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'ec_backdrop.dart';
+import 'ec_backdrop_controller.dart';
 
 /// Radial vignette backdrop that darkens or tints the outer edges while
 /// keeping [center] clear.
@@ -29,6 +30,10 @@ class const EcVignetteBackdrop({
   /// Defaults to translucent black (`Color(0xA6000000)`).
   final Color color = const Color(0xA6000000),
 
+  /// Global opacity multiplier applied to [color]. Must be in `[0.0, 1.0]`.
+  /// At `0.0`, painting is skipped completely. Defaults to `1.0`.
+  @override final double opacity = 1.0,
+
   /// Focal point kept clear inside the vignette. Resolves against ambient
   /// [Directionality]. Defaults to [Alignment.center].
   final AlignmentGeometry center = Alignment.center,
@@ -50,19 +55,27 @@ class const EcVignetteBackdrop({
       assert(
         innerStop >= 0.0 && innerStop <= outerStop && outerStop <= 1.0,
         'Stops must satisfy 0.0 <= innerStop <= outerStop <= 1.0.',
+      ),
+      assert(
+        opacity >= 0.0 && opacity <= 1.0,
+        'opacity must be between 0.0 and 1.0.',
       );
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: RadialGradient(
-          center: center,
-          radius: radius,
-          colors: [color.withValues(alpha: 0.0), color],
-          stops: [innerStop, outerStop],
+  Widget build(BuildContext context) {
+    if (opacity == 0.0) return const SizedBox.expand();
+    final effectiveColor = ecScaleColorOpacity(color, opacity);
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: center,
+            radius: radius,
+            colors: [effectiveColor.withValues(alpha: 0.0), effectiveColor],
+            stops: [innerStop, outerStop],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

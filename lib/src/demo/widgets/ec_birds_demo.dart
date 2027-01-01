@@ -244,6 +244,7 @@ class EcBirdsDemoModel extends EcBackdropDemoModel {
     _alignmentWeight = 1.0;
     _cohesionWeight = 0.85;
     _seed = 7;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -287,6 +288,7 @@ class EcBirdsDemoModel extends EcBackdropDemoModel {
     if (_seed != 7) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('birds', args);
   }
@@ -308,6 +310,7 @@ class EcBirdsDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -387,7 +390,7 @@ class const EcBirdsDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

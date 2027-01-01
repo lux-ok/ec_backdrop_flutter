@@ -156,6 +156,7 @@ class EcStarfieldDemoModel extends EcBackdropDemoModel {
     _maxRadius = 2.0;
     _showGlint = true;
     _seed = 42;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -184,6 +185,7 @@ class EcStarfieldDemoModel extends EcBackdropDemoModel {
     if (_seed != 42) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('starfield', args);
   }
@@ -200,6 +202,7 @@ class EcStarfieldDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -254,7 +257,7 @@ class const EcStarfieldDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

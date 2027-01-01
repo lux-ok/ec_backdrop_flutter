@@ -23,12 +23,6 @@ class const EcAuroraSettings({
   /// Callback invoked when `colors` changes.
   required final ValueChanged<List<Color>> onColorsChanged,
 
-  /// Current value of `opacity`.
-  required final double opacity,
-
-  /// Callback invoked when `opacity` changes.
-  required final ValueChanged<double> onOpacityChanged,
-
   /// Current value of `speed`.
   required final double speed,
 
@@ -51,14 +45,6 @@ class const EcAuroraSettings({
         runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
-          EcDemoSlider(
-            label: 'opacity',
-            value: opacity,
-            min: 0.0,
-            max: 1.0,
-            decimals: 2,
-            onChanged: onOpacityChanged,
-          ),
           EcDemoSlider(
             label: 'speed',
             value: speed,
@@ -97,7 +83,6 @@ class EcAuroraDemoModel extends EcBackdropDemoModel {
       );
 
   List<Color> _colors = _kDefColors;
-  double _opacity = 0.35;
   double _speed = 0.6;
   double _blurSigma = 56.0;
 
@@ -108,11 +93,14 @@ class EcAuroraDemoModel extends EcBackdropDemoModel {
   String get factoryName => 'aurora';
 
   @override
+  double get defaultOpacity => 0.35;
+
+  @override
   void reset() {
     _colors = _kDefColors;
-    _opacity = 0.35;
     _speed = 0.6;
     _blurSigma = 56.0;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -123,9 +111,7 @@ class EcAuroraDemoModel extends EcBackdropDemoModel {
     if (!ecColorListEquals(_colors, _kDefColors)) {
       args['colors'] = ecFmtColors(_colors);
     }
-    if (ecDoubleChanged(_opacity, 0.35)) {
-      args['opacity'] = ecFmtDouble(_opacity, 2);
-    }
+    appendOpacityCodeArg(args);
     if (ecDoubleChanged(_speed, 0.6)) {
       args['speed'] = ecFmtDouble(_speed, 2);
     }
@@ -139,7 +125,7 @@ class EcAuroraDemoModel extends EcBackdropDemoModel {
   @override
   Widget buildBackdrop(BuildContext context) => EcBackdrop.aurora(
     colors: _colors,
-    opacity: _opacity,
+    opacity: opacity,
     speed: _speed,
     blurSigma: _blurSigma,
     controller: controller,
@@ -152,11 +138,6 @@ class EcAuroraDemoModel extends EcBackdropDemoModel {
     colors: _colors,
     onColorsChanged: (v) {
       _colors = v;
-      notifyListeners();
-    },
-    opacity: _opacity,
-    onOpacityChanged: (v) {
-      _opacity = v;
       notifyListeners();
     },
     speed: _speed,
@@ -184,7 +165,7 @@ class const EcAuroraDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

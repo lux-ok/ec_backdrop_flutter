@@ -147,6 +147,7 @@ class EcWarpDemoModel extends EcBackdropDemoModel {
     _streakLength = 1.0;
     _strokeWidth = 1.5;
     _seed = 131;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -172,6 +173,7 @@ class EcWarpDemoModel extends EcBackdropDemoModel {
     if (_seed != 131) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('warp', args);
   }
@@ -187,6 +189,7 @@ class EcWarpDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -236,7 +239,7 @@ class const EcWarpDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

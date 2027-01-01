@@ -168,6 +168,7 @@ class EcTvNoiseDemoModel extends EcBackdropDemoModel {
     _scanlineColor = _kDefScanlineColor;
     _scanlineSpacing = 3.0;
     _showScanlines = true;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -199,6 +200,7 @@ class EcTvNoiseDemoModel extends EcBackdropDemoModel {
     if (_showScanlines != true) {
       args['showScanlines'] = '$_showScanlines';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('tvNoise', args);
   }
@@ -216,6 +218,7 @@ class EcTvNoiseDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -275,7 +278,7 @@ class const EcTvNoiseDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

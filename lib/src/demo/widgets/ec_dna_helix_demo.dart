@@ -189,6 +189,7 @@ class EcDnaHelixDemoModel extends EcBackdropDemoModel {
     _nodeRadius = 4.2;
     _speed = 1.2;
     _axis = .vertical;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -223,6 +224,7 @@ class EcDnaHelixDemoModel extends EcBackdropDemoModel {
     if (_axis != .vertical) {
       args['axis'] = '.${_axis.name}';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('dnaHelix', args);
   }
@@ -241,6 +243,7 @@ class EcDnaHelixDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -305,7 +308,7 @@ class const EcDnaHelixDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

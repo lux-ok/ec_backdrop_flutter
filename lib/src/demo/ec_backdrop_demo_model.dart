@@ -23,8 +23,38 @@ abstract class EcBackdropDemoModel extends ChangeNotifier {
   final EcBackdropController? controller;
 
   final bool _ownsController;
+  late double _opacity = defaultOpacity;
   Duration _fadeInDuration = defaultFadeDuration;
   Duration _fadeOutDuration = defaultFadeDuration;
+
+  /// Default global opacity shown and restored by [resetOpacity].
+  ///
+  /// Defaults to `1.0`. Subclasses whose backdrop uses a lower default (such
+  /// as `aurora` or `matrixRain`) override this getter.
+  double get defaultOpacity => 1.0;
+
+  /// Global opacity multiplier applied to the rendered backdrop in `[0.0, 1.0]`.
+  double get opacity => _opacity;
+
+  set opacity(double value) {
+    final clamped = value.clamp(0.0, 1.0);
+    if (_opacity == clamped) return;
+    _opacity = clamped;
+    notifyListeners();
+  }
+
+  /// Appends a non-default `opacity` argument to [args] for [buildCode].
+  void appendOpacityCodeArg(Map<String, String> args) {
+    if ((_opacity - defaultOpacity).abs() > 0.005) {
+      args['opacity'] = _opacity.toStringAsFixed(2);
+    }
+  }
+
+  /// Resets [opacity] to [defaultOpacity].
+  @protected
+  void resetOpacity() {
+    _opacity = defaultOpacity;
+  }
 
   /// Opacity fade-in duration applied to animated backdrops.
   Duration get fadeInDuration => _fadeInDuration;

@@ -19,12 +19,6 @@ class const EcMatrixRainSettings({
   /// Callback invoked when `color` changes.
   required final ValueChanged<Color> onColorChanged,
 
-  /// Current value of `opacity`.
-  required final double opacity,
-
-  /// Callback invoked when `opacity` changes.
-  required final ValueChanged<double> onOpacityChanged,
-
   /// Current value of `columnCount`.
   required final int columnCount,
 
@@ -59,14 +53,6 @@ class const EcMatrixRainSettings({
         runSpacing: 10,
         crossAxisAlignment: .center,
         children: [
-          EcDemoSlider(
-            label: 'opacity',
-            value: opacity,
-            min: 0.0,
-            max: 1.0,
-            decimals: 2,
-            onChanged: onOpacityChanged,
-          ),
           EcDemoSlider(
             label: 'columnCount',
             value: columnCount.toDouble(),
@@ -123,7 +109,6 @@ class EcMatrixRainDemoModel extends EcBackdropDemoModel {
       );
 
   Color _color = _kDefColor;
-  double _opacity = 0.65;
   int _columnCount = 28;
   double _speed = 1.0;
   double _strokeWidth = 2.0;
@@ -136,13 +121,16 @@ class EcMatrixRainDemoModel extends EcBackdropDemoModel {
   String get factoryName => 'matrixRain';
 
   @override
+  double get defaultOpacity => 0.65;
+
+  @override
   void reset() {
     _color = _kDefColor;
-    _opacity = 0.65;
     _columnCount = 28;
     _speed = 1.0;
     _strokeWidth = 2.0;
     _seed = 7;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -153,9 +141,7 @@ class EcMatrixRainDemoModel extends EcBackdropDemoModel {
     if (_color.toARGB32() != _kDefColor.toARGB32()) {
       args['color'] = ecFmtColor(_color);
     }
-    if (ecDoubleChanged(_opacity, 0.65)) {
-      args['opacity'] = ecFmtDouble(_opacity, 2);
-    }
+    appendOpacityCodeArg(args);
     if (_columnCount != 28) {
       args['columnCount'] = '$_columnCount';
     }
@@ -175,7 +161,7 @@ class EcMatrixRainDemoModel extends EcBackdropDemoModel {
   @override
   Widget buildBackdrop(BuildContext context) => EcBackdrop.matrixRain(
     color: _color,
-    opacity: _opacity,
+    opacity: opacity,
     columnCount: _columnCount,
     speed: _speed,
     strokeWidth: _strokeWidth,
@@ -190,11 +176,6 @@ class EcMatrixRainDemoModel extends EcBackdropDemoModel {
     color: _color,
     onColorChanged: (v) {
       _color = v;
-      notifyListeners();
-    },
-    opacity: _opacity,
-    onOpacityChanged: (v) {
-      _opacity = v;
       notifyListeners();
     },
     columnCount: _columnCount,
@@ -232,7 +213,7 @@ class const EcMatrixRainDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

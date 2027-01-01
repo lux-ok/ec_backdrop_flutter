@@ -156,6 +156,7 @@ class EcHalftoneDemoModel extends EcBackdropDemoModel {
     _secondaryColor = _kDefSecondaryColor;
     _speed = 1.2;
     _frequency = 0.022;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -184,6 +185,7 @@ class EcHalftoneDemoModel extends EcBackdropDemoModel {
     if (ecDoubleChanged(_frequency, 0.022)) {
       args['frequency'] = ecFmtDouble(_frequency, 3);
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('halftone', args);
   }
@@ -200,6 +202,7 @@ class EcHalftoneDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -260,7 +263,7 @@ class const EcHalftoneDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

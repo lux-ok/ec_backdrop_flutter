@@ -133,6 +133,7 @@ class EcRippleDemoModel extends EcBackdropDemoModel {
     _strokeWidth = 1.5;
     _speed = 0.35;
     _fill = false;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -158,6 +159,7 @@ class EcRippleDemoModel extends EcBackdropDemoModel {
     if (_fill != false) {
       args['fill'] = '$_fill';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('ripple', args);
   }
@@ -173,6 +175,7 @@ class EcRippleDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -222,7 +225,7 @@ class const EcRippleDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

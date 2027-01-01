@@ -77,25 +77,30 @@ class const EcGameOfLifeBackdrop({
   /// Defaults to `true`.
   final bool autoReseed = true,
 
+  /// Global opacity multiplier applied to all rendered colors. Must be in
+  /// `[0.0, 1.0]`. At `0.0`, painting is skipped and the internal [Ticker] is
+  /// disposed for zero idle CPU cost. Defaults to `1.0`.
+  @override final double opacity = 1.0,
+
   /// Optional playback controller for imperative [EcBackdropController.start],
   /// [EcBackdropController.pause], [EcBackdropController.stop], and
   /// [EcBackdropController.restart] control. Defaults to `null`.
-  final EcBackdropController? controller,
+  @override final EcBackdropController? controller,
 
   /// Whether animation starts automatically when mounted. Ignored if
   /// [controller] already has an explicit playback status. Defaults to `true`.
-  final bool autoStart = true,
+  @override final bool autoStart = true,
 
   /// Duration of the opacity fade-in when transitioning from stopped to
   /// visible. Non-positive values (including [Duration.zero]) disable fade-in.
   /// Defaults to `Duration(milliseconds: 300)`.
-  final Duration fadeInDuration = const Duration(milliseconds: 300),
+  @override final Duration fadeInDuration = const Duration(milliseconds: 300),
 
   /// Duration of the opacity fade-out when transitioning from visible to
   /// stopped. Non-positive values (including [Duration.zero]) disable fade-out.
   /// Defaults to `Duration(milliseconds: 300)`.
-  final Duration fadeOutDuration = const Duration(milliseconds: 300),
-}) extends StatefulWidget implements EcBackdrop {
+  @override final Duration fadeOutDuration = const Duration(milliseconds: 300),
+}) extends StatefulWidget implements EcAnimatedBackdrop {
   this
     : assert(cellSize >= 4.0, 'cellSize must be at least 4.0.'),
       assert(
@@ -104,7 +109,11 @@ class const EcGameOfLifeBackdrop({
       ),
       assert(stepRate >= 0.0, 'stepRate must be non-negative.'),
       assert(cellPadding >= 0.0, 'cellPadding must be non-negative.'),
-      assert(borderRadius >= 0.0, 'borderRadius must be non-negative.');
+      assert(borderRadius >= 0.0, 'borderRadius must be non-negative.'),
+      assert(
+        opacity >= 0.0 && opacity <= 1.0,
+        'opacity must be between 0.0 and 1.0.',
+      );
 
   @override
   State<EcGameOfLifeBackdrop> createState() => _EcGameOfLifeBackdropState();
@@ -122,6 +131,9 @@ class _EcGameOfLifeBackdropState extends State<EcGameOfLifeBackdrop>
 
   @override
   bool get backdropHasActiveRate => widget.stepRate > 0.0;
+
+  @override
+  double get backdropOpacity => widget.opacity;
 
   @override
   Duration get backdropFadeInDuration => widget.fadeInDuration;
@@ -164,7 +176,9 @@ class _EcGameOfLifeBackdropState extends State<EcGameOfLifeBackdrop>
     updateBackdropPlayback(
       oldController: oldWidget.controller,
       oldAutoStart: oldWidget.autoStart,
-      rateChanged: oldWidget.stepRate != widget.stepRate,
+      rateChanged:
+          oldWidget.stepRate != widget.stepRate ||
+          (oldWidget.opacity > 0.0) != (widget.opacity > 0.0),
     );
   }
 
@@ -183,8 +197,8 @@ class _EcGameOfLifeBackdropState extends State<EcGameOfLifeBackdrop>
           painter: _EcGameOfLifePainter(
             sim: _sim,
             cellSize: widget.cellSize,
-            aliveColor: widget.aliveColor,
-            trailColor: widget.trailColor,
+            aliveColor: ecScaleColorOpacity(widget.aliveColor, widget.opacity),
+            trailColor: ecScaleColorOpacity(widget.trailColor, widget.opacity),
             cellPadding: widget.cellPadding,
             borderRadius: widget.borderRadius,
           ),

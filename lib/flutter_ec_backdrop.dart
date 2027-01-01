@@ -3,9 +3,11 @@
 /// High-performance, zero-`setState` procedural backdrop widgets for Flutter.
 ///
 /// Provides 28 declarative backdrop effects exposed through the unified
-/// [EcBackdrop] factory namespace, built with pure Flutter `Canvas` primitives,
-/// `RepaintBoundary` isolation, pre-allocated typed-data buffers, and automatic
-/// idle `Ticker` disposal when rates are set to `0.0`.
+/// [EcBackdrop] factory namespace (with the [EcAnimatedBackdrop] contract for
+/// animated effects and uniform zero-`saveLayer` `opacity` across all 28),
+/// built with pure Flutter `Canvas` primitives, `RepaintBoundary` isolation,
+/// pre-allocated typed-data buffers, and automatic idle `Ticker` disposal when
+/// rates or `opacity` are set to `0.0`.
 ///
 /// Also includes two standalone single-`RenderBox` host widgets —
 /// [EcBackdropBox] (aligned with `SizedBox`) and [EcBackdropContainer]

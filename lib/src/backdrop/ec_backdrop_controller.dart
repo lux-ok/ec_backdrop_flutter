@@ -230,6 +230,12 @@ mixin EcBackdropTickerMixin<T extends StatefulWidget>
   /// [FadeTransition] do not have to opt in.
   Duration get backdropFadeOutDuration => Duration.zero;
 
+  /// Global opacity multiplier in `[0.0, 1.0]`.
+  ///
+  /// Defaults to `1.0`. When `<= 0.0`, [syncBackdropTicker] disposes any active
+  /// [Ticker] so fully transparent animated backdrops consume zero CPU.
+  double get backdropOpacity => 1.0;
+
   /// Whether this backdrop ignores pointer hit-testing so touches pass through
   /// to underlying widgets.
   ///
@@ -265,7 +271,7 @@ mixin EcBackdropTickerMixin<T extends StatefulWidget>
   /// `true` so purely decorative backdrops never block pointer events targeting
   /// underlying widgets.
   Widget buildBackdropLayer(Widget Function() builder) {
-    if (!_isLayerMounted) {
+    if (!_isLayerMounted || backdropOpacity <= 0.0) {
       return const SizedBox.expand();
     }
     Widget layer = builder();
@@ -321,9 +327,12 @@ mixin EcBackdropTickerMixin<T extends StatefulWidget>
     _lastElapsed = Duration.zero;
   }
 
-  /// Starts or disposes the internal [Ticker] based on rate and playback state.
+  /// Starts or disposes the internal [Ticker] based on rate, opacity, and
+  /// playback state.
   void syncBackdropTicker() {
-    if (!backdropHasActiveRate || (!_isTargetRunning && !_isFadingOut)) {
+    if (!backdropHasActiveRate ||
+        backdropOpacity <= 0.0 ||
+        (!_isTargetRunning && !_isFadingOut)) {
       _ticker?.dispose();
       _ticker = null;
       _lastElapsed = Duration.zero;
@@ -492,4 +501,27 @@ mixin EcBackdropTickerMixin<T extends StatefulWidget>
     }
     _syncPlaybackTransition(resetRequested: resetRequested);
   }
+}
+
+/// Scales [color]'s alpha channel by [opacity], clamping to `[0.0, 1.0]`.
+///
+/// Used by backdrop painters in their constructors to pre-multiply opacity once
+/// without requiring an offscreen `Opacity` / `saveLayer` pass during `paint`.
+Color ecScaleColorOpacity(Color color, double opacity) {
+  if (opacity >= 1.0) return color;
+  if (opacity <= 0.0) return color.withValues(alpha: 0.0);
+  return color.withValues(alpha: (color.a * opacity).clamp(0.0, 1.0));
+}
+
+/// Scales the alpha channel of every color in [colors] by [opacity].
+///
+/// Returns [colors] unchanged when [opacity] is `>= 1.0` to avoid unnecessary
+/// allocations.
+List<Color> ecScaleColorsOpacity(List<Color> colors, double opacity) {
+  if (opacity >= 1.0 || colors.isEmpty) return colors;
+  return List<Color>.generate(
+    colors.length,
+    (i) => ecScaleColorOpacity(colors[i], opacity),
+    growable: false,
+  );
 }

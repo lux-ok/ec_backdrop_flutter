@@ -162,6 +162,7 @@ class EcBokehDemoModel extends EcBackdropDemoModel {
     _maxRadius = 56.0;
     _speed = 0.6;
     _seed = 101;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -190,6 +191,7 @@ class EcBokehDemoModel extends EcBackdropDemoModel {
     if (_seed != 101) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('bokeh', args);
   }
@@ -206,6 +208,7 @@ class EcBokehDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -266,7 +269,7 @@ class const EcBokehDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

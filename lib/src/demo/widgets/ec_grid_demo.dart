@@ -139,6 +139,7 @@ class EcGridDemoModel extends EcBackdropDemoModel {
     _strokeWidth = 1.0;
     _dotRadius = 1.5;
     _crossSize = 5.0;
+    resetOpacity();
     notifyListeners();
   }
 
@@ -163,6 +164,7 @@ class EcGridDemoModel extends EcBackdropDemoModel {
     if (ecDoubleChanged(_crossSize, 5.0)) {
       args['crossSize'] = ecFmtDouble(_crossSize, 2);
     }
+    appendOpacityCodeArg(args);
     return ecFormatBackdropCode('grid', args);
   }
 
@@ -174,6 +176,7 @@ class EcGridDemoModel extends EcBackdropDemoModel {
     strokeWidth: _strokeWidth,
     dotRadius: _dotRadius,
     crossSize: _crossSize,
+    opacity: opacity,
   );
 
   @override
@@ -223,7 +226,7 @@ class const EcGridDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

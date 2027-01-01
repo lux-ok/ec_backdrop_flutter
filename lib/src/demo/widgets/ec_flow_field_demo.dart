@@ -164,6 +164,7 @@ class EcFlowFieldDemoModel extends EcBackdropDemoModel {
     _speed = 1.0;
     _noiseScale = 0.0035;
     _seed = 19;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -192,6 +193,7 @@ class EcFlowFieldDemoModel extends EcBackdropDemoModel {
     if (_seed != 19) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('flowField', args);
   }
@@ -208,6 +210,7 @@ class EcFlowFieldDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -262,7 +265,7 @@ class const EcFlowFieldDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

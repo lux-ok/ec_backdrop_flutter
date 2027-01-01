@@ -175,6 +175,7 @@ class EcTopographicDemoModel extends EcBackdropDemoModel {
     _strokeWidth = 1.0;
     _speed = 0.35;
     _seed = 97;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -206,6 +207,7 @@ class EcTopographicDemoModel extends EcBackdropDemoModel {
     if (_seed != 97) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('topographic', args);
   }
@@ -223,6 +225,7 @@ class EcTopographicDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -282,7 +285,7 @@ class const EcTopographicDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

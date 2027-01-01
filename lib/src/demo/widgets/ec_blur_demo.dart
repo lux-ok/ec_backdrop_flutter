@@ -142,6 +142,7 @@ class EcBlurDemoModel extends EcBackdropDemoModel {
     _tileMode = .clamp;
     _useTint = false;
     _color = _kDefTint;
+    resetOpacity();
     notifyListeners();
   }
 
@@ -160,6 +161,7 @@ class EcBlurDemoModel extends EcBackdropDemoModel {
     if (_useTint) {
       args['color'] = ecFmtColor(_color);
     }
+    appendOpacityCodeArg(args);
     return ecFormatBackdropCode('blur', args);
   }
 
@@ -169,6 +171,7 @@ class EcBlurDemoModel extends EcBackdropDemoModel {
     sigmaY: _useCustomSigmaY ? _sigmaY : null,
     tileMode: _tileMode,
     color: _useTint ? _color : null,
+    opacity: opacity,
   );
 
   @override

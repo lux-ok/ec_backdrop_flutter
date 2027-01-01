@@ -462,9 +462,32 @@ void main() {
         await tester.pumpWidget(_host(const EcSnowDemo(initialExpanded: true)));
         await tester.pump(const Duration(milliseconds: 16));
 
+        expect(find.text('opacity'), findsOneWidget);
         expect(find.text('fadeInDuration'), findsOneWidget);
         expect(find.text('fadeOutDuration'), findsOneWidget);
         expect(find.text('300 ms'), findsNWidgets(2));
+        expect(find.text('const EcBackdrop.snow()'), findsOneWidget);
+
+        final opacitySlider = find
+            .descendant(
+              of: find.ancestor(
+                of: find.text('opacity'),
+                matching: find.byType(EcDemoSlider),
+              ),
+              matching: find.byType(Slider),
+            )
+            .first;
+        await tester.ensureVisible(opacitySlider);
+        await tester.pump();
+        await tester.drag(opacitySlider, const Offset(-300, 0));
+        await tester.pump(const Duration(milliseconds: 32));
+        expect(
+          find.text('const EcBackdrop.snow(opacity: 0.00)'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byTooltip('Reset defaults'));
+        await tester.pump(const Duration(milliseconds: 32));
         expect(find.text('const EcBackdrop.snow()'), findsOneWidget);
 
         final fadeInSlider = find
@@ -491,9 +514,10 @@ void main() {
         expect(find.text('const EcBackdrop.snow()'), findsOneWidget);
         expect(find.text('300 ms'), findsNWidgets(2));
 
-        // Static demos omit fade sliders.
+        // Static demos keep the shared opacity slider but omit fade sliders.
         await tester.pumpWidget(_host(const EcGridDemo(initialExpanded: true)));
         await tester.pump(const Duration(milliseconds: 16));
+        expect(find.text('opacity'), findsOneWidget);
         expect(find.text('fadeInDuration'), findsNothing);
         expect(find.text('fadeOutDuration'), findsNothing);
       },

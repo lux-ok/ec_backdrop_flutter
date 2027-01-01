@@ -143,6 +143,7 @@ class EcSnowDemoModel extends EcBackdropDemoModel {
     _wind = 0.25;
     _maxRadius = 3.2;
     _seed = 13;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -168,6 +169,7 @@ class EcSnowDemoModel extends EcBackdropDemoModel {
     if (_seed != 13) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('snow', args);
   }
@@ -183,6 +185,7 @@ class EcSnowDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -232,7 +235,7 @@ class const EcSnowDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

@@ -209,6 +209,7 @@ class EcMetaballsDemoModel extends EcBackdropDemoModel {
     _strokeWidth = 2.0;
     _speed = 1.0;
     _seed = 71;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -246,6 +247,7 @@ class EcMetaballsDemoModel extends EcBackdropDemoModel {
     if (_seed != 71) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('metaballs', args);
   }
@@ -265,6 +267,7 @@ class EcMetaballsDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -340,7 +343,7 @@ class const EcMetaballsDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

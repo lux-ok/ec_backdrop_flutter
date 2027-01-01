@@ -129,6 +129,7 @@ class EcWaveDemoModel extends EcBackdropDemoModel {
     _amplitude = 26.0;
     _heightFactor = 0.45;
     _frequency = 1.5;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -151,6 +152,7 @@ class EcWaveDemoModel extends EcBackdropDemoModel {
     if (ecDoubleChanged(_frequency, 1.5)) {
       args['frequency'] = ecFmtDouble(_frequency, 2);
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('wave', args);
   }
@@ -165,6 +167,7 @@ class EcWaveDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -209,7 +212,7 @@ class const EcWaveDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

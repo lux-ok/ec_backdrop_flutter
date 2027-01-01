@@ -174,6 +174,7 @@ class EcPlexusDemoModel extends EcBackdropDemoModel {
     _strokeWidth = 1.0;
     _speed = 1.0;
     _seed = 41;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -205,6 +206,7 @@ class EcPlexusDemoModel extends EcBackdropDemoModel {
     if (_seed != 41) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('plexus', args);
   }
@@ -222,6 +224,7 @@ class EcPlexusDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -281,7 +284,7 @@ class const EcPlexusDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

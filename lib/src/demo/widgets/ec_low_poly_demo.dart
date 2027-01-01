@@ -147,6 +147,7 @@ class EcLowPolyDemoModel extends EcBackdropDemoModel {
     _speed = 0.6;
     _lightIntensity = 0.18;
     _seed = 53;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -172,6 +173,7 @@ class EcLowPolyDemoModel extends EcBackdropDemoModel {
     if (_seed != 53) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('lowPoly', args);
   }
@@ -187,6 +189,7 @@ class EcLowPolyDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -236,7 +239,7 @@ class const EcLowPolyDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

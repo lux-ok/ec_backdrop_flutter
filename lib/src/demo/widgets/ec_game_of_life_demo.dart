@@ -188,6 +188,7 @@ class EcGameOfLifeDemoModel extends EcBackdropDemoModel {
     _borderRadius = 2.5;
     _seed = 61;
     _autoReseed = true;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -222,6 +223,7 @@ class EcGameOfLifeDemoModel extends EcBackdropDemoModel {
     if (!_autoReseed) {
       args['autoReseed'] = 'false';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('gameOfLife', args);
   }
@@ -240,6 +242,7 @@ class EcGameOfLifeDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -304,7 +307,7 @@ class const EcGameOfLifeDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override

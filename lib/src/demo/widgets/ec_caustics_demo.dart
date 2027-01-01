@@ -159,6 +159,7 @@ class EcCausticsDemoModel extends EcBackdropDemoModel {
     _speed = 0.7;
     _intensity = 1.0;
     _seed = 83;
+    resetOpacity();
     resetFadeDurations();
     notifyListeners();
   }
@@ -187,6 +188,7 @@ class EcCausticsDemoModel extends EcBackdropDemoModel {
     if (_seed != 83) {
       args['seed'] = '$_seed';
     }
+    appendOpacityCodeArg(args);
     appendFadeCodeArgs(args);
     return ecFormatBackdropCode('caustics', args);
   }
@@ -203,6 +205,7 @@ class EcCausticsDemoModel extends EcBackdropDemoModel {
     controller: controller,
     fadeInDuration: fadeInDuration,
     fadeOutDuration: fadeOutDuration,
+    opacity: opacity,
   );
 
   @override
@@ -257,7 +260,7 @@ class const EcCausticsDemo({
   final Brightness initialBrightness = .dark,
 
   /// Whether the transparent contrast grid pattern is shown initially.
-  /// Defaults to .
+  /// Defaults to `false`.
   final bool initialShowPattern = false,
 }) extends StatefulWidget {
   @override
